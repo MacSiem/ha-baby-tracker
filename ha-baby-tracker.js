@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v4.1.3 (2026-05-12) — single-tool standalone repo */
+/* HA Tools split — ha-baby-tracker v5.0.0 (2026-06-12) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -774,6 +774,7 @@ class HaBabyTracker extends HTMLElement {
     this.selectedBaby = 0;
     this.selectedTab = 'feeding';
     this.renderCard();
+    this._ensureBackend();
   }
 
   _sanitize(str) {
@@ -782,8 +783,10 @@ class HaBabyTracker extends HTMLElement {
   }
   set hass(hass) {
 
-    if (hass?.language) this._lang = hass.language.startsWith('pl') ? 'pl' : 'en';    this._hass = hass;
+    if (hass?.language) this._lang = hass.language.startsWith('pl') ? 'pl' : 'en';
+    this._hass = hass;
     if (!hass) return;
+    this._ensureBackend();
     const now = Date.now();
     if (!this._firstHassRender) {
       this._firstHassRender = true;
@@ -835,6 +838,12 @@ class HaBabyTracker extends HTMLElement {
     this._bfCurrentSide = null;
     this._bfStartTime = null;
     this._bfSessions = [];
+    this._backendAvailable = false;
+    this._backendChecked = false;
+    this._backendDetecting = false;
+    this._backendLoading = false;
+    this._backendChildren = [];
+    this._backendUnsubEvents = null;
     this.babies = this._loadChildren();
     this.selectedBaby = 0;
     this.initializeDataStructures();
@@ -862,6 +871,7 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _saveData() {
+    if (this._backendAvailable) return;
     try {
       const data = {
         feeding: {},
@@ -886,6 +896,10 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _loadData() {
+    if (this._backendAvailable) {
+      this._loadBackendData();
+      return;
+    }
     try {
       const raw = localStorage.getItem(this._storageKey());
       if (!raw) return;
@@ -914,6 +928,225 @@ class HaBabyTracker extends HTMLElement {
         }
       }
     } catch (e) { console.warn('Baby and Lactation Tracker: load failed', e); }
+  }
+
+  async _ensureBackend() {
+    const hass = this.hass;
+    if (!hass?.callWS || this._backendDetecting || this._backendChecked) return;
+    this._backendDetecting = true;
+    try {
+      const result = await hass.callWS({ type: 'ha_baby_tracker/list_children' });
+      const children = Array.isArray(result?.children) ? result.children : [];
+      if (!children.length) {
+        this._backendAvailable = false;
+        return;
+      }
+
+      const previousName = this.babies?.[this.selectedBaby]?.name;
+      this._backendChildren = children;
+      this.babies = children.map((child) => ({
+        name: child.name,
+        entry_id: child.entry_id,
+        device_id: child.device_id,
+        date_of_birth: child.date_of_birth,
+      }));
+      const previousIndex = this.babies.findIndex((child) => child.name === previousName);
+      this.selectedBaby = previousIndex >= 0 ? previousIndex : 0;
+      this._backendAvailable = true;
+      this.initializeDataStructures();
+      await this._subscribeBackendEvents();
+      await this._loadBackendData();
+      await this._promptLocalMigration();
+      this.renderCard();
+    } catch (e) {
+      this._backendAvailable = false;
+      console.debug('[ha-baby-tracker] backend unavailable, using localStorage fallback', e);
+    } finally {
+      this._backendDetecting = false;
+      this._backendChecked = true;
+    }
+  }
+
+  async _subscribeBackendEvents() {
+    const hass = this.hass;
+    if (this._backendUnsubEvents || !hass?.connection?.subscribeEvents) return;
+    try {
+      this._backendUnsubEvents = await hass.connection.subscribeEvents((event) => {
+        const entryId = event?.data?.entry_id;
+        if (!entryId || entryId === this._currentBackendEntryId()) {
+          this._loadBackendData();
+        }
+      }, 'ha_baby_tracker_entry_added');
+    } catch (e) {
+      console.debug('[ha-baby-tracker] event subscription failed', e);
+    }
+  }
+
+  _currentBackendEntryId() {
+    return this.babies?.[this.selectedBaby]?.entry_id || null;
+  }
+
+  async _loadBackendData() {
+    const hass = this.hass;
+    const entryId = this._currentBackendEntryId();
+    if (!this._backendAvailable || !hass?.callWS || !entryId || this._backendLoading) return;
+    this._backendLoading = true;
+    try {
+      const baby = this.getCurrentBaby();
+      const categories = ['feeding', 'lactation', 'diapers', 'sleep', 'growth', 'bf_sessions'];
+      const results = await Promise.all(categories.map((category) => hass.callWS({
+        type: 'ha_baby_tracker/get_data',
+        entry_id: entryId,
+        category,
+      })));
+      let runningTimers = null;
+      results.forEach((result) => {
+        const category = result.category;
+        const data = Array.isArray(result.data) ? result.data : [];
+        if (category === 'feeding') this.feedingData.set(baby, data);
+        if (category === 'lactation') this.lactationData.set(baby, data);
+        if (category === 'diapers') this.diapersData.set(baby, data);
+        if (category === 'sleep') this.sleepData.set(baby, data);
+        if (category === 'growth') this.growthData.set(baby, data);
+        if (category === 'bf_sessions') this._bfSessions = data;
+        if (result.running_timers) runningTimers = result.running_timers;
+      });
+      if (runningTimers) this._applyBackendTimers(runningTimers);
+      this.updateAllDisplays();
+      this.renderCard();
+    } catch (e) {
+      console.warn('Baby and Lactation Tracker: backend load failed', e);
+    } finally {
+      this._backendLoading = false;
+    }
+  }
+
+  _applyBackendTimers(timers) {
+    const sleep = timers?.sleep;
+    if (sleep?.startTime) {
+      this.sleepStartTime = sleep.startTime;
+      if (!this.sleepTimer) this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 100);
+    } else if (this.sleepTimer) {
+      clearInterval(this.sleepTimer);
+      this.sleepTimer = null;
+      this.sleepStartTime = null;
+    }
+
+    const bf = timers?.bf;
+    if (bf?.startTime) {
+      this._bfStartTime = bf.startTime;
+      this._bfCurrentSide = bf.side || 'left';
+      if (!this._bfTimer) this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 100);
+    } else if (this._bfTimer) {
+      clearInterval(this._bfTimer);
+      this._bfTimer = null;
+      this._bfStartTime = null;
+      this._bfCurrentSide = null;
+    }
+  }
+
+  async _addBackendEntry(category, entry) {
+    const hass = this.hass;
+    const entryId = this._currentBackendEntryId();
+    if (!this._backendAvailable || !hass?.callWS || !entryId) return false;
+    try {
+      await hass.callWS({
+        type: 'ha_baby_tracker/add_entry',
+        entry_id: entryId,
+        category,
+        entry,
+      });
+      return true;
+    } catch (e) {
+      console.warn('Baby and Lactation Tracker: backend add failed', e);
+      return false;
+    }
+  }
+
+  async _backendTimerStart(kind, side) {
+    const hass = this.hass;
+    const entryId = this._currentBackendEntryId();
+    if (!this._backendAvailable || !hass?.callWS || !entryId) return false;
+    try {
+      await hass.callWS({
+        type: 'ha_baby_tracker/timer_start',
+        entry_id: entryId,
+        kind,
+        ...(side ? { side } : {}),
+      });
+      return true;
+    } catch (e) {
+      console.warn('Baby and Lactation Tracker: backend timer start failed', e);
+      return false;
+    }
+  }
+
+  async _backendTimerStop(kind) {
+    const hass = this.hass;
+    const entryId = this._currentBackendEntryId();
+    if (!this._backendAvailable || !hass?.callWS || !entryId) return false;
+    try {
+      await hass.callWS({
+        type: 'ha_baby_tracker/timer_stop',
+        entry_id: entryId,
+        kind,
+      });
+      return true;
+    } catch (e) {
+      console.warn('Baby and Lactation Tracker: backend timer stop failed', e);
+      return false;
+    }
+  }
+
+  _buildLocalMigrationPayload() {
+    const children = this._loadChildren().map((child) => child.name);
+    const dataByIndex = {};
+    let hasData = false;
+    children.forEach((_name, index) => {
+      try {
+        const raw = localStorage.getItem('ha-tools-baby-tracker-' + index);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        dataByIndex[String(index)] = parsed;
+        if (['feeding', 'lactation', 'diapers', 'sleep', 'growth', 'breastfeeding', 'bf_sessions'].some((key) => {
+          const value = parsed[key];
+          if (Array.isArray(value)) return value.length > 0;
+          if (value && typeof value === 'object') return Object.values(value).some((items) => Array.isArray(items) && items.length > 0);
+          return false;
+        }) || parsed._runningTimers?.sleep || parsed._runningTimers?.bf) {
+          hasData = true;
+        }
+      } catch (e) {
+        console.warn('Baby and Lactation Tracker: migration payload read failed', e);
+      }
+    });
+    return hasData ? { children, data_by_index: dataByIndex } : null;
+  }
+
+  async _promptLocalMigration() {
+    const hass = this.hass;
+    const marker = 'ha-baby-tracker-v5-migration-prompted';
+    if (!this._backendAvailable || !hass?.callWS || localStorage.getItem(marker)) return;
+    const payload = this._buildLocalMigrationPayload();
+    if (!payload) return;
+    const PL = this._lang === 'pl';
+    const message = PL
+      ? 'Wykryto lokalne dane Baby Tracker w tej przeglądarce. Przenieść je do integracji Home Assistant dla pasujących dzieci?'
+      : 'Local Baby Tracker data was found in this browser. Migrate matching children into the Home Assistant integration?';
+    if (!confirm(message)) {
+      localStorage.setItem(marker, JSON.stringify({ status: 'declined', at: new Date().toISOString() }));
+      return;
+    }
+    try {
+      const result = await hass.callWS({ type: 'ha_baby_tracker/migrate_local_data', ...payload });
+      localStorage.setItem(marker, JSON.stringify({ status: 'done', at: new Date().toISOString(), result }));
+      await this._loadBackendData();
+      const unmigrated = result?.unmigrated?.length ? `\nUnmigrated: ${result.unmigrated.join(', ')}` : '';
+      alert((PL ? 'Migracja zakończona.' : 'Migration finished.') + unmigrated);
+    } catch (e) {
+      localStorage.setItem(marker, JSON.stringify({ status: 'failed', at: new Date().toISOString() }));
+      console.warn('Baby and Lactation Tracker: migration failed', e);
+    }
   }
 
   _childrenKey() { return 'ha-tools-baby-tracker-children'; }
@@ -1953,13 +2186,13 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
           <div class="tip-banner-title">\u{1F4A1} ${this._lang === 'pl' ? 'Jak zacz\u0105\u0107?' : 'Getting started'}</div>
           <ul>
             ${this._lang === 'pl' ? `
-            <li><strong>Zapis danych:</strong> dane zapisywane s\u0105 lokalnie w przegl\u0105darce (browser-scoped storage). Dane nie synchronizuj\u0105 si\u0119 mi\u0119dzy urz\u0105dzeniami.</li>
+            <li><strong>Zapis danych:</strong> ${this._backendAvailable ? 'dane zapisywane s\u0105 po stronie Home Assistant dla skonfigurowanego dziecka.' : 'dane zapisywane s\u0105 lokalnie w przegl\u0105darce (browser-scoped storage). Dane nie synchronizuj\u0105 si\u0119 mi\u0119dzy urz\u0105dzeniami.'}</li>
             <li><strong>Zak\u0142adki:</strong> Feeding (karmienie), Diapers (pieluchy), Sleep (sen), Growth (wzrost/waga).</li>
             <li><strong>Multi-baby:</strong> dodaj wiele dzieci \u2014 ka\u017Cde ma osobne statystyki w tej przegl\u0105darce.</li>
             <li><strong>Wykresy:</strong> statystyki dnia, tygodnia. Wykresy wzrostu z percentylami WHO.</li>
             <li><strong>Eksport:</strong> u\u017Cyj przycisku <em>Export Data (JSON)</em> aby zachowa\u0107 kopi\u0119 swoich danych.</li>
             ` : `
-            <li><strong>Storage:</strong> data is stored locally in your browser (browser-scoped storage). Data does not sync between devices.</li>
+            <li><strong>Storage:</strong> ${this._backendAvailable ? 'data is stored server-side in Home Assistant for the configured child.' : 'data is stored locally in your browser (browser-scoped storage). Data does not sync between devices.'}</li>
             <li><strong>Tabs:</strong> Feeding, Diapers, Sleep, Growth (weight/height).</li>
             <li><strong>Multi-baby:</strong> add multiple children \u2014 each gets separate statistics in this browser.</li>
             <li><strong>Charts:</strong> daily and weekly stats. Growth charts with WHO percentiles.</li>
@@ -2353,8 +2586,8 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
               <pre style="background:#1e293b;color:#e2e8f0;padding:8px;border-radius:6px;font-size:11px;margin:4px 0">type: custom:ha-baby-tracker</pre>
               <div><strong>${this._lang === 'pl' ? 'Zapis danych:' : 'Storage:'}</strong>
                 ${this._lang === 'pl'
-                  ? 'Dane zapisywane s\u0105 lokalnie w przegl\u0105darce. Skorzystaj z przycisku <em>Export Data (JSON)</em> aby zrobi\u0107 kopi\u0119.'
-                  : 'Data is stored locally in your browser. Use the <em>Export Data (JSON)</em> button to keep a backup.'}
+                  ? (this._backendAvailable ? 'Dane zapisywane s\u0105 po stronie Home Assistant. Tryb lokalny pozostaje jako fallback bez integracji.' : 'Dane zapisywane s\u0105 lokalnie w przegl\u0105darce. Skorzystaj z przycisku <em>Export Data (JSON)</em> aby zrobi\u0107 kopi\u0119.')
+                  : (this._backendAvailable ? 'Data is stored server-side in Home Assistant. Local browser storage remains as the no-backend fallback.' : 'Data is stored locally in your browser. Use the <em>Export Data (JSON)</em> button to keep a backup.')}
               </div>
             </div>
           </div>
@@ -2403,9 +2636,18 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
     }
     const shadowRoot = this.shadowRoot;
 
+    shadowRoot.querySelectorAll('.baby-button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        this.selectedBaby = parseInt(e.target.closest('[data-index]').dataset.index);
+        this._loadData();
+        this.renderCard();
+      });
+    });
+
     shadowRoot.querySelectorAll('.baby-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         this.selectedBaby = parseInt(e.target.closest('[data-baby]').dataset.baby);
+        this._loadData();
         this.renderCard();
       });
     });
@@ -2562,9 +2804,11 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
       };
       if (!this.lactationData.has(baby)) this.lactationData.set(baby, []);
       this.lactationData.get(baby).unshift(lactEntry);
+      this._addBackendEntry('lactation', lactEntry);
     }
 
     this.feedingData.get(baby).push(feeding);
+    this._addBackendEntry('feeding', feeding);
     this._saveData();
 
     this.clearFeedingForm();
@@ -2594,6 +2838,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
     const baby = this.getCurrentBaby();
     const diaper = { type, time, notes, timestamp: Date.now() };
     this.diapersData.get(baby).push(diaper);
+    this._addBackendEntry('diapers', diaper);
     this._saveData();
 
     this.clearDiapersForm();
@@ -2612,6 +2857,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
     if (this.sleepTimer) return;
     this.sleepStartTime = Date.now();
     this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 100);
+    this._backendTimerStart('sleep');
     this._saveData(); // Persist running timer immediately
     this._startAutoSave();
     const _ssb = this.shadowRoot.getElementById('startSleepBtn');
@@ -2640,6 +2886,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
         timestamp: Date.now()
       };
       this.sleepData.get(baby).push(sleep);
+      this._backendTimerStop('sleep');
       this._saveData();
       this.updateAllDisplays();
     }
@@ -2678,6 +2925,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
       timestamp: Date.now()
     };
     this.sleepData.get(baby).push(sleep);
+    this._addBackendEntry('sleep', sleep);
     this._saveData();
 
     const _sft = this.shadowRoot.getElementById('sleepFromTime');
@@ -2700,6 +2948,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
     const baby = this.getCurrentBaby();
     const growth = { type, value, date, timestamp: Date.now() };
     this.growthData.get(baby).push(growth);
+    this._addBackendEntry('growth', growth);
     this._saveData();
 
     this.clearGrowthForm();
@@ -2750,6 +2999,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
     this._bfCurrentSide = side;
     this._bfStartTime = Date.now();
     this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 100);
+    this._backendTimerStart('bf', side);
     this._saveData(); // Persist running timer immediately
     this._startAutoSave();
   }
@@ -2765,6 +3015,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
         duration: durationSeconds,
         timestamp: Date.now()
       });
+      this._backendTimerStop('bf');
     }
     this._bfTimer = null;
     this._bfCurrentSide = null;
@@ -3306,9 +3557,11 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
         linkedId: linkId
       };
       this.feedingData.get(currentBaby).push(feedEntry);
+      this._addBackendEntry('feeding', feedEntry);
     }
 
     this.lactationData.get(currentBaby).unshift(entry);
+    this._addBackendEntry('lactation', entry);
 
     this._saveData();
     this.clearLactationForm();
@@ -3366,6 +3619,7 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
   }
 
   disconnectedCallback() {
+    if (this._backendUnsubEvents) { this._backendUnsubEvents(); this._backendUnsubEvents = null; }
     if (this._bfTimer) { clearInterval(this._bfTimer); this._bfTimer = null; }
     if (this.sleepTimer) { clearInterval(this.sleepTimer); this.sleepTimer = null; }
     if (this._autoSaveTimer) { clearInterval(this._autoSaveTimer); this._autoSaveTimer = null; }
