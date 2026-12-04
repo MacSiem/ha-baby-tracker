@@ -8,13 +8,24 @@
           "name": "Child name",
           "date_of_birth": "Date of birth"
         }
+      },
+      "reconfigure": {
+        "title": "Edit child",
+        "description": "Change the name or date of birth of {name}. Entity IDs stay the same; the device and entity names follow the new name.",
+        "data": {
+          "name": "Child name",
+          "date_of_birth": "Date of birth"
+        }
       }
     },
     "error": {
-      "name_required": "Enter a child name."
+      "name_required": "Enter a child name.",
+      "name_exists": "Another child already uses this name."
     },
     "abort": {
-      "already_configured": "A child with this name is already configured."
+      "already_configured": "A child with this name is already configured.",
+      "name_exists": "A child named {name} is already configured. Use a different name (for example add a surname or initial).",
+      "reconfigure_successful": "Child details updated."
     }
   },
   "options": {

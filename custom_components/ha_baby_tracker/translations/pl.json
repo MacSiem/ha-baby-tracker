@@ -8,13 +8,24 @@
           "name": "Imię dziecka",
           "date_of_birth": "Data urodzenia"
         }
+      },
+      "reconfigure": {
+        "title": "Edytuj dziecko",
+        "description": "Zmień imię lub datę urodzenia dziecka {name}. Identyfikatory encji pozostają bez zmian; nazwy urządzenia i encji przyjmą nowe imię.",
+        "data": {
+          "name": "Imię dziecka",
+          "date_of_birth": "Data urodzenia"
+        }
       }
     },
     "error": {
-      "name_required": "Podaj imię dziecka."
+      "name_required": "Podaj imię dziecka.",
+      "name_exists": "Inne dziecko ma już to imię."
     },
     "abort": {
-      "already_configured": "Dziecko o tej nazwie jest już skonfigurowane."
+      "already_configured": "Dziecko o tej nazwie jest już skonfigurowane.",
+      "name_exists": "Dziecko o imieniu {name} jest już skonfigurowane. Użyj innej nazwy (np. dodaj nazwisko lub inicjał).",
+      "reconfigure_successful": "Zaktualizowano dane dziecka."
     }
   },
   "options": {

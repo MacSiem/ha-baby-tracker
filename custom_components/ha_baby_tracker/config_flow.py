@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
+from uuid import uuid4
 
 import voluptuous as vol
 
@@ -34,8 +36,14 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not name:
                 errors[CONF_NAME] = "name_required"
             else:
-                await self.async_set_unique_id(_slugify_name(name))
-                self._abort_if_unique_id_configured()
+                # Duplicate children are detected by their visible name. The
+                # unique_id is opaque so non-Latin names never collide or
+                # shrink (existing entries keep their original unique_id).
+                if self._name_taken(name):
+                    return self.async_abort(
+                        reason="name_exists", description_placeholders={"name": name}
+                    )
+                await self.async_set_unique_id(uuid4().hex)
                 return self.async_create_entry(
                     title=name,
                     options={CONF_SHOW_PANEL: True},
@@ -54,6 +62,52 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Rename a child or correct the date of birth; entity IDs stay stable."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = str(user_input.get(CONF_NAME, "")).strip()
+            if not name:
+                errors[CONF_NAME] = "name_required"
+            elif self._name_taken(name, exclude_entry_id=entry.entry_id):
+                errors[CONF_NAME] = "name_exists"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    title=name,
+                    data_updates={
+                        CONF_NAME: name,
+                        CONF_DATE_OF_BIRTH: user_input.get(CONF_DATE_OF_BIRTH) or None,
+                    },
+                )
+        current_dob = entry.data.get(CONF_DATE_OF_BIRTH)
+        dob_key = (
+            vol.Optional(CONF_DATE_OF_BIRTH, description={"suggested_value": current_dob})
+            if current_dob else vol.Optional(CONF_DATE_OF_BIRTH)
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_NAME, default=entry.title): selector.TextSelector(),
+                    dob_key: selector.DateSelector(),
+                }
+            ),
+            errors=errors,
+            description_placeholders={"name": entry.title},
+        )
+
+    def _name_taken(self, name: str, *, exclude_entry_id: str | None = None) -> bool:
+        wanted = _name_key(name)
+        return any(
+            _name_key(entry.title) == wanted
+            for entry in self._async_current_entries(include_ignore=False)
+            if entry.entry_id != exclude_entry_id
         )
 
     @staticmethod
@@ -86,7 +140,8 @@ class BabyTrackerOptionsFlow(OptionsFlow):
         )
 
 
-def _slugify_name(value: str) -> str:
-    slug = re.sub(r"[^a-z0-9_]+", "_", value.strip().lower())
-    slug = re.sub(r"_+", "_", slug).strip("_")
-    return slug or "child"
+def _name_key(value: str) -> str:
+    """Compare child names case-insensitively in any script."""
+    normalized = unicodedata.normalize("NFKC", str(value or ""))
+    return re.sub(r"\s+", " ", normalized).strip().casefold()
+
