@@ -12,7 +12,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
@@ -48,7 +48,7 @@ from .frontend import (
     async_unregister_card,
     async_unregister_panel,
 )
-from .storage import BabyTrackerStorage
+from .storage import BabyTrackerStorage, storage_issue_id
 from .commands import Actor, BabyCommands, notify_update
 from .websocket_api import async_register_commands
 
@@ -170,6 +170,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Remove the child's Store file when the config entry is deleted."""
     storage = BabyTrackerStorage(hass, entry.entry_id)
     await storage.async_remove()
+    ir.async_delete_issue(hass, DOMAIN, storage_issue_id(entry.entry_id))
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:

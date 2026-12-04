@@ -10,11 +10,13 @@ from typing import Any
 
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, STORAGE_VERSION
 from .feature_access import default_feature_access, validate_feature_access
 from .model import (
+    CATEGORIES,
     CATEGORY_BF_SESSIONS,
     CATEGORY_LACTATION,
     CATEGORY_SLEEP,
@@ -35,6 +37,17 @@ from .model import (
 
 _LOGGER = logging.getLogger(__name__)
 
+ISSUE_STORAGE_NEAR_LIMIT = "storage_near_limit"
+# Warn at 90 % of the per-category cap; beyond the cap the oldest records
+# of that category are trimmed on the next save.
+CAPACITY_WARNING_ENTRIES = MAX_CATEGORY_ENTRIES * 9 // 10
+EXPORT_HELP_URL = "https://github.com/MacSiem/ha-baby-tracker#reviewed-json-export"
+
+
+def storage_issue_id(entry_id: str) -> str:
+    """Return the Repairs issue ID for one child's storage capacity."""
+    return f"{ISSUE_STORAGE_NEAR_LIMIT}_{entry_id}"
+
 
 class BabyTrackerStorage:
     """Thin async wrapper around Home Assistant Store for one child entry."""
@@ -53,6 +66,7 @@ class BabyTrackerStorage:
         self._policy_store = Store(hass, 1, f"{DOMAIN}.{entry_id}.access", private=True, atomic_writes=True)
         self._policy_data = None
         self._data: dict[str, Any] | None = None
+        self._capacity_key: tuple | None = None
 
     async def async_load(self) -> dict[str, Any]:
         """Load persisted state, creating defaults when absent."""
@@ -283,6 +297,7 @@ class BabyTrackerStorage:
         if self._data is None:
             loaded = await self._store.async_load()
             self._data = normalize_state(loaded)
+            self._sync_capacity_issue(self._data)
         return self._data
 
     async def _async_save_locked(self, data: dict[str, Any]) -> None:
@@ -305,6 +320,44 @@ class BabyTrackerStorage:
             self._data = None
             raise ValueError("Storage save failed; retry after checking Home Assistant storage") from err
         self._data = deepcopy(data)
+        self._sync_capacity_issue(self._data)
+
+    def _sync_capacity_issue(self, data: dict[str, Any]) -> None:
+        """Show a Repairs reminder to export while a category is near the cap."""
+        near = tuple(
+            (category, len(data.get(category) or []))
+            for category in CATEGORIES
+            if len(data.get(category) or []) >= CAPACITY_WARNING_ENTRIES
+        )
+        key = tuple(category for category, _count in near)
+        if key == self._capacity_key:
+            return
+        self._capacity_key = key
+        issue_id = storage_issue_id(self.entry_id)
+        try:
+            if not near:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+                return
+            entry = self.hass.config_entries.async_get_entry(self.entry_id)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_STORAGE_NEAR_LIMIT,
+                translation_placeholders={
+                    "child": entry.title if entry else self.entry_id,
+                    "categories": ", ".join(f"{category} ({count})" for category, count in near),
+                    "limit": str(MAX_CATEGORY_ENTRIES),
+                    "threshold": str(CAPACITY_WARNING_ENTRIES),
+                },
+                learn_more_url=EXPORT_HELP_URL,
+            )
+        except Exception:  # noqa: BLE001 - a reminder must never fail a save
+            self._capacity_key = None
+            _LOGGER.debug("Could not update the storage capacity issue", exc_info=True)
 
     def _apply_cap_locked(self, data: dict[str, Any], category: str) -> None:
         """Apply the soft cap to one category while the caller holds the lock."""

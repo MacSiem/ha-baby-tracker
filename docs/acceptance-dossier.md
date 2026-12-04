@@ -127,8 +127,8 @@ The sealed scan's static `1e20` example is not a proven orjson round trip; the
 live old-invalid-date preservation/repair case used representable `1e18`.
 The brief 50-sample DOM check is not a complete performance guarantee.
 
-The [full nine-slot/seven-scope queue](qa-acceptance-queue.md) retains each
+The full nine-slot/seven-scope queue (maintainer notes outside this repository) retains each
 assigned acceptance requirement. The [activation review](candidate-activation-review.md)
 prepares fresh scoped backup, compare-and-swap and named Core restart; it gives
-no permission. The [reply draft](issue-1-response-drafts.md) is conditional on
+no permission. The reply draft (outside this repository) is conditional on
 actual release/readback and approval. Issue #1 stays open for reporter confirmation.

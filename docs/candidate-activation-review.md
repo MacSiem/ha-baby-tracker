@@ -70,7 +70,7 @@ Both batches restored fresh whole CURRENT and independently verified all12
 packages, configuration, resources/preferences, Baby/Sentence/Network data and
 original HTTP. Evidence stays in the local dated owner directory.
 
-The [acceptance queue](qa-acceptance-queue.md) retains all nine slots and assigned
+The acceptance queue (maintainer notes outside this repository) retains all nine slots and assigned
 scopes. Private current activation and the rollback decision remain OPEN.
 After complete acceptance, the coordinator grants the exact final delivery
 commit, artifacts and individual replies. Green CI and this review are not a grant.
