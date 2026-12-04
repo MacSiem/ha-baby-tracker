@@ -174,7 +174,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload only this child's entry when its panel option changes."""
+    """Reload only this child's entry when its options or details change.
+
+    This is the only reload after Options and after Reconfigure.
+    """
     await hass.config_entries.async_reload(entry.entry_id)
 
 
