@@ -1,4 +1,4 @@
-# Baby & Lactation Tracker
+# Baby Tracker
 
 ![Preview](banner.png)
 
@@ -56,9 +56,12 @@ Unavailable children remain explicitly unavailable instead of selecting another
 child. Duplicate names have distinct labels.
 
 Tile shows the latest feeding and a quick entry. Compact adds the latest diaper,
-running sleep and saved-today totals. Opening the full diary or a quick entry
-uses the existing forms and does not save a record. Running sleep is separate
-from saved sleep. History includes the same seven-day rhythm as a chart or table;
+running sleep and saved-today totals. Quick entries save in one step: **Diaper**
+offers Wet, Dirty or Both and saves at once, with **Undo** for 10 seconds;
+**Sleep** starts or stops the sleep timer with one tap; **Feeding** starts the
+left or right breastfeeding timer. **More…** opens the full diary with the
+existing forms. Without the integration, quick entries open the diary as before.
+The same household permissions apply. Running sleep is separate from saved sleep. History includes the same seven-day rhythm as a chart or table;
 comparisons remain unavailable where the logs cannot establish comparable coverage.
 Dates and times follow Home Assistant's locale, region, clock and time-zone
 preferences. Calendar fields retain their original day; daily summaries use
@@ -158,7 +161,7 @@ The export preview shows the exact reviewed file before Save.
 
 ## What changed in v5
 
-Baby & Lactation Tracker is now a Home Assistant integration with server-side storage. The Lovelace card is still bundled, but it is served by the integration and automatically registered as a frontend resource.
+Baby Tracker is now a Home Assistant integration with server-side storage. The Lovelace card is still bundled, but it is served by the integration and automatically registered as a frontend resource.
 
 Legacy no-backend mode is preserved: if the integration is not configured, the card continues to use browser localStorage.
 
@@ -168,10 +171,13 @@ Legacy no-backend mode is preserved: if the integration is not configured, the c
 
 1. Open HACS -> Integrations -> menu -> Custom repositories.
 2. Add `https://github.com/MacSiem/ha-baby-tracker` with category `Integration`.
-3. Install **Baby & Lactation Tracker**.
+3. Install **Baby Tracker**.
 4. Restart Home Assistant.
 5. Go to Settings -> Devices & services -> Add integration -> **Baby Tracker**.
 6. Create one integration entry per child. The child name is required; date of birth is optional.
+   Two children cannot share the same name (letters in any script are fine, case is ignored).
+   To rename a child or correct the date of birth later, choose **Reconfigure** on the entry;
+   entity IDs stay the same.
 
 Each child becomes a separate Home Assistant config entry and device.
 When the integration is connected, use **Manage children in Home Assistant**
@@ -371,6 +377,8 @@ This is not a raw Store backup or an automatic restore file.
 - Storage writes are atomic and the files use Home Assistant's private Store option. The integration reads the saved state back before reporting success.
 - Per-child household access rules independently control feature visibility, reading and execution. Defaults allow household record access; administrators can restrict features to administrators or named active accounts. Explicit named-user rules also apply to administrators. Sidebar visibility is a separate feature and does not grant record or export access.
 - Removing a child config entry removes that child's Store file.
+- Limit: each child keeps at most 10 000 records per category (feeding, lactation, diapers, sleep, growth, breastfeeding sessions). From 9 000 records in a category, **Settings → Repairs** shows a reminder to export. Above 10 000, the oldest records of that category are removed on the next save, so export regularly if you keep long histories.
+- If an old copy of the card (for example a v4 `ha-baby-tracker.js` under `/local` or `/hacsfiles`) is still listed in dashboard resources, **Repairs** explains how to remove it, and the card shows a banner when its version differs from the integration.
 - The bundled card still has localStorage fallback when the backend is absent. Users sharing the same browser profile and Home Assistant origin also share that local data.
 - The integration does not send child records to an external service and uses no telemetry, analytics or CDN-hosted scripts. Its commands communicate with your Home Assistant instance.
 - JSON export saves reviewed fields as plaintext to the location you choose in your browser. Protect that file as you would other household data. The optional support link opens an external website only when clicked and does not include child records.

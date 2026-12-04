@@ -59,6 +59,6 @@ Both later isolated batches restored their complete fresh CURRENT snapshots
 and independently verified all packages and runtime data.
 
 The correction was already posted on October 3. The remaining exact reply is
-in [the response drafts](issue-1-response-drafts.md). It is posted only after the
+in the maintainer's response drafts (kept outside this repository). It is posted only after the
 public release and installation checks, and does not claim the reporter's Zen
 installation has already been verified.
