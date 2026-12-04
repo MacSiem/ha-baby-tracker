@@ -144,4 +144,3 @@ def _name_key(value: str) -> str:
     """Compare child names case-insensitively in any script."""
     normalized = unicodedata.normalize("NFKC", str(value or ""))
     return re.sub(r"\s+", " ", normalized).strip().casefold()
-
