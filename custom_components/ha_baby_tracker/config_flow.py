@@ -77,14 +77,21 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             elif self._name_taken(name, exclude_entry_id=entry.entry_id):
                 errors[CONF_NAME] = "name_exists"
             else:
-                return self.async_update_reload_and_abort(
+                # The entry's update listener reloads it once after this
+                # update, so no second reload is scheduled here
+                # (async_update_reload_and_abort would, and HA 2026.12 logs a
+                # warning for it). async_update_and_abort is missing in
+                # HA 2025.2, hence the explicit update + abort.
+                self.hass.config_entries.async_update_entry(
                     entry,
                     title=name,
-                    data_updates={
+                    data={
+                        **entry.data,
                         CONF_NAME: name,
                         CONF_DATE_OF_BIRTH: user_input.get(CONF_DATE_OF_BIRTH) or None,
                     },
                 )
+                return self.async_abort(reason="reconfigure_successful")
         current_dob = entry.data.get(CONF_DATE_OF_BIRTH)
         dob_key = (
             vol.Optional(CONF_DATE_OF_BIRTH, description={"suggested_value": current_dob})

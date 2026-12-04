@@ -110,3 +110,55 @@ async def test_reconfigure_keeps_own_name_with_new_case(hass: HomeAssistant) -> 
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     assert entry.title == "Ola"
     assert entry.data.get("date_of_birth") is None
+
+
+async def test_reconfigure_reloads_the_entry_exactly_once_without_warning(
+    hass: HomeAssistant, caplog, monkeypatch
+) -> None:
+    """The update listener is the single reload (HA 2026.12 warns on a second one)."""
+    import custom_components.ha_baby_tracker as integration
+
+    await _http(hass)
+    entry = (await _add(hass, "Ola", "2025-03-01"))["result"]
+    assert entry.update_listeners, "the entry reloads through its update listener"
+
+    reloads: list[str] = []
+    setups: list[str] = []
+    original_reload = hass.config_entries.async_reload
+    original_setup = integration.async_setup_entry
+
+    async def counting_reload(entry_id: str) -> bool:
+        reloads.append(entry_id)
+        return await original_reload(entry_id)
+
+    async def counting_setup(hass_: HomeAssistant, entry_) -> bool:
+        setups.append(entry_.entry_id)
+        return await original_setup(hass_, entry_)
+
+    monkeypatch.setattr(hass.config_entries, "async_reload", counting_reload)
+    monkeypatch.setattr(integration, "async_setup_entry", counting_setup)
+    caplog.clear()
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id})
+    done = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Ola B", "date_of_birth": "2025-03-02"})
+    await hass.async_block_till_done()
+
+    assert done["type"] == FlowResultType.ABORT
+    assert done["reason"] == "reconfigure_successful"
+    assert reloads == [entry.entry_id]
+    assert setups == [entry.entry_id]
+    assert entry.state.value == "loaded"
+    assert hass.config_entries.async_get_entry(entry.entry_id).title == "Ola B"
+    assert "update listener" not in caplog.text
+    assert "should use it for scheduling a reload" not in caplog.text
+
+    # Submitting the same details again changes nothing and does not reload.
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id})
+    again = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "Ola B", "date_of_birth": "2025-03-02"})
+    await hass.async_block_till_done()
+    assert again["reason"] == "reconfigure_successful"
+    assert reloads == [entry.entry_id]
