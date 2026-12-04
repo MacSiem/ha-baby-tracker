@@ -13,12 +13,15 @@ function fixture(t,config={},{lang='en'}={}) {
  t.after(()=>{card.remove();w.close();});return {w,card,root:card.shadowRoot};
 }
 
-test('compact fact rows and title wrap with the label above the value instead of an ellipsis below 360 px',t=>{
+test('compact fact rows wrap instead of ending in an ellipsis and stay one label+value row',t=>{
  const f=fixture(t,{},{lang:'pl'});const css=f.root.querySelector('style').textContent;
  const rules=css.replace(/@container[^{]*\{((?:[^{}]*\{[^}]*\})*)\}/g,'').split('}');
- for(const rule of rules){const [selector,body='']=rule.split('{');if(/baby-small-facts|header button strong|baby-fact/.test(selector))assert.doesNotMatch(body,/text-overflow:ellipsis|white-space:nowrap/,selector);}
- assert.match(css,/@container \(max-width:359px\)\{\.baby-fact\{display:grid/);
+ for(const rule of rules){const [selector,body='']=rule.split('{');if(/baby-small-facts|baby-fact/.test(selector))assert.doesNotMatch(body,/text-overflow:ellipsis|white-space:nowrap|overflow:hidden/,selector);}
+ assert.match(css,/\.baby-small-facts>span\{min-width:0;white-space:normal;overflow-wrap:anywhere\}/);
+ assert.doesNotMatch(css,/\.baby-fact\{display:grid/,'label stays on the value row so Compact keeps its four-row height');
  for(const key of ['feeding','diapers','sleep']){const value=f.root.querySelector(`[data-baby-fact="${key}"]`);assert.equal(value.previousElementSibling?.className,'baby-fact-label');assert.equal(value.parentElement.className,'baby-fact');}
  f.card.feedingData.set('a',[{id:'x',timestamp:Date.now()-60000,type:'breast',amount:''}]);f.card._updateSmallFactsV53();
- const value=f.root.querySelector('[data-baby-fact="feeding"]').textContent;assert.ok(!value.includes('…'));assert.match(value,/Karmienie piersią|·/);
+ const value=f.root.querySelector('[data-baby-fact="feeding"]').textContent;assert.ok(!value.includes('…'));assert.match(value,/Karmienie piersią/);
+ // The one-line child name keeps its full text available.
+ const title=f.root.querySelector('header strong');assert.equal(title.getAttribute('title'),'Aleksandra Konstantynopolitańczykiewiczówna');assert.match(f.root.querySelector('[data-baby-open]').getAttribute('aria-label'),/Aleksandra Konstantynopolitańczykiewiczówna/);
 });

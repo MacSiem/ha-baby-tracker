@@ -2322,8 +2322,8 @@ class HaBabyTracker extends HTMLElement {
     const quickName={feeding:pl?'Karmienie — wybierz pierś':'Feeding — choose side',diapers:pl?'Pielucha — wybierz rodzaj':'Diaper — choose type',sleep:pl?'Sen — start lub stop':'Sleep — start or stop'};
     const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
     const toast=`<div class="baby-quick-toast" data-baby-toast><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
-    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong>${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>${toast}`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:anywhere;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:anywhere}header button{display:flex;align-items:center}header button strong{min-width:0;overflow-wrap:anywhere;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}ha-card[data-baby-variant="tile"] .baby-quick-panel{flex:1;margin:0}ha-card[data-baby-choosing]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add{display:none}.baby-quick-toast{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.baby-quick-toast[data-open]{margin-top:8px;padding:4px 4px 4px 10px;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 140px;min-width:0}ha-card[data-baby-variant="tile"]{flex-wrap:wrap}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1 1 100%;margin-top:0}@container (max-width:359px){.baby-fact{display:grid;gap:0}.baby-fact-label{font-size:12px;line-height:16px;color:var(--secondary-text-color,#555)}}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}<div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:anywhere;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:anywhere}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}ha-card[data-baby-overlay] .baby-small-facts,ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-overlay]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]');
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this.shadowRoot.insertBefore(template.content,exporting);
@@ -2353,30 +2353,35 @@ class HaBabyTracker extends HTMLElement {
     const pl=this._lang==='pl',card=this.shadowRoot.querySelector('ha-card');if(!card)return;
     const panel=this.ownerDocument.createElement('div');panel.className='baby-quick-panel';panel.id='baby-quick-panel';panel.setAttribute('role','group');
     panel.setAttribute('aria-label',tab==='diapers'?(pl?'Pielucha — wybierz rodzaj':'Diaper — choose type'):(pl?'Karmienie piersią — wybierz pierś':'Breastfeeding — choose side'));
-    const add=(text,handler,attrs={})=>{const b=this.ownerDocument.createElement('button');b.type='button';b.textContent=text;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener('click',handler);panel.append(b);return b;};
+    const tile=this._variantV53()==='tile';
+    // Tile stays one 56 px row: short visible labels, full accessible names.
+    const add=(text,handler,attrs={},short=text)=>{const b=this.ownerDocument.createElement('button');b.type='button';b.textContent=tile?short:text;if(tile&&short!==text)b.setAttribute('aria-label',text);for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener('click',handler);panel.append(b);return b;};
     if(tab==='diapers'){
       for(const [type,label] of [['wet',pl?'Mokra':'Wet'],['dirty',pl?'Brudna':'Dirty'],['both',pl?'Obie':'Both']])add(label,()=>this._quickDiaperV54(type),{'data-baby-quick-choice':type});
     } else {
       for(const side of ['left','right']){
         const running=!!this._bfStartTime&&this._bfCurrentSide===side,label=side==='left'?(pl?'Lewa pierś':'Left breast'):(pl?'Prawa pierś':'Right breast');
-        add(running?(pl?'Stop — ':'Stop — ')+label:label,()=>this._quickBreastV54(side),{'data-baby-quick-choice':side,'aria-pressed':String(running)});
+        add(running?'Stop — '+label:label,()=>this._quickBreastV54(side),{'data-baby-quick-choice':side,'aria-pressed':String(running)},(running?'■ ':'')+(side==='left'?'L':pl?'P':'R'));
       }
     }
-    add(pl?'Więcej…':'More…',()=>{this._closeQuickPanelV54(false);this._openDiaryV53(tab,opener);},{'data-baby-quick-more':''});
-    add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''});
+    add(pl?'Więcej…':'More…',()=>{this._closeQuickPanelV54(false);this._openDiaryV53(tab,opener);},{'data-baby-quick-more':''},'⋯');
+    add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''},'✕');
     panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
+    // The choice temporarily takes the place of the facts (or the Tile row),
+    // so Compact keeps its four-row and Tile its one-row Sections size.
+    this._hideQuickToastV54();
     const actions=card.querySelector('.baby-small-actions');
-    if(actions)actions.after(panel);else card.insertBefore(panel,card.querySelector('[data-baby-toast]'));
-    if(this._variantV53()==='tile')card.setAttribute('data-baby-choosing','');
+    if(actions)actions.before(panel);else card.append(panel);
+    if(tile)card.setAttribute('data-baby-choosing','');
+    this._quickPanelV54={tab,opener,panel};this._syncOverlayV54();
     opener.setAttribute('aria-expanded','true');
-    this._quickPanelV54={tab,opener,panel};
     panel.querySelector('button')?.focus();
   }
 
   _closeQuickPanelV54(restoreFocus) {
     const state=this._quickPanelV54;if(!state)return;
     this._quickPanelV54=null;state.panel.remove();
-    this.shadowRoot.querySelector('ha-card')?.removeAttribute('data-baby-choosing');
+    this.shadowRoot.querySelector('ha-card')?.removeAttribute('data-baby-choosing');this._syncOverlayV54();
     const opener=this.shadowRoot.querySelector('[data-baby-quick="'+state.tab+'"]')||state.opener;
     opener?.setAttribute('aria-expanded','false');
     if(restoreFocus&&opener?.isConnected)opener.focus();
@@ -2423,7 +2428,9 @@ class HaBabyTracker extends HTMLElement {
     const pl=this._lang==='pl',undo=this._quickUndoV54;
     if(!undo||this._quickWriteV54)return false;
     this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);
-    const button=this.shadowRoot.querySelector('[data-baby-undo]');if(button)button.hidden=true;
+    const button=this.shadowRoot.querySelector('[data-baby-undo]');
+    if(button&&this.shadowRoot.activeElement===button)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
+    if(button)button.hidden=true;
     if(!this._timerAuthorityMatchesV3(undo.context)||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.');return false;}
     this._quickWriteV54=true;
     try {
@@ -2472,9 +2479,23 @@ class HaBabyTracker extends HTMLElement {
     text.textContent=message;box.setAttribute('data-open','');
     this._quickUndoV54=undo;button.hidden=!undo;
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
-    this._quickToastTimerV54=window.setTimeout(()=>{
-      this._quickUndoV54=null;button.hidden=true;text.textContent='';box.removeAttribute('data-open');
-    },10000);
+    this._syncOverlayV54();
+    this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),10000);
+  }
+
+  _hideQuickToastV54() {
+    window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;
+    const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
+    const button=box.querySelector('[data-baby-undo]'),focused=this.shadowRoot.activeElement===button;
+    button.hidden=true;box.querySelector('[data-baby-toast-text]').textContent='';box.removeAttribute('data-open');
+    this._syncOverlayV54();
+    if(focused)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
+  }
+
+  _syncOverlayV54() {
+    const card=this.shadowRoot.querySelector('ha-card');if(!card)return;
+    const open=!!this._quickPanelV54||!!this.shadowRoot.querySelector('[data-baby-toast][data-open]');
+    card.toggleAttribute('data-baby-overlay',open);
   }
 
   _updateSmallFactsV53() {
