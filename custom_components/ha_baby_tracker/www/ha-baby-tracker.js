@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.3.0 (2026-10-21) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.0 (2026-12-04) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,7 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.3.0';
+const HA_BABY_TRACKER_VERSION = '5.4.0';
 const SUPPORT_DISMISSED_KEY = 'ha-baby-tracker-support-dismissed';
 const supportDismissed = () => { try { return localStorage.getItem(SUPPORT_DISMISSED_KEY) === '1'; } catch (_) { return false; } };
 const ownDonateFooter = () => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 0;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">Optional support for HA Tools</a><button type="button" class="support-dismiss" aria-label="Dismiss support link" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
