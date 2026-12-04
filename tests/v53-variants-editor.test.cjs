@@ -28,7 +28,7 @@ test('compact has one child, permitted canonical facts, three actions and no hid
  const f=fixture(t,{variant:'compact',child:'a'});f.card.feedingData.set('a',[{timestamp:Date.now()-600000,type:'bottle',amount:120}]);f.card._lastSmallStructureV53=null;f.card.renderCard();
  const root=f.card.shadowRoot;assert.equal(root.querySelector('[data-baby-variant]').dataset.babyVariant,'compact');assert.equal(root.querySelectorAll('[data-baby-quick]').length,3);assert.equal(root.querySelectorAll('[data-baby-quick].btn-primary').length,1);
  assert.match(root.textContent,/120/);for(const selector of ['.tabs','#tip-banner','#config-tab','#feeding-tab','#children-list'])assert.equal(root.querySelector(selector),null);
- assert.equal(f.card.getGridOptions().rows,4);assert.equal(f.card.getGridOptions().columns,6);
+ assert.equal(f.card.getGridOptions().rows,undefined,'Compact takes its content height in Sections');assert.equal(f.card.getGridOptions().columns,6);
 });
 test('compact quick entry "More…" opens the existing full diary and writes nothing until the user saves',async t=>{
  const f=fixture(t,{variant:'compact',child:'b'}),button=f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]');assert.ok(button);button.focus();button.click();
