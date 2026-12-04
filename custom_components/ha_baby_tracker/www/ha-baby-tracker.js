@@ -2368,7 +2368,7 @@ class HaBabyTracker extends HTMLElement {
     add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''},'✕');
     panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
     // The choice temporarily takes the place of the facts (or the Tile row),
-    // so Compact keeps its four-row and Tile its one-row Sections size.
+    // so neither Compact nor the one-row Tile grows while it is open.
     this._hideQuickToastV54();
     const actions=card.querySelector('.baby-small-actions');
     if(actions)actions.before(panel);else card.append(panel);
@@ -6948,7 +6948,11 @@ ${BABY_FAMILY_CSS}
 
   getCardSize() { return this._variantV53()==='tile'?1:this._variantV53()==='compact'?4:8; }
 
-  getGridOptions() { return this._variantV53()==='tile'?{columns:6,rows:1,min_rows:1,min_columns:6}:this._variantV53()==='compact'?{columns:6,rows:4,min_rows:3,min_columns:6}:{columns:12,min_rows:3,min_columns:6}; }
+  // Sections: Tile fits one fixed 56 px row. Compact declares no rows, so
+  // Home Assistant sizes it to its content ("auto") instead of a fixed
+  // four-row box it outgrows on narrow phones and draws over the next card.
+  // min_rows only bounds a height the user picks in the layout editor.
+  getGridOptions() { return this._variantV53()==='tile'?{columns:6,rows:1,min_rows:1,min_columns:6}:this._variantV53()==='compact'?{columns:6,min_rows:4,min_columns:6}:{columns:12,min_rows:3,min_columns:6}; }
 
   static getStubConfig() {
     return {

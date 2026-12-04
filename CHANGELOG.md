@@ -4,9 +4,10 @@
 
 - Faster cards: the card no longer redraws on every Home Assistant update; it redraws only when the user, connection or language changes, and the theme is read only when it changes. Sleep and feeding timers update once per second.
 - One-tap entries on Compact and Tile cards: log a wet, dirty or both diaper with one choice (with Undo for 10 seconds), start or stop sleep with one tap, and start the left or right breastfeeding timer. "More…" still opens the full diary.
-- Compact cards no longer cut the feeding, diaper and sleep lines with "…": long values wrap onto the next line, and the card keeps its usual size. The quick choice and the Undo message briefly take the place of these lines.
+- Compact cards no longer cut the feeding, diaper and sleep lines with "…": long values wrap onto the next line. The quick choice and the Undo message briefly take the place of these lines.
+- In Sections dashboards a Compact card is now as tall as its content instead of a fixed four-row box, so on a narrow phone it no longer covers the card below it. Its height can therefore differ a little from before. A height you set yourself in the layout editor is kept; the smallest choice is now four rows.
 - Children with non-Latin names (for example Аня and Оля) can be added side by side, and names such as Łucja are kept intact. Adding a second child with the same name (any letter case) is refused with a clear message. Existing children are unchanged.
-- New "Reconfigure" option to rename a child or correct the date of birth. Entity IDs stay the same.
+- New "Reconfigure" option to rename a child or correct the date of birth. Entity IDs stay the same. Saving reloads the child once, without a warning in the Home Assistant log.
 - Repairs warns when an old copy of the card (for example from v4) is still loaded from dashboard resources and explains how to remove it. The card shows a banner when its version differs from the integration.
 - Repairs reminds you to export when a category of records reaches 9 000 of the 10 000 limit. The limit is now described in the README.
 - The HACS name is now "Baby Tracker", the same as in Home Assistant.
