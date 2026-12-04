@@ -26,7 +26,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertIn('return f"{CARD_URL}?v={VERSION}"', frontend)
         self.assertIn("module_url=versioned_card_url()", frontend)
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn(f"## {version} (candidate)", changelog)
+        self.assertRegex(changelog, rf"(?m)^## {re.escape(version)} \((?:candidate|\d{{4}}-\d{{2}}-\d{{2}})\)$")
         self.assertNotIn("## 5.3.0 (candidate)", changelog)
 
     def test_hacs_and_manifest_use_one_product_name(self) -> None:
