@@ -105,5 +105,11 @@
       "name": "Zapisz sen",
       "description": "Uruchamia lub zatrzymuje licznik snu albo zapisuje podany przedział snu."
     }
+  },
+  "issues": {
+    "legacy_card_resource": {
+      "title": "Nadal ładowany jest stary plik karty Baby Tracker",
+      "description": "Zasoby dashboardu wciąż ładują inną kopię karty: {urls}. Zastępuje ona kartę dołączoną do integracji, więc dashboard może działać na starej wersji (np. v4).\n\nJak to naprawić:\n1. Otwórz **Ustawienia → Dashboardy**, menu **⋮** i wybierz **Zasoby**.\n2. Usuń wymienione wyżej zasoby. Jeśli używasz dashboardów YAML, usuń je z `lovelace: resources:`.\n3. Uruchom ponownie Home Assistant i odśwież stronę w przeglądarce.\n\nIntegracja sama zarejestruje wtedy swoją kartę ({card_url}). Twoje wpisy nie zostaną zmienione."
+    }
   }
 }

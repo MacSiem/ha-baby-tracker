@@ -105,5 +105,11 @@
       "name": "Log sleep",
       "description": "Start or stop a sleep timer, or log an explicit sleep interval."
     }
+  },
+  "issues": {
+    "legacy_card_resource": {
+      "title": "An old Baby Tracker card file is still loaded",
+      "description": "Your dashboard resources still load another copy of the card: {urls}. It replaces the card bundled with this integration, so the dashboard may run an old version (for example v4).\n\nTo fix it:\n1. Go to **Settings → Dashboards**, open the **⋮** menu and choose **Resources**.\n2. Delete the resource(s) listed above. If you use YAML dashboards, remove them from `lovelace: resources:` instead.\n3. Restart Home Assistant and reload the browser page.\n\nThe integration then registers its own card ({card_url}) automatically. Your records are not affected."
+    }
   }
 }
