@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.4.0 (candidate)
+## 5.4.0 (2026-12-04)
 
 - Faster cards: the card no longer redraws on every Home Assistant update; it redraws only when the user, connection or language changes, and the theme is read only when it changes. Sleep and feeding timers update once per second.
 - One-tap entries on Compact and Tile cards: log a wet, dirty or both diaper with one choice (with Undo for 10 seconds), start or stop sleep with one tap, and start the left or right breastfeeding timer. "More…" still opens the full diary.
