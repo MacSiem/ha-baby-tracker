@@ -11,12 +11,14 @@ from typing import Any
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .const import (
     CARD_ELEMENT,
     CARD_FILENAME,
     CARD_URL,
+    DOMAIN,
     PANEL_ICON,
     PANEL_TITLE,
     PANEL_URL_PATH,
@@ -27,6 +29,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 DATA_STATIC = "ha_baby_tracker_static_registered"
+ISSUE_LEGACY_RESOURCE = "legacy_card_resource"
 DATA_OWNERSHIP = "ha_baby_tracker_frontend_ownership"
 OWNERSHIP_KEY = "ha_baby_tracker.frontend"
 
@@ -141,6 +144,33 @@ def _is_foreign_copy(url: str) -> bool:
     return filename == CARD_FILENAME and not _is_ours(url)
 
 
+def _sync_legacy_resource_issue(hass: HomeAssistant, resources: Any) -> None:
+    """Raise a Repairs issue while another copy of the card file is loaded.
+
+    A copy outside this integration (for example a v4 /local or /hacsfiles
+    resource) shadows the bundled card, so the dashboard runs old code.
+    """
+    try:
+        items = list(resources.async_items()) if resources is not None else []
+    except Exception:  # noqa: BLE001 - YAML collections may not be loaded yet
+        items = []
+    urls = sorted({str(item.get("url", "")) for item in items
+                   if _is_foreign_copy(str(item.get("url", "")))})
+    if not urls:
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_LEGACY_RESOURCE)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        ISSUE_LEGACY_RESOURCE,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_LEGACY_RESOURCE,
+        translation_placeholders={"urls": ", ".join(urls), "card_url": CARD_URL},
+    )
+
+
 async def async_register_card(hass: HomeAssistant) -> str:
     """Register a card without adopting any resource by its URL."""
     state = _ownership(hass)
@@ -148,6 +178,7 @@ async def async_register_card(hass: HomeAssistant) -> str:
         url = versioned_card_url()
         resources = _resources(hass)
         if resources is None or not hasattr(resources, "async_create_item") or _lovelace_mode(hass) == "yaml":
+            _sync_legacy_resource_issue(hass, resources if hasattr(resources, "async_items") else None)
             frontend.add_extra_js_url(hass, url)
             return "extra_js_url"
         if not getattr(resources, "loaded", True):
@@ -155,6 +186,7 @@ async def async_register_card(hass: HomeAssistant) -> str:
             resources.loaded = True
         owned = await _reconcile_owned(state, resources)
         items = list(resources.async_items())
+        _sync_legacy_resource_issue(hass, resources)
         owned_ids = {record["id"] for record in owned}
         foreign = [item for item in items if item["id"] not in owned_ids
                    and (_is_ours(item.get("url", "")) or _is_foreign_copy(item.get("url", "")))]
@@ -204,6 +236,7 @@ async def async_unregister_card(hass: HomeAssistant) -> None:
         owned = await _reconcile_owned(state, resources)
         for record in list(owned):
             await _delete_owned(state, resources, owned, record)
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_LEGACY_RESOURCE)
 
 
 async def async_register_panel(hass: HomeAssistant) -> bool:

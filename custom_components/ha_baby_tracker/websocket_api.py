@@ -17,6 +17,7 @@ from .const import (
     DATA_STORES,
     DOMAIN,
     EVENT_ENTRY_ADDED,
+    VERSION,
     signal_child_updated,
 )
 from .model import CATEGORIES, TIMER_BF, TIMER_SLEEP, summarize_migration_plan, validate_entry_payload
@@ -136,7 +137,8 @@ async def _ws_list_children(
             continue
         if fresh['can_manage'] or any(ops.get('visible') for ops in fresh['features'].values()):
             current_children.append({**child, 'capabilities': fresh})
-    connection.send_result(msg["id"], {"children": current_children})
+    # "version" lets the card detect a stale cached/legacy bundle (5.4.0+).
+    connection.send_result(msg["id"], {"children": current_children, "version": VERSION})
 
 
 @websocket_api.websocket_command(

@@ -22,11 +22,12 @@ class PanelDiscoveryTests(IsolatedAsyncioTestCase):
         hass = SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: [entry]), auth=SimpleNamespace(async_get_user=get_user))
         connection = SimpleNamespace(send_result=lambda *args: results.append(args))
         ns = {"HomeAssistant": object, "websocket_api": SimpleNamespace(ActiveConnection=object), "Any": object,
-              "DOMAIN": "ha_baby_tracker", "dr": SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={})),
+              "DOMAIN": "ha_baby_tracker", "VERSION": "5.x-test", "dr": SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={})),
               "_commands": lambda h, eid: SimpleNamespace(capabilities=capabilities, project_capabilities=project),
               "_actor": lambda c: SimpleNamespace(user_id="admin" if admin else "parent")}
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), "exec"), ns)
         await ns["_ws_list_children"](hass, connection, {"id": 1, "purpose": purpose})
+        assert results[0][1]["version"] == "5.x-test"
         return results[0][1]["children"]
 
     async def test_administrator_has_no_bypass_for_explicit_panel_deny(self):
