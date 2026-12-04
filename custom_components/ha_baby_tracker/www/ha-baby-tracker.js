@@ -2368,18 +2368,10 @@ class HaBabyTracker extends HTMLElement {
       this._timerAuthorityEpochV3++;
       if (this._hass && (this._backendAvailable || this._backendDetecting)) this._invalidateBackendAccessV53();
     }
-    try {
-      var _bg = (getComputedStyle(this).getPropertyValue('--card-background-color') || getComputedStyle(this).getPropertyValue('--primary-background-color') || '').trim();
-      var _d = false;
-      if (_bg) {
-        var _h, _r, _g, _b, _m;
-        if (_bg.charAt(0) === '#') { _h = _bg.slice(1); if (_h.length === 3) _h = _h.replace(/(.)/g, '$1$1'); _r = parseInt(_h.slice(0,2),16); _g = parseInt(_h.slice(2,4),16); _b = parseInt(_h.slice(4,6),16); }
-        else { _m = _bg.match(/[\d.]+/g); if (_m) { _r = +_m[0]; _g = +_m[1]; _b = +_m[2]; } }
-        if (_r != null) _d = (0.2126*_r + 0.7152*_g + 0.0722*_b) / 255 < 0.5;
-      } else if (hass && hass.themes) { _d = !!hass.themes.darkMode; }
-      this.classList.toggle('bento-dark', _d);
-      this.style.colorScheme=_d?'dark':'light';
-    } catch (e) {}
+    // Theme luminance reads computed CSS. Only a new HA themes object (or a
+    // first connection, see connectedCallback) can change it; ordinary state
+    // pushes reuse the same themes reference and must not force style reads.
+    if (!this._themeAppliedV54 || this._hass?.themes !== hass?.themes) this._applyThemeV54(hass);
 
     const language=hass?.locale?.language||hass?.language;
     if (language) this._lang = language.startsWith('pl') ? 'pl' : 'en';
@@ -2395,26 +2387,68 @@ class HaBabyTracker extends HTMLElement {
     // Without this, the sidebar instance remains blank after its first hass update.
     if (!this.config && this.panel) this.config = this.panel.config || {};
     this._ensureBackend();
-    const now = Date.now();
+    // A full render depends only on identity, connection and locale. Records
+    // arrive through the integration's own subscription, not hass.states, so
+    // unrelated entity updates must not rebuild the card.
+    const renderKey = this._hassRenderKeyV54(hass);
     if (!this._firstHassRender) {
       this._firstHassRender = true;
+      this._hassRenderKeyLastV54 = renderKey;
       this.renderCard();
-      this._lastRenderTime = now;
+      this._lastRenderTime = Date.now();
       return;
     }
-    if (now - (this._lastRenderTime || 0) < 5000) {
-      if (!this._renderScheduled) {
-        this._renderScheduled = true;
-        setTimeout(() => {
-          this._renderScheduled = false;
-          if (!this._bentoEditing()) this.renderCard();
-          this._lastRenderTime = Date.now();
-        }, 5000 - (now - (this._lastRenderTime || 0)));
-      }
-      return;
+    if (renderKey === this._hassRenderKeyLastV54 || this._bentoEditing()) return;
+    this._hassRenderKeyLastV54 = renderKey;
+    this.renderCard();
+    this._lastRenderTime = Date.now();
+  }
+
+  _hassRenderKeyV54(hass) {
+    const user = hass?.user || {}, locale = hass?.locale || {};
+    this._hassConnectionIdsV54 ||= new WeakMap();
+    const connection = hass?.connection;
+    let connectionId = 0;
+    if (connection && typeof connection === 'object') {
+      if (!this._hassConnectionIdsV54.has(connection)) this._hassConnectionIdsV54.set(connection, (this._hassConnectionSeqV54 = (this._hassConnectionSeqV54 || 0) + 1));
+      connectionId = this._hassConnectionIdsV54.get(connection);
     }
-    if (!this._bentoEditing()) this.renderCard();
-    this._lastRenderTime = now;
+    return JSON.stringify([user.id, user.is_admin, user.is_active, connectionId, connection?.connected,
+      this._lang, hass?.language, locale.language, locale.time_format, locale.date_format, locale.number_format,
+      locale.first_weekday, locale.time_zone, hass?.config?.time_zone]);
+  }
+
+  _applyThemeV54(hass) {
+    this._themeAppliedV54 = this.isConnected;
+    try {
+      const style = this.isConnected ? getComputedStyle(this) : null;
+      var _bg = style ? (style.getPropertyValue('--card-background-color') || style.getPropertyValue('--primary-background-color') || '').trim() : '';
+      var _d = false;
+      if (_bg) {
+        var _h, _r, _g, _b, _m;
+        if (_bg.charAt(0) === '#') { _h = _bg.slice(1); if (_h.length === 3) _h = _h.replace(/(.)/g, '$1$1'); _r = parseInt(_h.slice(0,2),16); _g = parseInt(_h.slice(2,4),16); _b = parseInt(_h.slice(4,6),16); }
+        else { _m = _bg.match(/[\d.]+/g); if (_m) { _r = +_m[0]; _g = +_m[1]; _b = +_m[2]; } }
+        if (_r != null) _d = (0.2126*_r + 0.7152*_g + 0.0722*_b) / 255 < 0.5;
+      } else if (hass && hass.themes) { _d = !!hass.themes.darkMode; }
+      this.classList.toggle('bento-dark', _d);
+      this.style.colorScheme=_d?'dark':'light';
+    } catch (e) {}
+  }
+
+  _restartTimerDisplaysV54() {
+    if (this.sleepStartTime && !this.sleepTimer) this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
+    if (this._bfStartTime && !this._bfTimer) this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 1000);
+  }
+
+  _startMinuteTickV54() {
+    if (this._minuteTickV54) return;
+    // Relative facts ("x min ago", today's totals) used to refresh as a side
+    // effect of every hass push; refresh them once a minute instead.
+    this._minuteTickV54 = setInterval(() => {
+      if (!this.isConnected || !this._hass || !this.config) return;
+      if (this._variantV53() !== 'full') this._updateSmallFactsV53();
+      else if (!this._bentoEditing()) this.renderCard();
+    }, 60000);
   }
 
   get hass() {
@@ -2555,14 +2589,14 @@ class HaBabyTracker extends HTMLElement {
         if (rt.sleep && rt.sleep.startTime && !this.sleepTimer) {
           // Sleep was running — resume timer
           this.sleepStartTime = rt.sleep.startTime;
-          this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 100);
+          this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
           console.info('[Baby Tracker] Recovered sleep timer started at ' + new Date(rt.sleep.startTime).toLocaleTimeString());
         }
         if (rt.bf && rt.bf.startTime && !this._bfTimer) {
           // Breastfeeding was running — resume timer
           this._bfStartTime = rt.bf.startTime;
           this._bfCurrentSide = rt.bf.side;
-          this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 100);
+          this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 1000);
           console.info('[Baby Tracker] Recovered BF timer (' + rt.bf.side + ') started at ' + new Date(rt.bf.startTime).toLocaleTimeString());
         }
       }
@@ -2840,9 +2874,11 @@ class HaBabyTracker extends HTMLElement {
     const sleep = timers?.sleep;
     if (sleep?.startTime) {
       this.sleepStartTime = sleep.startTime;
-      if (!this.sleepTimer) this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 100);
-    } else if (this.sleepTimer) {
-      clearInterval(this.sleepTimer);
+      if (!this.sleepTimer) this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
+    } else {
+      // Clear the start even when the display interval was already stopped
+      // (detached card); a stale start would otherwise resume on reattach.
+      if (this.sleepTimer) clearInterval(this.sleepTimer);
       this.sleepTimer = null;
       this.sleepStartTime = null;
     }
@@ -2851,9 +2887,9 @@ class HaBabyTracker extends HTMLElement {
     if (bf?.startTime) {
       this._bfStartTime = bf.startTime;
       this._bfCurrentSide = bf.side || 'left';
-      if (!this._bfTimer) this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 100);
-    } else if (this._bfTimer) {
-      clearInterval(this._bfTimer);
+      if (!this._bfTimer) this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 1000);
+    } else {
+      if (this._bfTimer) clearInterval(this._bfTimer);
       this._bfTimer = null;
       this._bfStartTime = null;
       this._bfCurrentSide = null;
@@ -5563,7 +5599,7 @@ ${BABY_FAMILY_CSS}
       this._showSaveError();
       return false;
     }
-    this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 100);
+    this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
     this._startAutoSave();
     const _ssb = this.shadowRoot.getElementById('startSleepBtn');
     const _stb = this.shadowRoot.getElementById('stopSleepBtn');
@@ -5723,7 +5759,7 @@ ${BABY_FAMILY_CSS}
       this._showSaveError();
       return false;
     }
-    this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 100);
+    this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 1000);
     this._startAutoSave();
     return true;
   }
@@ -6877,6 +6913,9 @@ ${BABY_FAMILY_CSS}
   }
 
   connectedCallback() {
+    if (this._hass) this._applyThemeV54(this._hass);
+    this._restartTimerDisplaysV54();
+    this._startMinuteTickV54();
     this._placementGuardV53?.resume();
     this._permissionGuardV53?.resume();
     for (const type of ['offline','online','storage']) window.addEventListener(type, this._backupHandlersV3[type]);
@@ -6909,6 +6948,7 @@ ${BABY_FAMILY_CSS}
     if (this._bfTimer) { clearInterval(this._bfTimer); this._bfTimer = null; }
     if (this.sleepTimer) { clearInterval(this.sleepTimer); this.sleepTimer = null; }
     if (this._autoSaveTimer) { clearInterval(this._autoSaveTimer); this._autoSaveTimer = null; }
+    if (this._minuteTickV54) { clearInterval(this._minuteTickV54); this._minuteTickV54 = null; }
   }
 
   setActiveTab(tabId) {
