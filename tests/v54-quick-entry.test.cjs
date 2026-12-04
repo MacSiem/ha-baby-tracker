@@ -34,6 +34,7 @@ for(const lang of ['en','pl']) {
   const panel=f.root.getElementById('baby-quick-panel');assert.ok(panel);assert.equal(panel.getAttribute('role'),'group');assert.equal(opener.getAttribute('aria-expanded'),'true');
   const choices=[...panel.querySelectorAll('[data-baby-quick-choice]')].map(b=>b.textContent);assert.deepEqual(choices,pl?['Mokra','Brudna','Obie']:['Wet','Dirty','Both']);
   assert.ok(panel.querySelector('[data-baby-quick-more]'));assert.equal(f.root.activeElement,panel.querySelector('button'));
+  const card=f.root.querySelector('ha-card');assert.ok(card.hasAttribute('data-baby-overlay'),'choice replaces the facts to keep four rows');assert.ok(panel.nextElementSibling.classList.contains('baby-small-actions'));
   panel.querySelector('[data-baby-quick-choice="dirty"]').click();await tick();
   const writes=f.writes();assert.equal(writes.length,1);assert.equal(writes[0].type,'ha_baby_tracker/add_entry');assert.equal(writes[0].category,'diapers');assert.equal(writes[0].entry.type,'dirty');assert.equal(writes[0].entry_id,'a');
   assert.equal(f.store.diapers.length,1);const id=f.store.diapers[0].id;
@@ -42,11 +43,12 @@ for(const lang of ['en','pl']) {
   assert.match(live.textContent,pl?/Zapisano: pielucha brudna/:/Saved: diaper dirty/);
   assert.notEqual(f.root.querySelector('[data-baby-fact="diapers"]').textContent,pl?'Brak wpisu':'No record');
   const undo=f.root.querySelector('[data-baby-undo]');assert.equal(undo.hidden,false);assert.equal(undo.textContent,pl?'Cofnij':'Undo');
-  assert.equal(f.timeouts.length,1,'toast lasts 10 s');
+  assert.equal(f.timeouts.length,1,'toast lasts 10 s');assert.ok(card.hasAttribute('data-baby-overlay'));
   undo.click();await tick();
   const after=f.writes();assert.equal(after.length,2);assert.equal(after[1].type,'ha_baby_tracker/delete_entry');assert.equal(after[1].record_id,id);assert.equal(after[1].category,'diapers');
   assert.equal(f.store.diapers.length,0);assert.equal(f.card.diapersData.get('a').length,0);assert.equal(undo.hidden,true);assert.match(live.textContent,pl?/Cofnięto/:/undone/);
   undo.click();await tick();assert.equal(f.writes().length,2,'a second Undo cannot delete twice');
+  f.timeouts.at(-1)();assert.equal(card.hasAttribute('data-baby-overlay'),false);
  });
 }
 
@@ -92,6 +94,7 @@ test('execute permission still gates one-tap writes; read-only denial hides the 
 
 test('tile + opens the breast chooser in place and buttons keep 44 px targets',async t=>{
  const f=fixture(t,{variant:'tile'});const plus=f.root.querySelector('[data-baby-quick="feeding"]');plus.click();
+ const left=f.root.querySelector('[data-baby-quick-choice="left"]');assert.equal(left.textContent,'L');assert.equal(left.getAttribute('aria-label'),'Left breast');assert.equal(f.root.querySelector('[data-baby-quick-cancel]').getAttribute('aria-label'),'Cancel');
  assert.ok(f.root.querySelector('ha-card').hasAttribute('data-baby-choosing'));f.root.querySelector('[data-baby-quick-choice="right"]').click();await tick();
  assert.deepEqual(f.writes().map(r=>[r.type,r.side]),[['ha_baby_tracker/timer_start','right']]);assert.equal(f.root.querySelector('ha-card').hasAttribute('data-baby-choosing'),false);
  const css=f.root.querySelector('style').textContent;assert.match(css,/button\{box-sizing:border-box;min-width:44px;min-height:44px/);
