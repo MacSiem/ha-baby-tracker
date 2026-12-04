@@ -1,0 +1,40 @@
+"""One version and one product name across every shipped surface."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+COMPONENT = ROOT / "custom_components/ha_baby_tracker"
+
+
+class ReleaseMetadataTests(unittest.TestCase):
+    def test_version_is_consistent_for_backend_card_panel_and_cache_bust(self) -> None:
+        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        const = (COMPONENT / "const.py").read_text(encoding="utf-8")
+        card = (COMPONENT / "www/ha-baby-tracker.js").read_text(encoding="utf-8")
+        frontend = (COMPONENT / "frontend.py").read_text(encoding="utf-8")
+        version = manifest["version"]
+        self.assertEqual(version, "5.4.0")
+        self.assertRegex(const, rf'(?m)^VERSION = "{re.escape(version)}"$')
+        self.assertIn(f"const HA_BABY_TRACKER_VERSION = '{version}';", card)
+        self.assertIn(f"ha-baby-tracker v{version} ", card.splitlines()[0])
+        # Resource and panel module URLs derive their ?v= cache-bust from VERSION.
+        self.assertIn('return f"{CARD_URL}?v={VERSION}"', frontend)
+        self.assertIn("module_url=versioned_card_url()", frontend)
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"## {version} (candidate)", changelog)
+        self.assertNotIn("## 5.3.0 (candidate)", changelog)
+
+    def test_hacs_and_manifest_use_one_product_name(self) -> None:
+        manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
+        hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+        self.assertEqual(hacs["name"], manifest["name"])
+        self.assertEqual(manifest["name"], "Baby Tracker")
+
+
+if __name__ == "__main__":
+    unittest.main()
