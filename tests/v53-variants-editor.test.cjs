@@ -30,8 +30,9 @@ test('compact has one child, permitted canonical facts, three actions and no hid
  assert.match(root.textContent,/120/);for(const selector of ['.tabs','#tip-banner','#config-tab','#feeding-tab','#children-list'])assert.equal(root.querySelector(selector),null);
  assert.equal(f.card.getGridOptions().rows,4);assert.equal(f.card.getGridOptions().columns,6);
 });
-test('compact quick entry opens the existing full diary and writes nothing until the user saves',async t=>{
- const f=fixture(t,{variant:'compact',child:'b'}),button=f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]');assert.ok(button);button.focus();button.click();await tick();
+test('compact quick entry "More…" opens the existing full diary and writes nothing until the user saves',async t=>{
+ const f=fixture(t,{variant:'compact',child:'b'}),button=f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]');assert.ok(button);button.focus();button.click();
+ assert.equal(button.getAttribute('aria-expanded'),'true');f.card.shadowRoot.querySelector('[data-baby-quick-more]').click();await tick();
  const dialog=f.w.document.querySelector('dialog[data-baby-diary]');assert.ok(dialog);assert.equal(dialog.matches(':modal'),true);const full=dialog.querySelector('ha-baby-tracker');assert.ok(full);assert.equal(full.config.variant,'full');assert.equal(full.config.child,'b');assert.equal(full.selectedTab,'feeding');assert.equal(full.getCurrentBaby(),'b');assert.equal(f.calls.some(r=>/add_|timer_|save|set_/.test(r.type)),false);
  dialog.querySelector('[data-baby-close]').click();assert.equal(f.w.document.querySelector('dialog[data-baby-diary]'),null);assert.equal(f.card.shadowRoot.activeElement,button);
 });
@@ -68,7 +69,7 @@ test('editor choices distinguish duplicate names and birthdays without exposing 
 test('native full diary survives source remount under fresh HA ownership and closes on identity revocation',async t=>{
  const f=fixture(t,{variant:'compact',child:'b'}),ha=f.w.document.createElement('home-assistant');ha.provideHass=()=>()=>{};f.w.document.body.append(ha);ha.append(f.card);let owner;
  ha.addEventListener('show-dialog',event=>{const d=event.detail;owner=f.w.document.createElement(d.dialogTag);owner.hass=f.card._hass;ha.append(owner);owner.showDialog(d.dialogParams);});
- f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();await tick();assert.ok(owner?.querySelector('dialog'));
+ f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();f.card.shadowRoot.querySelector('[data-baby-quick-more]').click();await tick();assert.ok(owner?.querySelector('dialog'));
  const route=f.w.location.href,full=owner.querySelector('ha-baby-tracker');full.shadowRoot.querySelector('[data-tab="history"]').click();assert.equal(f.w.location.href,route,'Dialog tabs must not rewrite the outer dashboard route');owner.hass={...f.card._hass,states:{'sensor.changed':{state:'2'}}};assert.ok(owner.querySelector('dialog'));f.card.remove();assert.ok(owner.querySelector('dialog'));
  owner.hass={...f.card._hass,user:{id:'replacement',is_admin:false,is_active:true}};await tick();assert.equal(owner.querySelector('dialog'),null);ha.remove();
 });

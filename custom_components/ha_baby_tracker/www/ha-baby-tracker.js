@@ -2317,15 +2317,162 @@ class HaBabyTracker extends HTMLElement {
     if(signature===this._lastSmallStructureV53){this._updateSmallFactsV53();return;}
     this._lastSmallStructureV53=signature;
     const title=this.config?.title||child.name||this._t.title,accessible=(pl?'Dziennik dziecka — ':'Baby diary — ')+this._childOptionLabel(this.selectedBaby);
-    const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc((pl?'Otwórz wpis: ':'Open entry: ')+({feeding:pl?'Karmienie':'Feeding',diapers:pl?'Pielucha':'Diaper',sleep:pl?'Sen':'Sleep'}[tab])+' — '+this._childOptionLabel(this.selectedBaby))}" ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
-    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong>${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:anywhere;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:anywhere}header button{display:flex;align-items:center}header button strong{min-width:0;overflow-wrap:anywhere;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}@container (max-width:359px){.baby-fact{display:grid;gap:0}.baby-fact-label{font-size:12px;line-height:16px;color:var(--secondary-text-color,#555)}}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const quickName={feeding:pl?'Karmienie — wybierz pierś':'Feeding — choose side',diapers:pl?'Pielucha — wybierz rodzaj':'Diaper — choose type',sleep:pl?'Sen — start lub stop':'Sleep — start or stop'};
+    const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
+    const toast=`<div class="baby-quick-toast" data-baby-toast><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
+    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong>${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>${toast}`;
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:anywhere;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:anywhere}header button{display:flex;align-items:center}header button strong{min-width:0;overflow-wrap:anywhere;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}ha-card[data-baby-variant="tile"] .baby-quick-panel{flex:1;margin:0}ha-card[data-baby-choosing]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add{display:none}.baby-quick-toast{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.baby-quick-toast[data-open]{margin-top:8px;padding:4px 4px 4px 10px;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 140px;min-width:0}ha-card[data-baby-variant="tile"]{flex-wrap:wrap}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1 1 100%;margin-top:0}@container (max-width:359px){.baby-fact{display:grid;gap:0}.baby-fact-label{font-size:12px;line-height:16px;color:var(--secondary-text-color,#555)}}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]');
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this.shadowRoot.insertBefore(template.content,exporting);
     this.shadowRoot.querySelector('[data-baby-open]')?.addEventListener('click',event=>this._openDiaryV53(null,event.currentTarget));
-    for(const button of this.shadowRoot.querySelectorAll('[data-baby-quick]'))button.addEventListener('click',event=>{if(!button.disabled)this._openDiaryV53(button.dataset.babyQuick,event.currentTarget);});
+    for(const button of this.shadowRoot.querySelectorAll('[data-baby-quick]'))button.addEventListener('click',event=>{if(!button.disabled)this._quickActionV54(button.dataset.babyQuick,event.currentTarget);});
+    this.shadowRoot.querySelector('[data-baby-undo]')?.addEventListener('click',()=>this._undoQuickV54());
+    this._quickUndoV54=null;this._quickPanelV54=null;window.clearTimeout(this._quickToastTimerV54);
     this._updateSmallFactsV53();
+  }
+
+  // --- 5.4.0 one-tap entries in Compact/Tile ---
+  _quickAvailableV54() {
+    return this._backendAvailable&&!this._backendDetectionFailed&&!this._backendAccessPendingV53&&!this._configuredChildMissingV53&&this.preview!==true&&!!this._currentBackendEntryId();
+  }
+
+  _quickActionV54(tab,opener) {
+    if(opener?.disabled||!this._featureAllowedV53(tab,'execute'))return false;
+    // Without the integration (legacy local mode) the card keeps opening the diary.
+    if(!this._quickAvailableV54())return this._openDiaryV53(tab,opener);
+    if(tab==='sleep')return this._quickSleepV54();
+    if(this._quickPanelV54?.tab===tab){this._closeQuickPanelV54(true);return false;}
+    this._openQuickPanelV54(tab,opener);return true;
+  }
+
+  _openQuickPanelV54(tab,opener) {
+    this._closeQuickPanelV54(false);
+    const pl=this._lang==='pl',card=this.shadowRoot.querySelector('ha-card');if(!card)return;
+    const panel=this.ownerDocument.createElement('div');panel.className='baby-quick-panel';panel.id='baby-quick-panel';panel.setAttribute('role','group');
+    panel.setAttribute('aria-label',tab==='diapers'?(pl?'Pielucha — wybierz rodzaj':'Diaper — choose type'):(pl?'Karmienie piersią — wybierz pierś':'Breastfeeding — choose side'));
+    const add=(text,handler,attrs={})=>{const b=this.ownerDocument.createElement('button');b.type='button';b.textContent=text;for(const [k,v] of Object.entries(attrs))b.setAttribute(k,v);b.addEventListener('click',handler);panel.append(b);return b;};
+    if(tab==='diapers'){
+      for(const [type,label] of [['wet',pl?'Mokra':'Wet'],['dirty',pl?'Brudna':'Dirty'],['both',pl?'Obie':'Both']])add(label,()=>this._quickDiaperV54(type),{'data-baby-quick-choice':type});
+    } else {
+      for(const side of ['left','right']){
+        const running=!!this._bfStartTime&&this._bfCurrentSide===side,label=side==='left'?(pl?'Lewa pierś':'Left breast'):(pl?'Prawa pierś':'Right breast');
+        add(running?(pl?'Stop — ':'Stop — ')+label:label,()=>this._quickBreastV54(side),{'data-baby-quick-choice':side,'aria-pressed':String(running)});
+      }
+    }
+    add(pl?'Więcej…':'More…',()=>{this._closeQuickPanelV54(false);this._openDiaryV53(tab,opener);},{'data-baby-quick-more':''});
+    add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''});
+    panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
+    const actions=card.querySelector('.baby-small-actions');
+    if(actions)actions.after(panel);else card.insertBefore(panel,card.querySelector('[data-baby-toast]'));
+    if(this._variantV53()==='tile')card.setAttribute('data-baby-choosing','');
+    opener.setAttribute('aria-expanded','true');
+    this._quickPanelV54={tab,opener,panel};
+    panel.querySelector('button')?.focus();
+  }
+
+  _closeQuickPanelV54(restoreFocus) {
+    const state=this._quickPanelV54;if(!state)return;
+    this._quickPanelV54=null;state.panel.remove();
+    this.shadowRoot.querySelector('ha-card')?.removeAttribute('data-baby-choosing');
+    const opener=this.shadowRoot.querySelector('[data-baby-quick="'+state.tab+'"]')||state.opener;
+    opener?.setAttribute('aria-expanded','false');
+    if(restoreFocus&&opener?.isConnected)opener.focus();
+  }
+
+  _quickOnlineV54() {
+    const hass=this._hass;
+    return !!(hass?.callWS&&navigator.onLine!==false&&this._backupBrowserOnlineV3&&this._backupTransportOnlineV3
+      &&hass.connection?.connected!==false&&hass.connection?.socket?.readyState!==3);
+  }
+
+  _quickClockV54(date) {
+    return String(date.getHours()).padStart(2,'0')+':'+String(date.getMinutes()).padStart(2,'0');
+  }
+
+  async _quickDiaperV54(type) {
+    const pl=this._lang==='pl';this._closeQuickPanelV54(true);
+    if(!this._quickAvailableV54()||!this._featureAllowedV53('diapers','execute')||this._quickWriteV54)return false;
+    if(!this._quickOnlineV54()){this._backendConnectionNotice();return false;}
+    const hass=this._hass,entryId=this._currentBackendEntryId(),context=this._timerAuthorityV3(),now=new Date();
+    const entry={type,time:this._quickClockV54(now),notes:'',timestamp:now.getTime()};
+    this._quickWriteV54=true;
+    try {
+      const result=await hass.callWS({type:'ha_baby_tracker/add_entry',entry_id:entryId,category:'diapers',entry});
+      if(!this._timerAuthorityMatchesV3(context))return false;
+      if(!result||result.entry_id!==entryId||!result.entry||typeof result.entry.id!=='string'||!result.entry.id)throw new Error('Missing save acknowledgement');
+      const saved=result.entry;
+      if(saved.redacted!==true&&this._featureAllowedV53('diapers','read')){
+        const records=(this.diapersData.get(entryId)||[]).filter(item=>item.id!==saved.id);records.push(saved);this.diapersData.set(entryId,records);
+      }
+      this._updateSmallFactsV53();
+      const label={wet:pl?'mokra':'wet',dirty:pl?'brudna':'dirty',both:pl?'mokra i brudna':'wet and dirty'}[type];
+      this._showQuickToastV54((pl?'Zapisano: pielucha ':'Saved: diaper ')+label+' · '+this._formatV53().clock(saved.timestamp||entry.timestamp),{entryId,category:'diapers',id:saved.id,context});
+      return true;
+    } catch (e) {
+      if(this._timerAuthorityMatchesV3(context))this._showQuickToastV54(pl?'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.':'Save was not confirmed. Check the connection and try again.');
+      return false;
+    } finally {
+      this._quickWriteV54=false;
+    }
+  }
+
+  async _undoQuickV54() {
+    const pl=this._lang==='pl',undo=this._quickUndoV54;
+    if(!undo||this._quickWriteV54)return false;
+    this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);
+    const button=this.shadowRoot.querySelector('[data-baby-undo]');if(button)button.hidden=true;
+    if(!this._timerAuthorityMatchesV3(undo.context)||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.');return false;}
+    this._quickWriteV54=true;
+    try {
+      const result=await this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:undo.entryId,category:undo.category,record_id:undo.id});
+      if(!this._timerAuthorityMatchesV3(undo.context))return false;
+      if(!result||result.deleted!==true)throw new Error('Delete was not confirmed');
+      const map=this[undo.category+'Data'];if(map?.has(undo.entryId))map.set(undo.entryId,map.get(undo.entryId).filter(item=>item.id!==undo.id));
+      this._updateSmallFactsV53();
+      this._showQuickToastV54(pl?'Cofnięto wpis.':'Entry undone.');
+      return true;
+    } catch (e) {
+      if(this._timerAuthorityMatchesV3(undo.context))this._showQuickToastV54(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w dzienniku.':'Undo was not confirmed. Check the entry in the diary.');
+      return false;
+    } finally {
+      this._quickWriteV54=false;
+    }
+  }
+
+  async _quickSleepV54() {
+    const pl=this._lang==='pl',running=!!this.sleepStartTime,start=this.sleepStartTime;
+    if(!this._quickOnlineV54()){this._backendConnectionNotice();return false;}
+    const ok=await this._changeBackendTimer('sleep',running?'stop':'start');
+    if(!ok)return false;
+    const minutes=running&&start?Math.max(0,Math.round((Date.now()-start)/60000)):null;
+    this._showQuickToastV54(running?(pl?'Zakończono sen':'Sleep stopped')+(minutes!==null?' · '+minutes+' min':''):(pl?'Rozpoczęto sen':'Sleep started'));
+    this._updateSmallSleepV53();
+    return true;
+  }
+
+  async _quickBreastV54(side) {
+    const pl=this._lang==='pl',stopping=!!this._bfStartTime&&this._bfCurrentSide===side;
+    this._closeQuickPanelV54(true);
+    if(!this._quickOnlineV54()){this._backendConnectionNotice();return false;}
+    await this.toggleBreastfeedingTimer(side);
+    const label=side==='left'?(pl?'lewa pierś':'left breast'):(pl?'prawa pierś':'right breast');
+    const runningNow=!!this._bfStartTime&&this._bfCurrentSide===side;
+    if(stopping&&!this._bfStartTime)this._showQuickToastV54((pl?'Zakończono karmienie: ':'Feeding stopped: ')+label);
+    else if(!stopping&&runningNow)this._showQuickToastV54((pl?'Karmienie w toku: ':'Feeding running: ')+label);
+    return runningNow!==stopping;
+  }
+
+  _showQuickToastV54(message,undo=null) {
+    const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
+    const text=box.querySelector('[data-baby-toast-text]'),button=box.querySelector('[data-baby-undo]');
+    window.clearTimeout(this._quickToastTimerV54);
+    text.textContent=message;box.setAttribute('data-open','');
+    this._quickUndoV54=undo;button.hidden=!undo;
+    if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
+    this._quickToastTimerV54=window.setTimeout(()=>{
+      this._quickUndoV54=null;button.hidden=true;text.textContent='';box.removeAttribute('data-open');
+    },10000);
   }
 
   _updateSmallFactsV53() {
@@ -2352,8 +2499,16 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _updateSmallSleepV53() {
+    const pl=this._lang==='pl',sleepButton=this.shadowRoot.querySelector('[data-baby-quick="sleep"]');
+    if(sleepButton&&this._variantV53()!=='full'){
+      const label=this.sleepStartTime?(pl?'Zakończ sen':'Stop sleep'):(pl?'Zacznij sen':'Start sleep');
+      const target=sleepButton.querySelector('.baby-action-label')||sleepButton;
+      if(target.textContent!==label)target.textContent=label;
+      const name=label+' — '+this._childOptionLabel(this.selectedBaby);
+      if(sleepButton.getAttribute('aria-label')!==name)sleepButton.setAttribute('aria-label',name);
+      if(sleepButton.title&&!sleepButton.disabled)sleepButton.title=label;
+    }
     const node=this.shadowRoot.querySelector('[data-baby-fact="sleep"]');if(!node)return;
-    const pl=this._lang==='pl';
     node.textContent=!this._permissionRuleV53('sleep','visible')?'—':!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+' min':(pl?'Nie trwa':'Not running');
   }
 
