@@ -190,7 +190,7 @@ class CommandsTests(IsolatedAsyncioTestCase):
         connection = SimpleNamespace(user=self.user, send_result=lambda *args: replies.append(args))
         namespace = {'HomeAssistant': object, 'websocket_api': SimpleNamespace(ActiveConnection=object),
             'Any': object, 'Actor': self.mod.Actor, 'DOMAIN': 'ha_baby_tracker', 'VERSION': '5.x-test',
-            'dr': SimpleNamespace(async_get=lambda hass: SimpleNamespace(devices={})),
+            'dr': SimpleNamespace(async_get=lambda hass: SimpleNamespace(async_get_device=lambda identifiers=None, connections=None: None)),
             '_commands': lambda hass, entry_id: self.commands}
         exec(compile(ast.Module(body=handlers, type_ignores=[]), str(source), 'exec'), namespace)
         for admin in (True, False):

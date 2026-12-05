@@ -372,6 +372,15 @@
     },
     "side_without_breastfeeding": {
       "message": "Stronę można podać tylko dla licznika karmienia piersią."
+    },
+    "invalid_time": {
+      "message": "Czas \"{value}\" jest nieprawidłowy. Użyj formatu GG:MM (np. 07:30) albo daty z godziną, np. 2026-12-05T07:30."
+    },
+    "end_before_start": {
+      "message": "Koniec snu musi być później niż jego początek."
+    },
+    "sleep_action_required": {
+      "message": "Wybierz akcję start albo stop albo podaj początek i koniec snu."
     }
   }
 }

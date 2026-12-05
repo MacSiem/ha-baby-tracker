@@ -213,15 +213,23 @@ YAML mode uses Home Assistant's frontend fallback. No manual resource entry is r
 
 ## Entities
 
-Each child is a device. The examples below are for a child named **Baby 1**;
-entity IDs are created from the child's name and the English entity name, and
-you can rename them in Home Assistant. Names are shown in English or Polish
-according to your Home Assistant language.
+Each child is a device. Entity names are shown in English or Polish according
+to your Home Assistant language.
 
-| Entity (example ID) | Type | What it shows |
+Home Assistant creates the entity IDs when the child is added, from the child's
+name and the entity name in the Home Assistant language at that time (for some
+languages it uses English). The IDs below are for a child named **Baby 1** on
+an English Home Assistant; on a Polish one the same sensor is, for example,
+`sensor.baby_1_od_ostatniego_karmienia` instead of
+`sensor.baby_1_since_last_feeding`. Changing the language later does not
+change existing IDs, and you can rename them yourself. To find the real IDs,
+open **Settings → Devices & services → Baby Tracker**, select the child's
+device, or search **Settings → Entities** for the child's name.
+
+| Entity (example ID, English Home Assistant) | Type | What it shows |
 |---|---|---|
 | `sensor.baby_1_last_feeding` | timestamp | Time of the newest saved feeding (bottle, solid, breast, breastfeed lactation records and finished breastfeeding sessions) |
-| `sensor.baby_1_since_last_feeding` | duration (min) | Minutes since the newest saved feeding; updates every minute. `unknown` until a feeding is saved |
+| `sensor.baby_1_since_last_feeding` | duration (min) | Minutes since the newest saved feeding, shown as whole minutes; updates every minute. `unknown` until a feeding is saved |
 | `sensor.baby_1_feedings_today` | measurement (feedings) | Feedings saved for the current Home Assistant day |
 | `sensor.baby_1_last_diaper` | timestamp | Time of the newest saved diaper change |
 | `sensor.baby_1_diapers_today` | measurement (diapers) | Diapers saved for the current Home Assistant day |
@@ -426,6 +434,12 @@ When there is nothing to undo the action fails with "There is nothing to undo".
 A running timer is not a record; stop it with `stop_timer` instead.
 
 ## Automation examples
+
+The examples use the English entity IDs of a child named **Baby 1**. Before
+you paste one, replace each `baby_1_…` entity ID with your own (see
+[Entities](#entities)), or paste the YAML into the automation editor and pick
+the entity in the visual editor. Actions find the child by `child` name, so
+they need no entity ID.
 
 Feeding reminder — notify when three hours have passed since the last saved
 feeding:

@@ -102,11 +102,8 @@ async def _ws_list_children(
     children = []
     registry = dr.async_get(hass)
     for entry in hass.config_entries.async_entries(DOMAIN):
-        device_id = None
-        for device in registry.devices.values():
-            if (DOMAIN, entry.entry_id) in device.identifiers:
-                device_id = device.id
-                break
+        device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        device_id = device.id if device else None
         try:
             capabilities = await _commands(hass, entry.entry_id).capabilities(_actor(connection))
         except (PermissionError, ValueError, KeyError):

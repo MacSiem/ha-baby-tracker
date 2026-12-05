@@ -238,78 +238,6 @@ def _async_register_services(hass: HomeAssistant) -> None:
     if bucket.get(DATA_SERVICES_REGISTERED):
         return
 
-    async def _handle_log_feeding(call: ServiceCall) -> None:
-        entry_id = _resolve_entry_id(hass, call.data)
-        storage = _storage(hass, entry_id)
-        commands = BabyCommands(hass, storage)
-        actor = Actor(user_id=call.context.user_id, system=call.context.user_id is None)
-        entry_time = _parse_service_time(call.data.get("time"))
-        entry: dict[str, Any] = {
-            "type": call.data["type"],
-            "time": entry_time.strftime("%H:%M"),
-            "amount": str(call.data.get("amount", "")),
-            "notes": call.data.get("notes", ""),
-            "timestamp": _datetime_ms(entry_time),
-        }
-        if side := call.data.get("side"):
-            entry["side"] = side
-        await commands.add_entry(actor, CATEGORY_FEEDING, entry)
-        _notify_entry_added(hass, entry_id, CATEGORY_FEEDING)
-
-    async def _handle_log_diaper(call: ServiceCall) -> None:
-        entry_id = _resolve_entry_id(hass, call.data)
-        storage = _storage(hass, entry_id)
-        commands = BabyCommands(hass, storage)
-        actor = Actor(user_id=call.context.user_id, system=call.context.user_id is None)
-        entry_time = _parse_service_time(call.data.get("time"))
-        entry = {
-            "type": call.data["type"],
-            "time": entry_time.strftime("%H:%M"),
-            "notes": call.data.get("notes", ""),
-            "timestamp": _datetime_ms(entry_time),
-        }
-        await commands.add_entry(actor, CATEGORY_DIAPERS, entry)
-        _notify_entry_added(hass, entry_id, CATEGORY_DIAPERS)
-
-    async def _handle_log_sleep(call: ServiceCall) -> None:
-        entry_id = _resolve_entry_id(hass, call.data)
-        storage = _storage(hass, entry_id)
-        commands = BabyCommands(hass, storage)
-        actor = Actor(user_id=call.context.user_id, system=call.context.user_id is None)
-        action = call.data.get("action")
-        start = call.data.get("start")
-        end = call.data.get("end")
-
-        if start is not None and end is not None:
-            start_ms = _datetime_ms(_parse_service_time(start))
-            end_ms = _datetime_ms(_parse_service_time(end))
-            if end_ms <= start_ms:
-                raise ValueError("end must be after start")
-            await commands.add_entry(
-                actor, CATEGORY_SLEEP,
-                build_sleep_entry_from_timer(
-                    start_ms=start_ms,
-                    end_ms=end_ms,
-                    tz=timezone.utc,
-                ),
-            )
-            _notify_entry_added(hass, entry_id, CATEGORY_SLEEP)
-            return
-
-        if action == "start":
-            start_ms = _datetime_ms(_parse_service_time(start))
-            await commands.timer_start(actor, TIMER_SLEEP, start_ms=start_ms)
-            _notify_entry_added(hass, entry_id, "running_timers", operation="timer_started")
-            return
-
-        if action == "stop":
-            end_ms = _datetime_ms(_parse_service_time(end))
-            result = await commands.timer_stop(actor, TIMER_SLEEP, end_ms=end_ms)
-            _notify_entry_added(hass, entry_id, result["category"])
-            return
-
-        raise ValueError("log_sleep requires action start/stop or explicit start+end")
-
     def _call_commands(call: ServiceCall) -> tuple[str, BabyCommands, Actor]:
         try:
             entry_id = _resolve_entry_id(hass, call.data)
@@ -334,6 +262,91 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 str(err), translation_domain=DOMAIN, translation_key="invalid_request",
                 translation_placeholders={"error": str(err)},
             ) from err
+
+    def _service_time(value: Any = None) -> datetime:
+        """Parse an optional service time, reporting bad input in the user's language."""
+        try:
+            return _parse_service_time(value)
+        except (TypeError, ValueError, OverflowError, OSError) as err:
+            raise ServiceValidationError(
+                f"invalid time: {value}", translation_domain=DOMAIN, translation_key="invalid_time",
+                translation_placeholders={"value": str(value)},
+            ) from err
+
+    async def _handle_log_feeding(call: ServiceCall) -> None:
+        entry_id, commands, actor = _call_commands(call)
+        entry_time = _service_time(call.data.get("time"))
+        entry: dict[str, Any] = {
+            "type": call.data["type"],
+            "time": entry_time.strftime("%H:%M"),
+            "amount": str(call.data.get("amount", "")),
+            "notes": call.data.get("notes", ""),
+            "timestamp": _datetime_ms(entry_time),
+        }
+        if side := call.data.get("side"):
+            entry["side"] = side
+        await _run(call, commands.add_entry(actor, CATEGORY_FEEDING, entry))
+        _notify_entry_added(hass, entry_id, CATEGORY_FEEDING)
+
+    async def _handle_log_diaper(call: ServiceCall) -> None:
+        entry_id, commands, actor = _call_commands(call)
+        entry_time = _service_time(call.data.get("time"))
+        entry = {
+            "type": call.data["type"],
+            "time": entry_time.strftime("%H:%M"),
+            "notes": call.data.get("notes", ""),
+            "timestamp": _datetime_ms(entry_time),
+        }
+        await _run(call, commands.add_entry(actor, CATEGORY_DIAPERS, entry))
+        _notify_entry_added(hass, entry_id, CATEGORY_DIAPERS)
+
+    async def _handle_log_sleep(call: ServiceCall) -> None:
+        entry_id, commands, actor = _call_commands(call)
+        action = call.data.get("action")
+        start = call.data.get("start")
+        end = call.data.get("end")
+
+        if start is not None and end is not None:
+            start_ms = _datetime_ms(_service_time(start))
+            end_ms = _datetime_ms(_service_time(end))
+            if end_ms <= start_ms:
+                raise ServiceValidationError(
+                    "end must be after start", translation_domain=DOMAIN,
+                    translation_key="end_before_start",
+                )
+            await _run(call, commands.add_entry(
+                actor, CATEGORY_SLEEP,
+                build_sleep_entry_from_timer(
+                    start_ms=start_ms,
+                    end_ms=end_ms,
+                    tz=timezone.utc,
+                ),
+            ))
+            _notify_entry_added(hass, entry_id, CATEGORY_SLEEP)
+            return
+
+        if action == "start":
+            start_ms = _datetime_ms(_service_time(start))
+            await _run(call, commands.timer_start(actor, TIMER_SLEEP, start_ms=start_ms))
+            _notify_entry_added(hass, entry_id, "running_timers", operation="timer_started")
+            return
+
+        if action == "stop":
+            end_ms = _datetime_ms(_service_time(end))
+            result = await _run(call, commands.timer_stop(
+                actor, TIMER_SLEEP, end_ms=end_ms, only_if_running=True))
+            if result.get("entry") is None:
+                raise ServiceValidationError(
+                    "sleep timer is not running", translation_domain=DOMAIN,
+                    translation_key="timer_not_running",
+                )
+            _notify_entry_added(hass, entry_id, result["category"])
+            return
+
+        raise ServiceValidationError(
+            "log_sleep requires action start/stop or explicit start+end", translation_domain=DOMAIN,
+            translation_key="sleep_action_required",
+        )
 
     async def _handle_log_growth(call: ServiceCall) -> ServiceResponse:
         entry_id, commands, actor = _call_commands(call)

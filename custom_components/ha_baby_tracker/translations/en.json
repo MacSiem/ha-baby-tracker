@@ -372,6 +372,15 @@
     },
     "side_without_breastfeeding": {
       "message": "Side can only be used with the breastfeeding timer."
+    },
+    "invalid_time": {
+      "message": "The time \"{value}\" is not valid. Use HH:MM (for example 07:30) or a date and time such as 2026-12-05T07:30."
+    },
+    "end_before_start": {
+      "message": "The sleep end must be after its start."
+    },
+    "sleep_action_required": {
+      "message": "Choose action start or stop, or give both start and end of the sleep."
     }
   }
 }

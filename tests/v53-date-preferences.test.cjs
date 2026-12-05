@@ -70,7 +70,7 @@ test('Sleep tab daily total shares midnight splitting and overlap union with the
  const NativeDate=f.w.Date;f.w.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:['2026-10-21T10:00:00Z']));}static now(){return NativeDate.parse('2026-10-21T10:00:00Z');}};
  const entries=[{startTime:Date.parse('2026-10-20T23:30:00+02:00'),endTime:Date.parse('2026-10-21T00:30:00+02:00'),date:'2026-10-20',duration:60},{startTime:Date.parse('2026-10-21T00:15:00+02:00'),endTime:Date.parse('2026-10-21T00:45:00+02:00'),date:'2026-10-21',duration:30}];
  const before=JSON.stringify(entries);f.card.sleepData.set('a',entries);f.card.updateSleepList();
- assert.equal(f.card.shadowRoot.getElementById('totalSleep').textContent,'0h 45m');assert.equal(JSON.stringify(entries),before);
+ assert.equal(f.card.shadowRoot.getElementById('totalSleep').textContent,'45 min');assert.equal(JSON.stringify(entries),before);
 });
 test('recent lactation orders event time and localizes the clock without changing records',t=>{
  const f=fixture(t,{date:'language',zone:'server',language:'en-US'});f.card._lang='en';f.card._hass.locale.time_format='12';

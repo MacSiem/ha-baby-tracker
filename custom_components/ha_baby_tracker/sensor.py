@@ -147,6 +147,9 @@ class DailyDurationSensor(BabyTrackerSensorBase):
         super().__init__(hass, entry, category, key, name)
         self.metric = metric
         self._attr_native_unit_of_measurement = unit
+        if metric == 'feeding_elapsed_minutes':
+            # Whole minutes on screen; the state keeps its exact value.
+            self._attr_suggested_display_precision = 0
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()

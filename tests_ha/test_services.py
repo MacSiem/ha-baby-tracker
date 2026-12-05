@@ -266,8 +266,12 @@ def test_services_yaml_uses_translations_for_every_field_in_en_and_pl():
                 key = field_spec['selector'].get('select', {}).get('translation_key')
                 if key:
                     assert set(strings['selector'][key]['options']) == set(field_spec['selector']['select']['options'])
-        for key in ('invalid_request', 'nothing_to_undo', 'timer_not_running', 'future_date', 'side_without_breastfeeding'):
-            assert strings['exceptions'][key]['message']
+        import re
+        used = set(re.findall(r'translation_key="(\w+)"', (root / '__init__.py').read_text(encoding='utf-8')))
+        assert {'invalid_request', 'invalid_time', 'end_before_start', 'sleep_action_required'} <= used
+        for key in used | {'invalid_request', 'nothing_to_undo', 'timer_not_running', 'future_date', 'side_without_breastfeeding'}:
+            assert strings['exceptions'][key]['message'], (lang, key)
+        assert '{value}' in strings['exceptions']['invalid_time']['message']
 
 
 def test_readme_examples_use_only_existing_actions_fields_and_entities():
@@ -297,7 +301,10 @@ def test_readme_examples_use_only_existing_actions_fields_and_entities():
     keys = {'last_feeding', 'since_last_feeding', 'feedings_today', 'last_diaper', 'diapers_today',
             'sleep_today', 'sleeping', 'sleep_timer', 'wet_diaper', 'dirty_diaper', 'entry'}
     mentioned = set(re.findall(r'`(?:sensor|binary_sensor|switch|button|event)\.baby_1_(\w+)`', readme))
+    # The one Polish example is checked by test_entity_ids_follow_the_home_assistant_language.
+    mentioned.discard('od_ostatniego_karmienia')
     assert mentioned and mentioned <= keys, mentioned - keys
+    assert 'English entity name' not in readme
     assert EVENT_ENTRY_ADDED in readme
 
 
@@ -309,3 +316,125 @@ async def test_readme_entity_ids_match_a_child_named_baby_1(hass):
                    'sensor.baby_1_last_diaper', 'sensor.baby_1_diapers_today', 'sensor.baby_1_sleep_today',
                    'binary_sensor.baby_1_sleeping', 'switch.baby_1_sleep_timer', 'button.baby_1_wet_diaper',
                    'button.baby_1_dirty_diaper', 'event.baby_1_entry'}
+
+
+async def test_legacy_actions_report_bad_input_as_translated_errors(hass, hass_admin_user, hass_ws_client, caplog):
+    entry = await _setup(hass)
+    storage = hass.data[DOMAIN]['stores'][entry.entry_id]
+    cases = [
+        ('log_feeding', {'child': 'Nobody', 'type': 'bottle'}, 'invalid_request'),
+        ('log_feeding', {'type': 'bottle', 'device_id': 'not-a-device'}, 'invalid_request'),
+        ('log_feeding', {'type': 'bottle', 'time': '25:99'}, 'invalid_time'),
+        ('log_diaper', {'child': 'Nobody', 'type': 'wet'}, 'invalid_request'),
+        ('log_diaper', {'type': 'wet', 'time': '25:99'}, 'invalid_time'),
+        ('log_diaper', {'type': 'wet', 'time': '2026-13-45T07:00'}, 'invalid_time'),
+        ('log_sleep', {}, 'sleep_action_required'),
+        ('log_sleep', {'child': 'Nobody', 'action': 'start'}, 'invalid_request'),
+        ('log_sleep', {'action': 'start', 'start': '25:99'}, 'invalid_time'),
+        ('log_sleep', {'start': '2026-12-01T10:00:00+00:00', 'end': '2026-12-01T09:00:00+00:00'}, 'end_before_start'),
+        ('log_sleep', {'action': 'stop'}, 'timer_not_running'),
+    ]
+    for service, data, key in cases:
+        with pytest.raises(ServiceValidationError) as err:
+            await _call(hass, service, data, hass_admin_user)
+        assert err.value.translation_domain == DOMAIN, (service, data)
+        assert err.value.translation_key == key, (service, data)
+    state = await storage.async_get_state()
+    assert state['feeding'] == state['diapers'] == state['sleep'] == []
+    assert state['running_timers'].get('sleep') is None
+    # The UI shows a validation error, not "Unknown error", and nothing is logged as unexpected.
+    client = await hass_ws_client(hass)
+    await client.send_json({'id': 1, 'type': 'call_service', 'domain': DOMAIN, 'service': 'log_feeding',
+                            'service_data': {'child': 'Nobody', 'type': 'bottle'}})
+    response = await client.receive_json()
+    assert not response['success']
+    assert response['error']['code'] == 'service_validation_error'
+    assert response['error']['translation_key'] == 'invalid_request'
+    assert 'Unexpected exception' not in caplog.text
+    assert 'Error executing service' not in caplog.text
+
+
+async def test_legacy_actions_still_save_with_valid_input(hass, hass_admin_user):
+    entry = await _setup(hass)
+    storage = hass.data[DOMAIN]['stores'][entry.entry_id]
+    await _call(hass, 'log_feeding', {'type': 'bottle', 'amount': 90, 'time': '07:30'}, hass_admin_user)
+    await _call(hass, 'log_diaper', {'child': 'Demo', 'type': 'both'}, hass_admin_user)
+    await _call(hass, 'log_sleep', {'start': '2026-12-01T09:00:00+00:00', 'end': '2026-12-01T10:00:00+00:00'}, hass_admin_user)
+    await _call(hass, 'log_sleep', {'action': 'start'}, hass_admin_user)
+    await _call(hass, 'log_sleep', {'action': 'stop'}, hass_admin_user)
+    state = await storage.async_get_state()
+    assert [item['time'] for item in state['feeding']] == ['07:30']
+    assert [item['type'] for item in state['diapers']] == ['both']
+    assert len(state['sleep']) == 2
+    assert state['running_timers'].get('sleep') is None
+
+
+@pytest.mark.parametrize(('service', 'feature', 'data'), [
+    ('log_diaper', 'diapers', {'type': 'wet'}),
+    ('log_feeding', 'feeding', {'type': 'bottle'}),
+    ('log_sleep', 'sleep', {'action': 'start'}),
+])
+async def test_legacy_actions_follow_child_feature_policy(hass, hass_admin_user, service, feature, data):
+    entry = await _setup(hass)
+    storage = hass.data[DOMAIN]['stores'][entry.entry_id]
+    await _restrict(hass, entry, hass_admin_user, feature)
+    parent = await _parent(hass)
+    with pytest.raises(Unauthorized):
+        await _call(hass, service, data, parent)
+    with pytest.raises(Unauthorized):
+        await _call(hass, service, data)
+    state = await storage.async_get_state()
+    assert state['feeding'] == state['diapers'] == state['sleep'] == []
+    assert state['running_timers'].get('sleep') is None
+    await _call(hass, service, data, hass_admin_user)
+
+
+async def test_list_children_finds_the_child_device_without_iterating_the_registry(hass, hass_ws_client, monkeypatch):
+    from pathlib import Path
+    from homeassistant.helpers import device_registry as dr
+    entry = await _setup(hass)
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert device is not None
+    # HA deprecates using device_registry.devices as a mapping (removed in 2027.9).
+    items = type(dr.async_get(hass).devices)
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError('device_registry.devices used as a mapping')
+    for name in ('values', 'items', 'keys', '__iter__'):
+        monkeypatch.setattr(items, name, forbidden, raising=False)
+    client = await hass_ws_client(hass)
+    await client.send_json({'id': 1, 'type': f'{DOMAIN}/list_children'})
+    response = await client.receive_json()
+    monkeypatch.undo()
+    assert response['success'], response
+    assert [child['device_id'] for child in response['result']['children']] == [device.id]
+    root = Path(__file__).resolve().parents[1] / 'custom_components' / DOMAIN
+    for source in root.glob('*.py'):
+        assert '.devices.values(' not in source.read_text(encoding='utf-8'), source.name
+
+
+async def test_since_last_feeding_shows_whole_minutes_and_keeps_the_exact_value(hass, hass_admin_user):
+    from datetime import datetime, timezone
+    from homeassistant.helpers import entity_registry as er
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+    since = registry.async_get_entity_id('sensor', DOMAIN, f'{entry.entry_id}_since_last_feeding')
+    sleep = registry.async_get_entity_id('sensor', DOMAIN, f'{entry.entry_id}_sleep_today')
+    assert registry.async_get(since).options['sensor']['suggested_display_precision'] == 0
+    assert registry.async_get(sleep).options['sensor']['suggested_display_precision'] == 2
+    fed = dt_util.now() - timedelta(minutes=47, seconds=58)
+    await _call(hass, 'log_feeding', {'type': 'bottle', 'time': fed.astimezone(timezone.utc).isoformat()}, hass_admin_user)
+    await hass.async_block_till_done()
+    value = float(hass.states.get(since).state)
+    assert 47 < value < 49
+    assert value != round(value)  # native value is not rounded
+
+
+async def test_entity_ids_follow_the_home_assistant_language(hass):
+    """README: IDs are generated in the HA language, e.g. Polish."""
+    from homeassistant.helpers import entity_registry as er
+    hass.config.language = 'pl'
+    entry = await _setup(hass, 'Baby 1')
+    ids = {item.entity_id for item in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    assert 'sensor.baby_1_od_ostatniego_karmienia' in ids
+    assert 'sensor.baby_1_since_last_feeding' not in ids

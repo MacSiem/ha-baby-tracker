@@ -72,7 +72,7 @@ test('sleep totals at local midnight use the start instant rather than the UTC d
       { startTime: new Date('2026-09-30T12:00:00Z').getTime(), endTime: new Date('2026-09-30T12:30:00Z').getTime(), duration: 30, date: '2026-09-30' },
     ]);
     card.updateSleepList();
-    assert.equal(root.getElementById('totalSleep').textContent, '0h 20m');
+    assert.equal(root.getElementById('totalSleep').textContent, '20 min');
   } finally { dom.window.close(); }
 });
 
@@ -130,7 +130,7 @@ test(`${label} contribute to today diaper, sleep and lactation summaries without
     card.updateSleepList();
     card.updateLactationDisplay();
     assert.equal(root.getElementById('wetCount').textContent, '1');
-    assert.equal(root.getElementById('totalSleep').textContent, '0h 25m');
+    assert.equal(root.getElementById('totalSleep').textContent, '25 min');
     assert.equal(root.getElementById('lactationTotalMl').textContent, '85');
     assert.equal(root.getElementById('lactationSessionCount').textContent, '1');
     assert.equal(card._entryLocalDay(records.diapers[0]), card._localDateTimeInput(new Date(instant)).slice(0, 10));
