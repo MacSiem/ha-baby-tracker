@@ -1,6 +1,6 @@
 # Baby Tracker
 
-![Preview](banner.png)
+![Baby Tracker — feeding, sleep and diapers](banner.png)
 
 Track feedings, lactation, diapers, sleep, and growth for each child in Home Assistant.
 
