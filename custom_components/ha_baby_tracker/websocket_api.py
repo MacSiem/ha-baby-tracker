@@ -101,8 +101,13 @@ async def _ws_list_children(
     """Return configured child entries."""
     children = []
     registry = dr.async_get(hass)
+    # HA 2026.10 deprecates the ambiguous async_get_device; older cores lack the scoped lookup.
+    by_identifier = getattr(registry, "async_get_device_by_identifier", None)
     for entry in hass.config_entries.async_entries(DOMAIN):
-        device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        if by_identifier is not None:
+            device = by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+        else:
+            device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
         device_id = device.id if device else None
         try:
             capabilities = await _commands(hass, entry.entry_id).capabilities(_actor(connection))

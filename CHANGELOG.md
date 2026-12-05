@@ -12,7 +12,7 @@
 - `log_feeding`, `log_diaper` and `log_sleep` now explain what is wrong instead of failing with "Unknown error": an unknown child or device, an invalid time such as 25:99, a sleep end before its start, a missing start/stop choice or stopping a sleep timer that is not running. The messages are in English and Polish. When the child's access rules do not allow the action, it fails with "Unauthorized", as described in the README.
 - The Compact card no longer grows by a few pixels when the diaper or breastfeeding choice opens on a narrow card (for example in a Sections column on a wide screen); the choice stays within the card and scrolls there if it needs more room.
 - Sleep times on the Sleep tab are shown in whole minutes, for example "1 h 0 min" or "<1 min" instead of "1h 0.05m" or "0h 0m". The "Since last feeding" sensor is shown in whole minutes; its value is unchanged.
-- The child list for the card and panel uses the supported Home Assistant device lookup, which avoids a deprecation warning and keeps working after Home Assistant 2027.9.
+- The child list for the card and panel uses the supported Home Assistant device lookups. This avoids deprecation errors on Home Assistant 2026.10 and later and keeps the list working after Home Assistant 2027.8.
 - The README now explains that entity IDs are created in your Home Assistant language (for example `sensor.baby_1_od_ostatniego_karmienia` in Polish) and how to find your own IDs before copying an automation example.
 
 ## 5.4.0 (2026-12-04)

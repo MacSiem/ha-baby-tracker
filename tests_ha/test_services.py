@@ -393,7 +393,11 @@ async def test_list_children_finds_the_child_device_without_iterating_the_regist
     from pathlib import Path
     from homeassistant.helpers import device_registry as dr
     entry = await _setup(hass)
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    registry = dr.async_get(hass)
+    if hasattr(registry, 'async_get_device_by_identifier'):
+        device = registry.async_get_device_by_identifier((DOMAIN, entry.entry_id), entry.entry_id)
+    else:
+        device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
     assert device is not None
     # HA deprecates using device_registry.devices as a mapping (removed in 2027.9).
     items = type(dr.async_get(hass).devices)
@@ -410,7 +414,9 @@ async def test_list_children_finds_the_child_device_without_iterating_the_regist
     assert [child['device_id'] for child in response['result']['children']] == [device.id]
     root = Path(__file__).resolve().parents[1] / 'custom_components' / DOMAIN
     for source in root.glob('*.py'):
-        assert '.devices.values(' not in source.read_text(encoding='utf-8'), source.name
+        text = source.read_text(encoding='utf-8')
+        assert '.devices.values(' not in text, source.name
+        assert text.count('async_get_device(identifiers') == text.count('async_get_device_by_identifier'), source.name
 
 
 async def test_since_last_feeding_shows_whole_minutes_and_keeps_the_exact_value(hass, hass_admin_user):
