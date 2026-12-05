@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
@@ -29,15 +30,22 @@ from .const import (
     MODEL,
     SERVICE_LOG_DIAPER,
     SERVICE_LOG_FEEDING,
+    SERVICE_LOG_GROWTH,
     SERVICE_LOG_SLEEP,
+    SERVICE_START_TIMER,
+    SERVICE_STOP_TIMER,
+    SERVICE_UNDO_LAST,
     CONF_SHOW_PANEL,
     DEFAULT_SHOW_PANEL,
     signal_child_updated,
 )
 from .model import (
+    CATEGORIES,
     CATEGORY_DIAPERS,
     CATEGORY_FEEDING,
+    CATEGORY_GROWTH,
     CATEGORY_SLEEP,
+    TIMER_BF,
     TIMER_SLEEP,
     build_sleep_entry_from_timer,
 )
@@ -49,7 +57,7 @@ from .frontend import (
     async_unregister_panel,
 )
 from .storage import BabyTrackerStorage, storage_issue_id
-from .commands import Actor, BabyCommands, notify_update
+from .commands import Actor, BabyCommands, NothingToUndo, notify_update
 from .websocket_api import async_register_commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -94,6 +102,49 @@ _SERVICE_LOG_SLEEP_SCHEMA = vol.Schema(
         vol.Optional("action"): vol.In(["start", "stop"]),
         vol.Optional("start"): vol.Any(str, int, float),
         vol.Optional("end"): vol.Any(str, int, float),
+    }
+)
+# Service field -> growth record type the card stores and charts.
+GROWTH_FIELDS = {
+    "weight": ("weight", 100.0),            # kg
+    "length": ("height", 250.0),            # cm
+    "head_circumference": ("headCirc", 100.0),  # cm
+}
+# Public timer names -> stored running timer keys.
+TIMER_KINDS = {"sleep": TIMER_SLEEP, "breastfeeding": TIMER_BF}
+
+
+def _measurement(maximum: float):
+    return vol.All(vol.Coerce(float), vol.Range(min=0, max=maximum, min_included=False))
+
+
+_SERVICE_LOG_GROWTH_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            **_CHILD_REF_SCHEMA,
+            **{vol.Optional(field): _measurement(limit) for field, (_, limit) in GROWTH_FIELDS.items()},
+            vol.Optional("date"): cv.date,
+        }
+    ),
+    cv.has_at_least_one_key(*GROWTH_FIELDS),
+)
+_SERVICE_START_TIMER_SCHEMA = vol.Schema(
+    {
+        **_CHILD_REF_SCHEMA,
+        vol.Required("timer"): vol.In(list(TIMER_KINDS)),
+        vol.Optional("side"): vol.In(["left", "right"]),
+    }
+)
+_SERVICE_STOP_TIMER_SCHEMA = vol.Schema(
+    {
+        **_CHILD_REF_SCHEMA,
+        vol.Required("timer"): vol.In(list(TIMER_KINDS)),
+    }
+)
+_SERVICE_UNDO_LAST_SCHEMA = vol.Schema(
+    {
+        **_CHILD_REF_SCHEMA,
+        vol.Optional("category"): vol.In(list(CATEGORIES)),
     }
 )
 
@@ -259,6 +310,108 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
         raise ValueError("log_sleep requires action start/stop or explicit start+end")
 
+    def _call_commands(call: ServiceCall) -> tuple[str, BabyCommands, Actor]:
+        try:
+            entry_id = _resolve_entry_id(hass, call.data)
+            storage = _storage(hass, entry_id)
+        except (KeyError, ValueError) as err:
+            message = str(err) if isinstance(err, ValueError) else "child is not loaded"
+            raise ServiceValidationError(
+                message, translation_domain=DOMAIN, translation_key="invalid_request",
+                translation_placeholders={"error": message},
+            ) from err
+        actor = Actor(user_id=call.context.user_id, system=call.context.user_id is None)
+        return entry_id, BabyCommands(hass, storage), actor
+
+    async def _run(call: ServiceCall, command):
+        """Map the shared command errors to Home Assistant service errors."""
+        try:
+            return await command
+        except PermissionError as err:
+            raise Unauthorized(context=call.context) from err
+        except ValueError as err:
+            raise ServiceValidationError(
+                str(err), translation_domain=DOMAIN, translation_key="invalid_request",
+                translation_placeholders={"error": str(err)},
+            ) from err
+
+    async def _handle_log_growth(call: ServiceCall) -> ServiceResponse:
+        entry_id, commands, actor = _call_commands(call)
+        today = dt_util.now().date()
+        day: date = call.data.get("date") or today
+        if day > today:
+            raise ServiceValidationError(
+                "date cannot be in the future", translation_domain=DOMAIN,
+                translation_key="future_date",
+            )
+        stamp = _datetime_ms(dt_util.now())
+        entries = [
+            {"category": CATEGORY_GROWTH, "entry": {
+                "type": kind, "value": float(call.data[field]),
+                "date": day.isoformat(), "timestamp": stamp}}
+            for field, (kind, _) in GROWTH_FIELDS.items() if field in call.data
+        ]
+        saved = await _run(call, commands.add_entries(actor, entries))
+        _notify_entry_added(hass, entry_id, CATEGORY_GROWTH)
+        return {"entry_id": entry_id, "records": [
+            {"category": item["category"], "record_id": item["entry"]["id"], "type": request["entry"]["type"]}
+            for item, request in zip(saved, entries)
+        ]}
+
+    async def _handle_start_timer(call: ServiceCall) -> None:
+        entry_id, commands, actor = _call_commands(call)
+        kind = TIMER_KINDS[call.data["timer"]]
+        side = call.data.get("side")
+        if side and kind != TIMER_BF:
+            raise ServiceValidationError(
+                "side is only used by the breastfeeding timer", translation_domain=DOMAIN,
+                translation_key="side_without_breastfeeding",
+            )
+        await _run(call, commands.timer_start(actor, kind, start_ms=_datetime_ms(dt_util.now()), side=side))
+        _notify_entry_added(hass, entry_id, "running_timers", operation="timer_started")
+
+    async def _handle_stop_timer(call: ServiceCall) -> ServiceResponse:
+        entry_id, commands, actor = _call_commands(call)
+        kind = TIMER_KINDS[call.data["timer"]]
+        result = await _run(call, commands.timer_stop(
+            actor, kind, end_ms=_datetime_ms(dt_util.now()), only_if_running=True))
+        if result.get("entry") is None:
+            raise ServiceValidationError(
+                f"{call.data['timer']} timer is not running", translation_domain=DOMAIN,
+                translation_key="timer_not_running",
+            )
+        _notify_entry_added(hass, entry_id, result["category"])
+        return {"entry_id": entry_id, "category": result["category"],
+                "record_id": result["entry"]["id"]}
+
+    async def _handle_undo_last(call: ServiceCall) -> ServiceResponse:
+        entry_id, commands, actor = _call_commands(call)
+        try:
+            removed = await _run(call, commands.undo_last(actor, call.data.get("category")))
+        except NothingToUndo as err:
+            raise ServiceValidationError(
+                "nothing to undo", translation_domain=DOMAIN, translation_key="nothing_to_undo",
+            ) from err
+        for category in dict.fromkeys(item["category"] for item in removed):
+            _notify_entry_added(hass, entry_id, category, operation="deleted")
+        return {"entry_id": entry_id, "removed": [
+            {"category": item["category"], "record_id": item["id"]} for item in removed]}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_LOG_GROWTH, _handle_log_growth,
+        schema=_SERVICE_LOG_GROWTH_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_START_TIMER, _handle_start_timer, schema=_SERVICE_START_TIMER_SCHEMA,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOP_TIMER, _handle_stop_timer,
+        schema=_SERVICE_STOP_TIMER_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_UNDO_LAST, _handle_undo_last,
+        schema=_SERVICE_UNDO_LAST_SCHEMA, supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_LOG_FEEDING,

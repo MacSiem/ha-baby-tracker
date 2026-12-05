@@ -17,7 +17,7 @@ test('compact fact rows wrap instead of ending in an ellipsis and stay one label
  const f=fixture(t,{},{lang:'pl'});const css=f.root.querySelector('style').textContent;
  const rules=css.replace(/@container[^{]*\{((?:[^{}]*\{[^}]*\})*)\}/g,'').split('}');
  for(const rule of rules){const [selector,body='']=rule.split('{');if(/baby-small-facts|baby-fact/.test(selector))assert.doesNotMatch(body,/text-overflow:ellipsis|white-space:nowrap|overflow:hidden/,selector);}
- assert.match(css,/\.baby-small-facts>span\{min-width:0;white-space:normal;overflow-wrap:anywhere\}/);
+ assert.match(css,/\.baby-small-facts>span\{min-width:0;white-space:normal;overflow-wrap:break-word\}/);
  assert.doesNotMatch(css,/\.baby-fact\{display:grid/,'label stays on the value row so Compact keeps its four-row height');
  for(const key of ['feeding','diapers','sleep']){const value=f.root.querySelector(`[data-baby-fact="${key}"]`);assert.equal(value.previousElementSibling?.className,'baby-fact-label');assert.equal(value.parentElement.className,'baby-fact');}
  f.card.feedingData.set('a',[{id:'x',timestamp:Date.now()-60000,type:'breast',amount:''}]);f.card._updateSmallFactsV53();

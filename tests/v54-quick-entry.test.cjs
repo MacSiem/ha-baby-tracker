@@ -12,7 +12,7 @@ function fixture(t,config={},{lang='en',features:override={}}={}) {
  const hass={states:{},themes:{},config:{time_zone:'UTC'},locale:{language:lang,time_format:'24'},language:lang,user:{id:'parent',is_admin:false,is_active:true},connection:Object.assign(new w.EventTarget(),{connected:true,subscribeMessage:async()=>()=>{}}),callWS:async r=>{
   calls.push(r);
   if(r.type==='get_config')return {state:'RUNNING',components:['ha_baby_tracker']};
-  if(r.type==='ha_baby_tracker/list_children')return {children,version:'5.4.0'};
+  if(r.type==='ha_baby_tracker/list_children')return {children,version:'5.4.1'};
   if(r.type==='ha_baby_tracker/get_data')return {entry_id:r.entry_id,category:r.category,data:structuredClone(store[r.category]||[]),running_timers:structuredClone(store.timers)};
   if(r.type==='ha_baby_tracker/add_entry'){const entry={...r.entry,id:'rec-'+(++seq)};store[r.category].push(entry);return {entry_id:r.entry_id,entry:features[r.category].read?entry:{id:entry.id,redacted:true}};}
   if(r.type==='ha_baby_tracker/delete_entry'){const before=store[r.category].length;store[r.category]=store[r.category].filter(x=>x.id!==r.record_id);return {entry_id:r.entry_id,deleted:store[r.category].length<before};}
@@ -34,7 +34,7 @@ for(const lang of ['en','pl']) {
   const panel=f.root.getElementById('baby-quick-panel');assert.ok(panel);assert.equal(panel.getAttribute('role'),'group');assert.equal(opener.getAttribute('aria-expanded'),'true');
   const choices=[...panel.querySelectorAll('[data-baby-quick-choice]')].map(b=>b.textContent);assert.deepEqual(choices,pl?['Mokra','Brudna','Obie']:['Wet','Dirty','Both']);
   assert.ok(panel.querySelector('[data-baby-quick-more]'));assert.equal(f.root.activeElement,panel.querySelector('button'));
-  const card=f.root.querySelector('ha-card');assert.ok(card.hasAttribute('data-baby-overlay'),'choice replaces the facts to keep four rows');assert.ok(panel.nextElementSibling.classList.contains('baby-small-actions'));
+  const card=f.root.querySelector('ha-card');assert.ok(card.hasAttribute('data-baby-overlay'),'choice replaces the facts to keep four rows');assert.ok(panel.parentElement.classList.contains('baby-small-slot'),'choice shares the facts slot so the card keeps its height');assert.ok(panel.parentElement.nextElementSibling.classList.contains('baby-small-actions'));
   panel.querySelector('[data-baby-quick-choice="dirty"]').click();await tick();
   const writes=f.writes();assert.equal(writes.length,1);assert.equal(writes[0].type,'ha_baby_tracker/add_entry');assert.equal(writes[0].category,'diapers');assert.equal(writes[0].entry.type,'dirty');assert.equal(writes[0].entry_id,'a');
   assert.equal(f.store.diapers.length,1);const id=f.store.diapers[0].id;

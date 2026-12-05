@@ -93,17 +93,207 @@
     }
   },
   "services": {
-    "log_diaper": {
-      "name": "Zapisz pieluszkę",
-      "description": "Zapisuje zmianę pieluszki dla skonfigurowanego dziecka."
-    },
     "log_feeding": {
       "name": "Zapisz karmienie",
-      "description": "Zapisuje karmienie dla skonfigurowanego dziecka."
+      "description": "Zapisuje karmienie dla skonfigurowanego dziecka.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "type": {
+          "name": "Rodzaj",
+          "description": "Rodzaj karmienia."
+        },
+        "amount": {
+          "name": "Ilość",
+          "description": "Ilość lub czas jako tekst, na przykład 120 ml albo 15 min."
+        },
+        "side": {
+          "name": "Strona",
+          "description": "Opcjonalnie strona piersi."
+        },
+        "notes": {
+          "name": "Notatki",
+          "description": "Opcjonalne notatki."
+        },
+        "time": {
+          "name": "Czas",
+          "description": "Opcjonalnie data i godzina ISO albo GG:MM. Domyślnie teraz."
+        }
+      }
+    },
+    "log_diaper": {
+      "name": "Zapisz pieluszkę",
+      "description": "Zapisuje zmianę pieluszki dla skonfigurowanego dziecka.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "type": {
+          "name": "Rodzaj",
+          "description": "Rodzaj pieluszki."
+        },
+        "notes": {
+          "name": "Notatki",
+          "description": "Opcjonalne notatki."
+        },
+        "time": {
+          "name": "Czas",
+          "description": "Opcjonalnie data i godzina ISO albo GG:MM. Domyślnie teraz."
+        }
+      }
     },
     "log_sleep": {
       "name": "Zapisz sen",
-      "description": "Uruchamia lub zatrzymuje licznik snu albo zapisuje podany przedział snu."
+      "description": "Uruchamia lub zatrzymuje licznik snu albo zapisuje podany przedział snu.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "action": {
+          "name": "Akcja",
+          "description": "Start lub stop dla zapisu snu licznikiem."
+        },
+        "start": {
+          "name": "Początek",
+          "description": "Opcjonalny początek (data i godzina ISO albo GG:MM). Wymagany razem z końcem dla podanego przedziału."
+        },
+        "end": {
+          "name": "Koniec",
+          "description": "Opcjonalny koniec (data i godzina ISO albo GG:MM). Wymagany razem z początkiem dla podanego przedziału."
+        }
+      }
+    },
+    "log_growth": {
+      "name": "Zapisz pomiary",
+      "description": "Zapisuje masę, długość i/lub obwód głowy dziecka, tak jak zakładka Pomiary. Podaj co najmniej jeden pomiar.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "weight": {
+          "name": "Masa",
+          "description": "Masa w kilogramach."
+        },
+        "length": {
+          "name": "Długość",
+          "description": "Długość (wzrost) w centymetrach."
+        },
+        "head_circumference": {
+          "name": "Obwód głowy",
+          "description": "Obwód głowy w centymetrach."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Data pomiaru. Domyślnie dzisiaj; nie może być w przyszłości."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Uruchom licznik",
+      "description": "Uruchamia licznik snu lub karmienia piersią, tak jak karta. Jeśli już działa, zachowuje pierwotny start.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "timer": {
+          "name": "Licznik",
+          "description": "Który licznik uruchomić."
+        },
+        "side": {
+          "name": "Strona",
+          "description": "Strona piersi dla licznika karmienia. Domyślnie lewa."
+        }
+      }
+    },
+    "stop_timer": {
+      "name": "Zatrzymaj licznik",
+      "description": "Zatrzymuje działający licznik snu lub karmienia piersią i zapisuje wpis, tak jak karta. Zwraca błąd, gdy licznik nie działa.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "timer": {
+          "name": "Licznik",
+          "description": "Który licznik zatrzymać."
+        }
+      }
+    },
+    "undo_last": {
+      "name": "Cofnij ostatni wpis",
+      "description": "Usuwa ostatni wpis zapisany od startu Home Assistant (z karty, usługi lub przycisku). Zapisana para, np. karmienie piersią z wpisem laktacji, jest usuwana razem.",
+      "fields": {
+        "child": {
+          "name": "Dziecko",
+          "description": "Dokładne imię dziecka z wpisu integracji Baby Tracker. Pozostaw puste, gdy skonfigurowano tylko jedno dziecko."
+        },
+        "entry_id": {
+          "name": "ID wpisu konfiguracji",
+          "description": "ID wpisu konfiguracji dziecka. Nie zmienia się po zmianie imienia."
+        },
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie dziecka w Baby Tracker. Można je też podać jako cel (urządzenie)."
+        },
+        "category": {
+          "name": "Kategoria",
+          "description": "Cofnij tylko ostatni wpis z tej kategorii."
+        }
+      }
     }
   },
   "issues": {
@@ -114,6 +304,74 @@
     "storage_near_limit": {
       "title": "{child}: magazyn Baby Tracker jest prawie pełny",
       "description": "{child} ma wpisy: {categories}. Każda kategoria przechowuje najwyżej {limit} wpisów; to przypomnienie pojawia się od {threshold}. Gdy kategoria przekroczy {limit}, przy następnym zapisie najstarsze wpisy tej kategorii zostaną usunięte.\n\nWyeksportuj dane teraz: otwórz kartę lub panel Baby Tracker, wybierz **Eksport danych (JSON)**, sprawdź plik i zapisz go. Przypomnienie zniknie, gdy każda kategoria będzie miała mniej niż {threshold} wpisów."
+    }
+  },
+  "selector": {
+    "feeding_type": {
+      "options": {
+        "breast": "Pierś",
+        "bottle": "Butelka",
+        "solid": "Pokarm stały"
+      }
+    },
+    "feeding_side": {
+      "options": {
+        "left": "Lewa",
+        "right": "Prawa",
+        "both": "Obie"
+      }
+    },
+    "diaper_type": {
+      "options": {
+        "wet": "Mokra",
+        "dirty": "Brudna",
+        "both": "Mokra i brudna"
+      }
+    },
+    "sleep_action": {
+      "options": {
+        "start": "Start",
+        "stop": "Stop"
+      }
+    },
+    "timer": {
+      "options": {
+        "sleep": "Sen",
+        "breastfeeding": "Karmienie piersią"
+      }
+    },
+    "timer_side": {
+      "options": {
+        "left": "Lewa",
+        "right": "Prawa"
+      }
+    },
+    "category": {
+      "options": {
+        "feeding": "Karmienie",
+        "bf_sessions": "Sesje karmienia piersią",
+        "lactation": "Laktacja",
+        "diapers": "Pieluszki",
+        "sleep": "Sen",
+        "growth": "Pomiary"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_request": {
+      "message": "Baby Tracker nie mógł wykonać tej akcji: {error}"
+    },
+    "nothing_to_undo": {
+      "message": "Nie ma czego cofnąć. Cofnąć można tylko wpisy zapisane od startu Home Assistant; starsze usuń w dzienniku."
+    },
+    "timer_not_running": {
+      "message": "Ten licznik nie działa."
+    },
+    "future_date": {
+      "message": "Data pomiaru nie może być w przyszłości."
+    },
+    "side_without_breastfeeding": {
+      "message": "Stronę można podać tylko dla licznika karmienia piersią."
     }
   }
 }

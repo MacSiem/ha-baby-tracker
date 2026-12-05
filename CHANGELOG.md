@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.4.1 (Unreleased)
+
+- New actions for automations: `ha_baby_tracker.log_growth` (weight, length and head circumference), `ha_baby_tracker.start_timer` and `ha_baby_tracker.stop_timer` (sleep or breastfeeding timer, like the card) and `ha_baby_tracker.undo_last` (remove the most recent record saved since Home Assistant started). They follow the same per-child access rules as the card and fire the same `ha_baby_tracker_entry_added` event. `log_growth`, `stop_timer` and `undo_last` can return the saved or removed record IDs.
+- All actions and their fields now have names, descriptions and option labels in English and Polish in the action editor. Errors such as "nothing to undo" or "timer is not running" are shown in your language.
+- The README now lists every entity (including `since_last_feeding`, the diaper buttons, the sleep timer switch and the entry event), the event and all actions, with ready-to-copy automations.
+- Smoother updates: when someone logs an entry, the card keeps showing your records while it reloads instead of briefly showing "Loading saved records…" and an empty History. Expanded History records, the focused control and the tab strip position stay as they were, and unchanged lists are no longer redrawn.
+- On Compact cards the quick choice and the Undo message now sit in the place of the feeding, diaper and sleep lines without changing the card height, so the cards below no longer jump.
+- Long words in history, notes, summaries and buttons now wrap at word boundaries where possible.
+
 ## 5.4.0 (2026-12-04)
 
 - Faster cards: the card no longer redraws on every Home Assistant update; it redraws only when the user, connection or language changes, and the theme is read only when it changes. Sleep and feeding timers update once per second.

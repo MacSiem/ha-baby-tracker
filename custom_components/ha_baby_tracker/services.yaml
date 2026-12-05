@@ -1,127 +1,221 @@
 log_feeding:
-  name: Log feeding
-  description: Log a feeding for one configured child.
   fields:
     child:
-      name: Child
-      description: Exact child name from the Baby Tracker integration entry.
       example: Baby 1
       selector:
         text:
+    entry_id:
+      selector:
+        text:
     device_id:
-      name: Device
-      description: Baby Tracker child device ID. Can be supplied through a service target.
       selector:
         device:
           integration: ha_baby_tracker
     type:
-      name: Type
-      description: Feeding type.
       required: true
       selector:
         select:
+          translation_key: feeding_type
           options:
             - breast
             - bottle
             - solid
     amount:
-      name: Amount
-      description: Amount or duration text, for example 120 ml or 15 min.
       example: 120 ml
       selector:
         text:
     side:
-      name: Side
-      description: Optional breast side.
       selector:
         select:
+          translation_key: feeding_side
           options:
             - left
             - right
             - both
     notes:
-      name: Notes
-      description: Optional notes.
       selector:
         text:
     time:
-      name: Time
-      description: Optional ISO datetime or HH:MM. Defaults to now.
       example: "07:30"
       selector:
         text:
 
 log_diaper:
-  name: Log diaper
-  description: Log a diaper change for one configured child.
   fields:
     child:
-      name: Child
-      description: Exact child name from the Baby Tracker integration entry.
       example: Baby 1
       selector:
         text:
+    entry_id:
+      selector:
+        text:
     device_id:
-      name: Device
-      description: Baby Tracker child device ID. Can be supplied through a service target.
       selector:
         device:
           integration: ha_baby_tracker
     type:
-      name: Type
-      description: Diaper type.
       required: true
       selector:
         select:
+          translation_key: diaper_type
           options:
             - wet
             - dirty
             - both
     notes:
-      name: Notes
-      description: Optional notes.
       selector:
         text:
     time:
-      name: Time
-      description: Optional ISO datetime or HH:MM. Defaults to now.
       example: "07:30"
       selector:
         text:
 
 log_sleep:
-  name: Log sleep
-  description: Start or stop a sleep timer, or log an explicit sleep interval.
   fields:
     child:
-      name: Child
-      description: Exact child name from the Baby Tracker integration entry.
       example: Baby 1
       selector:
         text:
+    entry_id:
+      selector:
+        text:
     device_id:
-      name: Device
-      description: Baby Tracker child device ID. Can be supplied through a service target.
       selector:
         device:
           integration: ha_baby_tracker
     action:
-      name: Action
-      description: Use start or stop for timer-based sleep logging.
       selector:
         select:
+          translation_key: sleep_action
           options:
             - start
             - stop
     start:
-      name: Start
-      description: Optional start ISO datetime or HH:MM. Required with end for explicit intervals.
       example: "2026-06-12T20:00:00"
       selector:
         text:
     end:
-      name: End
-      description: Optional end ISO datetime or HH:MM. Required with start for explicit intervals.
       example: "2026-06-12T21:15:00"
       selector:
         text:
+
+log_growth:
+  fields:
+    child:
+      example: Baby 1
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:
+    device_id:
+      selector:
+        device:
+          integration: ha_baby_tracker
+    weight:
+      example: 4.2
+      selector:
+        number:
+          min: 0.01
+          max: 100
+          step: 0.01
+          unit_of_measurement: kg
+          mode: box
+    length:
+      example: 55.5
+      selector:
+        number:
+          min: 0.1
+          max: 250
+          step: 0.1
+          unit_of_measurement: cm
+          mode: box
+    head_circumference:
+      example: 37.5
+      selector:
+        number:
+          min: 0.1
+          max: 100
+          step: 0.1
+          unit_of_measurement: cm
+          mode: box
+    date:
+      example: "2026-12-04"
+      selector:
+        date:
+
+start_timer:
+  fields:
+    child:
+      example: Baby 1
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:
+    device_id:
+      selector:
+        device:
+          integration: ha_baby_tracker
+    timer:
+      required: true
+      selector:
+        select:
+          translation_key: timer
+          options:
+            - sleep
+            - breastfeeding
+    side:
+      selector:
+        select:
+          translation_key: timer_side
+          options:
+            - left
+            - right
+
+stop_timer:
+  fields:
+    child:
+      example: Baby 1
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:
+    device_id:
+      selector:
+        device:
+          integration: ha_baby_tracker
+    timer:
+      required: true
+      selector:
+        select:
+          translation_key: timer
+          options:
+            - sleep
+            - breastfeeding
+
+undo_last:
+  fields:
+    child:
+      example: Baby 1
+      selector:
+        text:
+    entry_id:
+      selector:
+        text:
+    device_id:
+      selector:
+        device:
+          integration: ha_baby_tracker
+    category:
+      selector:
+        select:
+          translation_key: category
+          options:
+            - feeding
+            - bf_sessions
+            - lactation
+            - diapers
+            - sleep
+            - growth

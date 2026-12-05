@@ -93,17 +93,207 @@
     }
   },
   "services": {
-    "log_diaper": {
-      "name": "Log diaper",
-      "description": "Log a diaper change for one configured child."
-    },
     "log_feeding": {
       "name": "Log feeding",
-      "description": "Log a feeding for one configured child."
+      "description": "Log a feeding for one configured child.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "type": {
+          "name": "Type",
+          "description": "Feeding type."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Amount or duration text, for example 120 ml or 15 min."
+        },
+        "side": {
+          "name": "Side",
+          "description": "Optional breast side."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Optional notes."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Optional ISO datetime or HH:MM. Defaults to now."
+        }
+      }
+    },
+    "log_diaper": {
+      "name": "Log diaper",
+      "description": "Log a diaper change for one configured child.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "type": {
+          "name": "Type",
+          "description": "Diaper type."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Optional notes."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Optional ISO datetime or HH:MM. Defaults to now."
+        }
+      }
     },
     "log_sleep": {
       "name": "Log sleep",
-      "description": "Start or stop a sleep timer, or log an explicit sleep interval."
+      "description": "Start or stop a sleep timer, or log an explicit sleep interval.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "action": {
+          "name": "Action",
+          "description": "Use start or stop for timer-based sleep logging."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Optional start ISO datetime or HH:MM. Required with end for explicit intervals."
+        },
+        "end": {
+          "name": "End",
+          "description": "Optional end ISO datetime or HH:MM. Required with start for explicit intervals."
+        }
+      }
+    },
+    "log_growth": {
+      "name": "Log growth",
+      "description": "Save weight, length and/or head circumference for one child, as in the Growth tab. Give at least one measurement.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "weight": {
+          "name": "Weight",
+          "description": "Weight in kilograms."
+        },
+        "length": {
+          "name": "Length",
+          "description": "Length (height) in centimetres."
+        },
+        "head_circumference": {
+          "name": "Head circumference",
+          "description": "Head circumference in centimetres."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Measurement date. Defaults to today; cannot be in the future."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Start timer",
+      "description": "Start the sleep or breastfeeding timer, like the card. If it is already running, it keeps its original start.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "timer": {
+          "name": "Timer",
+          "description": "Which timer to start."
+        },
+        "side": {
+          "name": "Side",
+          "description": "Breast side for the breastfeeding timer. Defaults to left."
+        }
+      }
+    },
+    "stop_timer": {
+      "name": "Stop timer",
+      "description": "Stop a running sleep or breastfeeding timer and save the record, like the card. Fails when the timer is not running.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "timer": {
+          "name": "Timer",
+          "description": "Which timer to stop."
+        }
+      }
+    },
+    "undo_last": {
+      "name": "Undo last entry",
+      "description": "Remove the most recent record saved since Home Assistant started (from the card, a service or a button). A saved pair, such as a breastfeed with its lactation record, is removed together.",
+      "fields": {
+        "child": {
+          "name": "Child",
+          "description": "Exact child name from the Baby Tracker integration entry. Leave empty when only one child is configured."
+        },
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "The child's config entry ID. Stable even when the child is renamed."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Baby Tracker child device. Can also be supplied as a device target."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Only undo the most recent record of this category."
+        }
+      }
     }
   },
   "issues": {
@@ -114,6 +304,74 @@
     "storage_near_limit": {
       "title": "{child}: Baby Tracker storage is almost full",
       "description": "{child} has {categories} records. Each category keeps at most {limit} records; this reminder appears from {threshold}. When a category goes over {limit}, its oldest records are removed on the next save.\n\nExport the data now: open the Baby Tracker card or panel, choose **Export data (JSON)**, review the file and save it. The reminder disappears when every category is below {threshold} records."
+    }
+  },
+  "selector": {
+    "feeding_type": {
+      "options": {
+        "breast": "Breast",
+        "bottle": "Bottle",
+        "solid": "Solid"
+      }
+    },
+    "feeding_side": {
+      "options": {
+        "left": "Left",
+        "right": "Right",
+        "both": "Both"
+      }
+    },
+    "diaper_type": {
+      "options": {
+        "wet": "Wet",
+        "dirty": "Dirty",
+        "both": "Wet and dirty"
+      }
+    },
+    "sleep_action": {
+      "options": {
+        "start": "Start",
+        "stop": "Stop"
+      }
+    },
+    "timer": {
+      "options": {
+        "sleep": "Sleep",
+        "breastfeeding": "Breastfeeding"
+      }
+    },
+    "timer_side": {
+      "options": {
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "category": {
+      "options": {
+        "feeding": "Feeding",
+        "bf_sessions": "Breastfeeding sessions",
+        "lactation": "Lactation",
+        "diapers": "Diapers",
+        "sleep": "Sleep",
+        "growth": "Growth"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_request": {
+      "message": "Baby Tracker could not run this action: {error}"
+    },
+    "nothing_to_undo": {
+      "message": "There is nothing to undo. Only records saved since Home Assistant started can be undone; remove older ones in the diary."
+    },
+    "timer_not_running": {
+      "message": "This timer is not running."
+    },
+    "future_date": {
+      "message": "The measurement date cannot be in the future."
+    },
+    "side_without_breastfeeding": {
+      "message": "Side can only be used with the breastfeeding timer."
     }
   }
 }

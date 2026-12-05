@@ -42,6 +42,8 @@ ISSUE_STORAGE_NEAR_LIMIT = "storage_near_limit"
 # of that category are trimmed on the next save.
 CAPACITY_WARNING_ENTRIES = MAX_CATEGORY_ENTRIES * 9 // 10
 EXPORT_HELP_URL = "https://github.com/MacSiem/ha-baby-tracker#reviewed-json-export"
+# How many recent saves ``undo_last`` can step back through (in memory only).
+RECENT_SAVES_LIMIT = 20
 
 
 def storage_issue_id(entry_id: str) -> str:
@@ -67,6 +69,9 @@ class BabyTrackerStorage:
         self._policy_data = None
         self._data: dict[str, Any] | None = None
         self._capacity_key: tuple | None = None
+        # Saves confirmed since Home Assistant started, newest last. Each item
+        # is one transaction: a tuple of (category, record id) pairs.
+        self._recent_saves: list[tuple[tuple[str, str], ...]] = []
 
     async def async_load(self) -> dict[str, Any]:
         """Load persisted state, creating defaults when absent."""
@@ -105,8 +110,8 @@ class BabyTrackerStorage:
         self, entries: list[dict[str, Any]], *, before_save=None
     ) -> list[dict[str, Any]]:
         """Save one form and its optional linked record in a single transaction."""
-        if not 1 <= len(entries) <= 2:
-            raise ValueError("one or two entries are required")
+        if not 1 <= len(entries) <= 3:
+            raise ValueError("one to three entries are required")
         clean = [
             {"category": category_or_raise(item["category"]),
              "entry": copy_entry_with_id(item["entry"])}
@@ -124,6 +129,8 @@ class BabyTrackerStorage:
             if before_save is not None:
                 await before_save()
             await self._async_save_locked(data)
+            self._remember_save_locked(
+                [(item["category"], str(item["entry"]["id"])) for item in clean])
             return deepcopy(clean)
 
     async def async_update_entry(
@@ -224,7 +231,69 @@ class BabyTrackerStorage:
             if before_save is not None:
                 await before_save()
             await self._async_save_locked(data)
+            self._remember_save_locked([(category, str(entry["id"]))])
             return {"category": category, "entry": deepcopy(entry)}
+
+    async def async_last_saved(
+        self, category: str | None = None
+    ) -> tuple[tuple[str, str], ...] | None:
+        """Return the newest remembered save whose records still exist.
+
+        With ``category`` only saves that contain a record of that category
+        qualify. Records removed in the meantime are skipped.
+        """
+        if category is not None:
+            category = category_or_raise(category)
+        async with self._lock:
+            data = await self._ensure_loaded_locked()
+            present_ids = {
+                (name, str(entry.get("id")))
+                for name in CATEGORIES
+                for entry in data[name]
+                if isinstance(entry, dict)
+            }
+            for save in reversed(self._recent_saves):
+                present = tuple(record for record in save if record in present_ids)
+                if present and (category is None
+                                or any(name == category for name, _ in present)):
+                    return present
+            return None
+
+    async def async_delete_records(
+        self, records, *, before_save=None
+    ) -> list[tuple[str, str]]:
+        """Delete several records by (category, id) in one confirmed save."""
+        wanted = {(category_or_raise(name), str(record_id)) for name, record_id in records}
+        async with self._lock:
+            data = deepcopy(await self._ensure_loaded_locked())
+            removed: list[tuple[str, str]] = []
+            for name in sorted({name for name, _ in wanted}):
+                kept = []
+                for entry in data[name]:
+                    key = (name, str(entry.get("id")) if isinstance(entry, dict) else None)
+                    if key in wanted:
+                        removed.append(key)
+                    else:
+                        kept.append(entry)
+                data[name] = kept
+            if not removed:
+                return []
+            if before_save is not None:
+                await before_save()
+            await self._async_save_locked(data)
+            gone = set(removed)
+            self._recent_saves = [
+                save for save in (
+                    tuple(record for record in item if record not in gone)
+                    for item in self._recent_saves
+                ) if save
+            ]
+            return removed
+
+    def _remember_save_locked(self, records: list[tuple[str, str]]) -> None:
+        """Remember one confirmed save for ``undo_last``; caller holds the lock."""
+        self._recent_saves.append(tuple(records))
+        del self._recent_saves[:-RECENT_SAVES_LIMIT]
 
     async def async_apply_migration(
         self, categories: dict[str, list[dict[str, Any]]], running_timers: dict[str, Any], *, before_save=None
@@ -248,6 +317,7 @@ class BabyTrackerStorage:
             await self._policy_store.async_remove()
             self._policy_data = None
             self._data = None
+            self._recent_saves = []
 
     async def async_get_feature_access(self):
         """Independent per-child policy; unreadable/invalid data never grants defaults."""

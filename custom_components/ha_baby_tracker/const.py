@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "ha_baby_tracker"
 NAME = "Baby Tracker"
-VERSION = "5.4.0"
+VERSION = "5.4.1"
 CARD_FILENAME = "ha-baby-tracker.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 STATIC_URL_BASE = f"/{DOMAIN}"
@@ -30,6 +30,10 @@ EVENT_ENTRY_ADDED = f"{DOMAIN}_entry_added"
 SERVICE_LOG_FEEDING = "log_feeding"
 SERVICE_LOG_DIAPER = "log_diaper"
 SERVICE_LOG_SLEEP = "log_sleep"
+SERVICE_LOG_GROWTH = "log_growth"
+SERVICE_START_TIMER = "start_timer"
+SERVICE_STOP_TIMER = "stop_timer"
+SERVICE_UNDO_LAST = "undo_last"
 
 STORAGE_VERSION = 1
 

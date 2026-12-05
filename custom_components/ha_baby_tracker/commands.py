@@ -10,6 +10,10 @@ from .model import CATEGORIES, entry_timestamp_ms
 DOMAIN = 'ha_baby_tracker'
 
 
+class NothingToUndo(Exception):
+    """No remembered save of this child (and category) still exists."""
+
+
 @dataclass(frozen=True)
 class Actor:
     """Server-created identity. Only a real HA service context may be system."""
@@ -119,6 +123,27 @@ class BabyCommands:
     async def timer_stop(self, actor, kind, *, end_ms, only_if_running=False):
         return await self._mutate(actor, [_timer_feature(kind)],
             lambda guard: self.storage.async_stop_timer(kind, end_ms=end_ms, before_save=guard, **({'only_if_running': True} if only_if_running else {})))
+
+    async def undo_last(self, actor, category=None):
+        """Remove the newest remembered save (optionally of one category).
+
+        A save of a linked pair (for example a breastfeed and its lactation
+        record) is removed together. Returns only (category, id) receipts.
+        """
+        async with self.storage.command_lock:
+            policy = await self.storage.async_get_feature_access()
+            await self._guard(actor, [_feature(category)] if category else [], 'execute', policy)
+            records = await self.storage.async_last_saved(category)
+            if not records:
+                raise NothingToUndo('Nothing to undo')
+            features = list(dict.fromkeys(_feature(name) for name, _ in records))
+
+            async def guard():
+                await self._guard(actor, features, 'execute', policy)
+            await guard()
+            removed = await self.storage.async_delete_records(records, before_save=guard)
+            await guard()
+            return [{'category': name, 'id': record_id} for name, record_id in removed]
 
     async def get_data(self, actor, category, *, since=None):
         feature = _feature(category)

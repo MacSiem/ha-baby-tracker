@@ -213,30 +213,71 @@ YAML mode uses Home Assistant's frontend fallback. No manual resource entry is r
 
 ## Entities
 
-Each child device exposes:
+Each child is a device. The examples below are for a child named **Baby 1**;
+entity IDs are created from the child's name and the English entity name, and
+you can rename them in Home Assistant. Names are shown in English or Polish
+according to your Home Assistant language.
 
-| Entity | Type | Description |
+| Entity (example ID) | Type | What it shows |
 |---|---|---|
-| `sensor.<child>_last_feeding` | timestamp | Last feeding entry time |
-| `sensor.<child>_last_diaper` | timestamp | Last diaper entry time |
-| `sensor.<child>_feedings_today` | number | Feedings counted for the current local day |
-| `sensor.<child>_diapers_today` | number | Diapers counted for the current local day |
-| `binary_sensor.<child>_sleeping` | binary sensor | On when the sleep timer is running |
+| `sensor.baby_1_last_feeding` | timestamp | Time of the newest saved feeding (bottle, solid, breast, breastfeed lactation records and finished breastfeeding sessions) |
+| `sensor.baby_1_since_last_feeding` | duration (min) | Minutes since the newest saved feeding; updates every minute. `unknown` until a feeding is saved |
+| `sensor.baby_1_feedings_today` | measurement (feedings) | Feedings saved for the current Home Assistant day |
+| `sensor.baby_1_last_diaper` | timestamp | Time of the newest saved diaper change |
+| `sensor.baby_1_diapers_today` | measurement (diapers) | Diapers saved for the current Home Assistant day |
+| `sensor.baby_1_sleep_today` | duration (h) | Saved sleep for the current Home Assistant day, split at midnight; a running timer is not counted. `unknown` when a saved sleep has no duration |
+| `binary_sensor.baby_1_sleeping` | binary sensor | On while the sleep timer is running |
+| `switch.baby_1_sleep_timer` | switch | Starts and stops the same sleep timer as the card |
+| `button.baby_1_wet_diaper` | button | Saves a wet diaper now |
+| `button.baby_1_dirty_diaper` | button | Saves a dirty diaper now |
+| `event.baby_1_entry` | event | Fires with event type `feeding`, `diaper` or `sleep` after such a record is saved |
 
 Sensors are computed from the integration Store on startup; they do not depend on `RestoreEntity`.
 
-## Services
+## Event
 
-Services can target a child by exact `child` name, by the child's config
-`entry_id`, or by the child device target (`device_id`). `entry_id` is the
-config entry id shown in the URL when you open the child's entry in
-**Settings → Devices & Services**; it is stable even if you rename the child.
-If exactly one child is configured, all targeting fields can be omitted.
+After every confirmed change the integration fires the Home Assistant event
+`ha_baby_tracker_entry_added`. Its data never contains the record itself:
+
+| Field | Values |
+|---|---|
+| `entry_id` | The child's config entry ID |
+| `category` | `feeding`, `lactation`, `diapers`, `sleep`, `growth`, `bf_sessions` (breastfeeding sessions), `running_timers` or `access_policy` |
+| `operation` | `added`, `updated`, `deleted`, `timer_started`, `migration` or `policy` |
+
+Stopping a timer saves a record, so it fires `category: sleep` or
+`category: bf_sessions` with `operation: added`. Starting a timer fires
+`category: running_timers` with `operation: timer_started`.
+
+## Actions (services)
+
+Every action can target a child by exact `child` name, by the child's config
+`entry_id`, or by the child device (`device_id`, also as a device target).
+`entry_id` is the config entry ID shown in the URL when you open the child's
+entry in **Settings → Devices & Services**; it is stable even if you rename the
+child. If exactly one child is configured, all targeting fields can be omitted.
+
+Actions use the same rules as the card. Called from the UI, they act as the
+signed-in user and follow that child's access rules. Called from an automation
+or script, they act for the household: they work when the feature uses the
+default or *household* rule, and are refused when it is limited to
+administrators or selected users. A refused call fails with "Unauthorized" and
+saves nothing.
+
+| Action | What it does | Returns data |
+|---|---|---|
+| `ha_baby_tracker.log_feeding` | Save a feeding | – |
+| `ha_baby_tracker.log_diaper` | Save a diaper change | – |
+| `ha_baby_tracker.log_sleep` | Start/stop the sleep timer or save a sleep interval | – |
+| `ha_baby_tracker.log_growth` | Save weight, length and/or head circumference | optional |
+| `ha_baby_tracker.start_timer` | Start the sleep or breastfeeding timer | – |
+| `ha_baby_tracker.stop_timer` | Stop a running timer and save the record | optional |
+| `ha_baby_tracker.undo_last` | Remove the most recent saved record | optional |
 
 ### Log feeding
 
 ```yaml
-service: ha_baby_tracker.log_feeding
+action: ha_baby_tracker.log_feeding
 data:
   child: "Baby 1"
   type: bottle
@@ -251,7 +292,7 @@ An optional `side` field (`left`, `right`, or `both`) records which breast was
 used — handy for `breast` feedings:
 
 ```yaml
-service: ha_baby_tracker.log_feeding
+action: ha_baby_tracker.log_feeding
 data:
   child: "Baby 1"
   type: breast
@@ -261,7 +302,7 @@ data:
 ### Log diaper
 
 ```yaml
-service: ha_baby_tracker.log_diaper
+action: ha_baby_tracker.log_diaper
 data:
   child: "Baby 1"
   type: both
@@ -275,14 +316,14 @@ data:
 Start and stop the timer:
 
 ```yaml
-service: ha_baby_tracker.log_sleep
+action: ha_baby_tracker.log_sleep
 data:
   child: "Baby 1"
   action: start
 ```
 
 ```yaml
-service: ha_baby_tracker.log_sleep
+action: ha_baby_tracker.log_sleep
 data:
   child: "Baby 1"
   action: stop
@@ -291,49 +332,207 @@ data:
 Or log an explicit interval:
 
 ```yaml
-service: ha_baby_tracker.log_sleep
+action: ha_baby_tracker.log_sleep
 data:
   child: "Baby 1"
   start: "2026-06-12T20:00:00"
   end: "2026-06-12T21:15:00"
 ```
 
-## Automation examples
+### Log growth
+
+Saves the same records as the card's Growth tab: one record per measurement,
+all in one save. Give at least one of `weight` (kg, up to 100), `length`
+(cm, up to 250) or `head_circumference` (cm, up to 100); values must be above 0.
+`date` is the measurement date (`YYYY-MM-DD`), defaults to today and cannot be
+in the future.
 
 ```yaml
-alias: Baby bottle button
-trigger:
-  - platform: state
-    entity_id: input_button.baby_bottle
-action:
-  - service: ha_baby_tracker.log_feeding
-    data:
-      child: "Baby 1"
-      type: bottle
-      amount: "120 ml"
+action: ha_baby_tracker.log_growth
+data:
+  child: "Baby 1"
+  weight: 6.85
+  length: 64.5
+  head_circumference: 41.2
+  date: "2026-12-04"
+```
+
+With a response variable the action returns the saved record IDs:
+
+```yaml
+entry_id: 01JEXAMPLECHILD
+records:
+  - category: growth
+    record_id: 3f2c…
+    type: weight
+```
+
+### Start and stop a timer
+
+`timer` is `sleep` or `breastfeeding`. For the breastfeeding timer you can
+choose `side` (`left` or `right`, default `left`). Starting a timer that is
+already running keeps its original start time.
+
+```yaml
+action: ha_baby_tracker.start_timer
+data:
+  child: "Baby 1"
+  timer: breastfeeding
+  side: right
 ```
 
 ```yaml
-alias: Night sleep started
-trigger:
-  - platform: time
-    at: "20:00:00"
-action:
-  - service: ha_baby_tracker.log_sleep
+action: ha_baby_tracker.stop_timer
+data:
+  child: "Baby 1"
+  timer: breastfeeding
+```
+
+`stop_timer` saves a sleep record or a breastfeeding session, exactly like the
+card, and fails with "This timer is not running" when nothing is running. Its
+response contains `entry_id`, `category` (`sleep` or `bf_sessions`) and
+`record_id`.
+
+### Undo the last entry
+
+`undo_last` removes the most recent record of the child that was saved since
+Home Assistant started — from the card, an action, a diaper button or a timer.
+A save of a linked pair (for example a breastfeed and its lactation record, or
+several growth measurements logged together) is removed together. Records that
+were already removed are skipped, so calling it again steps further back
+(up to the last 20 saves). After a restart, or after the child entry is
+reloaded, there is nothing to undo; remove older records in the diary.
+
+Optionally limit it to one `category`: `feeding`, `bf_sessions`, `lactation`,
+`diapers`, `sleep` or `growth`.
+
+```yaml
+action: ha_baby_tracker.undo_last
+data:
+  child: "Baby 1"
+  category: diapers
+```
+
+The response lists what was removed:
+
+```yaml
+entry_id: 01JEXAMPLECHILD
+removed:
+  - category: diapers
+    record_id: 9a1d…
+```
+
+When there is nothing to undo the action fails with "There is nothing to undo".
+A running timer is not a record; stop it with `stop_timer` instead.
+
+## Automation examples
+
+Feeding reminder — notify when three hours have passed since the last saved
+feeding:
+
+```yaml
+alias: Baby feeding reminder
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.baby_1_since_last_feeding
+    above: 180
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Last feeding was {{ (states('sensor.baby_1_since_last_feeding') | float(0) / 60) | round(1) }} h ago.
+```
+
+Sleep timer from a button — one press starts sleep, the next press stops it
+and saves the sleep record (use your own button entity):
+
+```yaml
+alias: Baby sleep button
+triggers:
+  - trigger: state
+    entity_id: input_button.baby_sleep
+actions:
+  - if:
+      - condition: state
+        entity_id: binary_sensor.baby_1_sleeping
+        state: "on"
+    then:
+      - action: ha_baby_tracker.stop_timer
+        data:
+          child: "Baby 1"
+          timer: sleep
+    else:
+      - action: ha_baby_tracker.start_timer
+        data:
+          child: "Baby 1"
+          timer: sleep
+```
+
+The same toggle is also available without an automation as
+`switch.baby_1_sleep_timer`.
+
+Growth log from a smart scale (replace `sensor.baby_scale_weight` with your
+scale's weight sensor in kg):
+
+```yaml
+alias: Baby weight from scale
+triggers:
+  - trigger: state
+    entity_id: sensor.baby_scale_weight
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.state | float(0) > 0 }}"
+actions:
+  - action: ha_baby_tracker.log_growth
     data:
       child: "Baby 1"
-      action: start
+      weight: "{{ trigger.to_state.state | float }}"
+```
+
+React to new records with the event — for example announce every saved diaper:
+
+```yaml
+alias: Diaper saved
+triggers:
+  - trigger: event
+    event_type: ha_baby_tracker_entry_added
+    event_data:
+      category: diapers
+      operation: added
+actions:
+  - action: notify.notify
+    data:
+      message: "Diaper saved."
+```
+
+Undo from a second button, and tell what was removed:
+
+```yaml
+alias: Baby undo button
+triggers:
+  - trigger: state
+    entity_id: input_button.baby_undo
+actions:
+  - action: ha_baby_tracker.undo_last
+    data:
+      child: "Baby 1"
+    response_variable: undo
+    continue_on_error: true
+  - action: notify.notify
+    data:
+      message: >-
+        {{ 'Removed: ' ~ (undo.removed | map(attribute='category') | join(', ')) if undo is defined and undo.removed is defined else 'Nothing to undo.' }}
 ```
 
 ## Assist examples
 
-You can wire custom sentences or Assist automations to the services:
+You can wire custom sentences or Assist automations to the actions:
 
 ```yaml
 intent_script:
   LogBabyBottle:
     action:
-      - service: ha_baby_tracker.log_feeding
+      - action: ha_baby_tracker.log_feeding
         data:
           child: "Baby 1"
           type: bottle
@@ -346,7 +545,7 @@ intent_script:
 intent_script:
   LogBabyDiaper:
     action:
-      - service: ha_baby_tracker.log_diaper
+      - action: ha_baby_tracker.log_diaper
         data:
           child: "Baby 1"
           type: "{{ diaper_type }}"

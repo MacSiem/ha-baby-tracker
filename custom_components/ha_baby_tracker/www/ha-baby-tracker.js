@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.4.0 (2026-12-04) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.1 (2026-12-05) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,7 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.4.0';
+const HA_BABY_TRACKER_VERSION = '5.4.1';
 const SUPPORT_DISMISSED_KEY = 'ha-baby-tracker-support-dismissed';
 const supportDismissed = () => { try { return localStorage.getItem(SUPPORT_DISMISSED_KEY) === '1'; } catch (_) { return false; } };
 const ownDonateFooter = () => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 0;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">Optional support for HA Tools</a><button type="button" class="support-dismiss" aria-label="Dismiss support link" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
@@ -916,14 +916,14 @@ function _bindFamilyNavigation(card, restoreFocus=null) {
       _bindFamilyNavigation(card);
     });
   }
-  label.firstElementChild.textContent=card._lang==='pl'?'Zakładka':'Tab';
+  const pickerText=card._lang==='pl'?'Zakładka':'Tab';if(label.firstElementChild.textContent!==pickerText)label.firstElementChild.textContent=pickerText;
   const select=label.querySelector('select');
   const buttons=Array.from(nav.querySelectorAll('button['+FAMILY_ATTR+']')).filter(button=>!button.hidden&&!button.disabled);
   const options=Array.from(select.options);
   if(options.length!==buttons.length||buttons.some((button,index)=>options[index]?.value!==button.getAttribute(FAMILY_ATTR))) {
     select.replaceChildren(...buttons.map(button=>{const option=card.ownerDocument.createElement('option');option.value=button.getAttribute(FAMILY_ATTR);return option;}));
   }
-  buttons.forEach((button,index)=>{select.options[index].textContent=button.getAttribute('aria-label')||button.textContent.trim();});
+  buttons.forEach((button,index)=>{const text=button.getAttribute('aria-label')||button.textContent.trim();if(select.options[index].textContent!==text)select.options[index].textContent=text;});
   const selected=buttons.find(button=>button.classList.contains(FAMILY_ACTIVE));select.value=selected?.getAttribute(FAMILY_ATTR)||'';
   const target=nav.parentElement;
   const applyWidth=width=>{
@@ -1013,7 +1013,7 @@ small, code, pre { font-size:12px !important; }
 /* Keep primary text readable in both HA schemes, including bright user accents. */
 .btn-primary, .btn-primary:hover { background:#1d4ed8 !important; border-color:#1d4ed8 !important; color:#fff !important; }
 .stat-lbl, .list-item-time, .history-meta { font-size:12px; }
-button { white-space:normal; overflow-wrap:anywhere; }
+button { white-space:normal; overflow-wrap:break-word; }
 label:has(input[type=checkbox]), label:has(input[type=radio]) { display:flex !important; align-items:center; gap:8px; min-height:44px; }
 input[type=checkbox], input[type=radio] { flex:0 0 auto; width:16px !important; height:16px; min-width:16px; }
 code { overflow-wrap:anywhere; }
@@ -2322,8 +2322,8 @@ class HaBabyTracker extends HTMLElement {
     const quickName={feeding:pl?'Karmienie — wybierz pierś':'Feeding — choose side',diapers:pl?'Pielucha — wybierz rodzaj':'Diaper — choose type',sleep:pl?'Sen — start lub stop':'Sleep — start or stop'};
     const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
     const toast=`<div class="baby-quick-toast" data-baby-toast><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
-    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}<div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:anywhere;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:anywhere}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}ha-card[data-baby-overlay] .baby-small-facts,ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-overlay]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-slot"><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}</div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-overlay]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]');
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this.shadowRoot.insertBefore(template.content,exporting);
@@ -2368,10 +2368,12 @@ class HaBabyTracker extends HTMLElement {
     add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''},'✕');
     panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
     // The choice temporarily takes the place of the facts (or the Tile row),
-    // so neither Compact nor the one-row Tile grows while it is open.
+    // so neither Compact nor the one-row Tile grows while it is open. In
+    // Compact it shares the facts' grid cell (5.4.1): the facts keep their
+    // space, so the card does not shrink and move the cards below it.
     this._hideQuickToastV54();
-    const actions=card.querySelector('.baby-small-actions');
-    if(actions)actions.before(panel);else card.append(panel);
+    const slot=card.querySelector('.baby-small-slot'),actions=card.querySelector('.baby-small-actions');
+    if(slot)slot.append(panel);else if(actions)actions.before(panel);else card.append(panel);
     if(tile)card.setAttribute('data-baby-choosing','');
     this._quickPanelV54={tab,opener,panel};this._syncOverlayV54();
     opener.setAttribute('aria-expanded','true');
@@ -2506,7 +2508,7 @@ class HaBabyTracker extends HTMLElement {
     for(const category of ['feeding','diapers']){
       if(!this._permissionRuleV53(category,'visible')){text(category,'—');continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
-      if(notice){text(category,this._backendLoading?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
+      if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
       const row=latest(category),at=row&&this._historyInstant(row);
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
       text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+' ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
@@ -2611,6 +2613,50 @@ class HaBabyTracker extends HTMLElement {
       this.classList.toggle('bento-dark', _d);
       this.style.colorScheme=_d?'dark':'light';
     } catch (e) {}
+  }
+
+  // 5.4.1: a background refresh keeps showing the saved records it already
+  // confirmed for this child (stale-while-revalidate). "Loading" is shown only
+  // before the first confirmed read of the selected child.
+  _backendLoadingShownV541() {
+    return !!this._backendLoading
+      && this._backendConfirmedV541 !== this._currentBackendEntryId() + '|' + this._timerAuthorityEpochV3;
+  }
+
+  // 5.4.1: list and chart writers skip unchanged markup. When markup does
+  // change, open <details>, the focused control and inner scroll positions are
+  // restored synchronously so a refresh never collapses or jumps the view.
+  _writeHtmlV541(el, html) {
+    if (!el) return false;
+    if (el._babyHtmlV541 === html) return false;
+    const detailsKey = details => details.closest('[data-history-row]')?.getAttribute('data-history-row')
+      ?? details.querySelector(':scope > summary')?.textContent.trim() ?? '';
+    const open = new Set([...el.querySelectorAll('details[open]')].map(detailsKey));
+    const active = this.shadowRoot?.activeElement;
+    let focus = null;
+    if (active && el.contains(active)) {
+      for (const attr of ['id', 'data-growth-point', 'data-rhythm-history-day']) {
+        if (active.hasAttribute(attr)) { focus = [attr, active.getAttribute(attr)]; break; }
+      }
+      if (!focus && active.tagName === 'SUMMARY') focus = ['summary', detailsKey(active.parentElement)];
+    }
+    const scrollTop = el.scrollTop, scrollLeft = el.scrollLeft;
+    el.innerHTML = html;
+    el._babyHtmlV541 = html;
+    if (open.size) for (const details of el.querySelectorAll('details')) if (open.has(detailsKey(details))) details.open = true;
+    if (focus) {
+      const target = focus[0] === 'summary'
+        ? [...el.querySelectorAll('details')].find(details => detailsKey(details) === focus[1])?.querySelector(':scope > summary')
+        : [...el.querySelectorAll('[' + focus[0] + ']')].find(node => node.getAttribute(focus[0]) === focus[1]);
+      target?.focus({ preventScroll: true });
+    }
+    if (scrollTop) el.scrollTop = scrollTop;
+    if (scrollLeft) el.scrollLeft = scrollLeft;
+    return true;
+  }
+
+  _writeTextV541(el, value) {
+    if (el && el.textContent !== String(value)) el.textContent = String(value);
   }
 
   _restartTimerDisplaysV54() {
@@ -3036,11 +3082,13 @@ class HaBabyTracker extends HTMLElement {
       });
       this._historyLoadFailed = false;
       this._backendLoading = false;
+      this._backendConfirmedV541 = entryId + '|' + this._timerAuthorityEpochV3;
       if (runningTimers) this._applyBackendTimers(runningTimers);
       this.updateAllDisplays();
       this.renderCard();
     } catch (e) {
       if (request === this._backendLoadSequence && this._timerAuthorityMatchesV3(context)) {
+        this._backendConfirmedV541 = null;
         this._historyLoadFailed = true;
         this._backendLoading = false;
         this.updateAllDisplays();
@@ -3632,7 +3680,7 @@ class HaBabyTracker extends HTMLElement {
 .history-controls input, .history-controls select { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:44px; }
 .history-controls button, .history-pagination button { min-width:44px; min-height:44px; white-space:normal; }
 .history-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
-.history-record { border-bottom:1px solid var(--bento-border); padding:12px 0; min-width:0; overflow-wrap:anywhere; }
+.history-record { border-bottom:1px solid var(--bento-border); padding:12px 0; min-width:0; overflow-wrap:break-word; }
 .history-record p { margin:6px 0; white-space:pre-wrap; }
 .rhythm-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .rhythm-kpis .stat-card { padding:12px; min-width:0; }
@@ -3658,7 +3706,7 @@ class HaBabyTracker extends HTMLElement {
 .rhythm-legend .sleep,.rhythm-bar.sleep { background:var(--rhythm-sleep); }
 .rhythm-legend .feeding,.rhythm-bar.feeding { background:var(--rhythm-feeding); }
 .rhythm-columns { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
-.rhythm-column { min-width:0; text-align:center; font-size:12px; overflow-wrap:anywhere; }
+.rhythm-column { min-width:0; text-align:center; font-size:12px; overflow-wrap:break-word; }
 .rhythm-bar-space { height:90px; display:flex; align-items:flex-end; justify-content:center; }
 .rhythm-bar { display:block; width:80%; border-radius:3px 3px 0 0; }
 .rhythm-bar.partial { background:var(--bento-text-secondary); opacity:.65; }
@@ -3672,7 +3720,7 @@ class HaBabyTracker extends HTMLElement {
 .history-record time { flex:0 0 auto; font-variant-numeric:tabular-nums; }
 .history-record summary span { min-width:0; }
 #history-tab { min-width:0; max-width:100%; }
-.history-active-timers { margin:12px 0; padding:12px; border:1px solid var(--bento-primary,#3b82f6); border-radius:12px; background:rgba(59,130,246,.08); color:var(--bento-text); white-space:pre-line; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.history-active-timers { margin:12px 0; padding:12px; border:1px solid var(--bento-primary,#3b82f6); border-radius:12px; background:rgba(59,130,246,.08); color:var(--bento-text); white-space:pre-line; overflow-wrap:break-word; font-variant-numeric:tabular-nums; }
 .history-active-timers[hidden] { display:none; }
 
 /* === HA Tools split — premium banners (donate / intro / prereq) === */
@@ -4630,24 +4678,24 @@ canvas, .canvas-container canvas { width: 100%; height: 200px; border: 1px solid
         .growth-controls label { flex: 1 1 100%; font-weight: 600; }
         .growth-controls select, .growth-controls button, .growth-point-button { min-height: 44px; min-width: 44px; max-width: 100%; font: inherit; }
         .weekly-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
-        .weekly-grid .stat-card { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+        .weekly-grid .stat-card { min-width: 0; padding: 12px; overflow-wrap: break-word; }
         .weekly-grid .stat-value { font-size: 1.35rem; }
         .weekly-grid .stat-label { font-size: .85rem; text-transform: none; }
-        .summary-note { font-size: .875rem; color: var(--bento-text-secondary); overflow-wrap: anywhere; line-height: 1.5; }
+        .summary-note { font-size: .875rem; color: var(--bento-text-secondary); overflow-wrap: break-word; line-height: 1.5; }
         .growth-metric { min-width: 0; border: 1px solid var(--bento-border); border-radius: 12px; padding: 12px; margin-top: 16px; }
         .growth-svg { display: block; width: 100%; height: auto; color: var(--bento-primary, #3b82f6); }
         .growth-svg .axis { stroke: var(--bento-border); stroke-width:.75; shape-rendering:crispEdges; vector-effect:non-scaling-stroke; }
         .growth-svg .series { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
         .growth-svg .point { fill: var(--bento-bg, var(--card-background-color, #fff)); stroke: currentColor; stroke-width: 2; }
         .growth-points { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .growth-point-button { border: 1px solid var(--bento-border); border-radius: 8px; color: var(--bento-text); background: var(--bento-surface, var(--card-background-color)); padding: 8px; white-space: normal; overflow-wrap: anywhere; }
+        .growth-point-button { border: 1px solid var(--bento-border); border-radius: 8px; color: var(--bento-text); background: var(--bento-surface, var(--card-background-color)); padding: 8px; white-space: normal; overflow-wrap: break-word; }
         .growth-controls :focus-visible, .growth-point-button:focus-visible { outline: 3px solid var(--bento-primary, #3b82f6); outline-offset: 2px; }
         .growth-point-button[aria-pressed="true"] { border-color: var(--bento-primary, #3b82f6); }
-        .growth-detail { min-height: 1.5em; margin: 8px 0; overflow-wrap: anywhere; }
+        .growth-detail { min-height: 1.5em; margin: 8px 0; overflow-wrap: break-word; }
         .growth-axis-labels { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: .875rem; color: var(--bento-text-secondary); }
         .growth-data { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
         .growth-data caption { text-align: left; margin-bottom: 8px; }
-        .growth-data th, .growth-data td { padding: 10px 4px; border-bottom: 1px solid var(--bento-border); text-align: left; overflow-wrap: anywhere; }
+        .growth-data th, .growth-data td { padding: 10px 4px; border-bottom: 1px solid var(--bento-border); text-align: left; overflow-wrap: break-word; }
 
 ${BABY_FAMILY_CSS}
 .card-header .baby-selector { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; font-size:14px; }
@@ -5176,10 +5224,10 @@ ${BABY_FAMILY_CSS}
       this._preparePermissionMarkupV53(this.shadowRoot);
     }
     this._babyFamilyRenderedContext = familyContext;
-    requestAnimationFrame(() => {
-      const newTabsEl = this.shadowRoot.querySelector('.tabs');
-      if (newTabsEl) newTabsEl.scrollLeft = tabsScrollLeft;
-    });
+    // Restore the tab strip position synchronously (5.4.1): a frame later
+    // the strip would first paint at the start and then jump back.
+    const newTabsEl = this.shadowRoot.querySelector('.tabs');
+    if (newTabsEl && tabsScrollLeft) newTabsEl.scrollLeft = tabsScrollLeft;
 
     this._syncPolicyEditorV53();
     this._syncDashboardPlacementV53();
@@ -5604,7 +5652,8 @@ ${BABY_FAMILY_CSS}
     const pl = this._lang === 'pl';
     const state = this._getHistoryState();
     const page = this._historyPage();
-    const unavailable = this._backendDetectionFailed || (!this._backendAvailable && this._backendDetecting) || this._historyLoadFailed || this._backendLoading;
+    const loading = this._backendLoadingShownV541();
+    const unavailable = this._backendDetectionFailed || (!this._backendAvailable && this._backendDetecting) || this._historyLoadFailed || loading;
     const typeSelect = this.shadowRoot.getElementById('historyType');
     const types = new Map();
     page.all.forEach(row => row.sources.forEach(source => types.set(`${source.category}:${source.type}`, `${this._historyCategoryLabel(source.category)} — ${this._historyTypeLabel(source.category, source.type)}`)));
@@ -5615,10 +5664,10 @@ ${BABY_FAMILY_CSS}
     if (typeSelect._historyOptions !== options) { typeSelect.innerHTML = options; typeSelect._historyOptions = options; }
     typeSelect.value = state.type;
     const status = this.shadowRoot.getElementById('historyStatus');
-    status.textContent = unavailable ? (this._backendLoading ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : (pl ? 'Nie potwierdzono odczytu historii.' : 'History read is unconfirmed.'))
+    this._writeTextV541(status, unavailable ? (loading ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : (pl ? 'Nie potwierdzono odczytu historii.' : 'History read is unconfirmed.'))
       : page.invalid ? (pl ? 'Dzień od nie może być po dniu do. Sprawdź zakres dat.' : 'From day cannot be after to day. Check the date range.')
-      : `${pl ? 'Wpisy' : 'Entries'}: ${page.total}. ${pl ? 'Nieznana data' : 'Unknown date'}: ${page.undated}${state.from || state.to ? (pl ? ' — poza filtrem dat.' : ' — excluded by date filter.') : '.'}`;
-    this.shadowRoot.getElementById('historyPageInfo').textContent = unavailable ? '—' : `${page.page} / ${page.pages}`;
+      : `${pl ? 'Wpisy' : 'Entries'}: ${page.total}. ${pl ? 'Nieznana data' : 'Unknown date'}: ${page.undated}${state.from || state.to ? (pl ? ' — poza filtrem dat.' : ' — excluded by date filter.') : '.'}`);
+    this._writeTextV541(this.shadowRoot.getElementById('historyPageInfo'), unavailable ? '—' : `${page.page} / ${page.pages}`);
     for (const [id, disabled] of [['historyNewest', page.page === 1], ['historyNewer', page.page === 1], ['historyOlder', page.page === page.pages]]) {
       const button = this.shadowRoot.getElementById(id);
       button.disabled = !!(unavailable || page.invalid || disabled);
@@ -5637,7 +5686,7 @@ ${BABY_FAMILY_CSS}
       clockInstants.get(clockKey).add(this._historyClockV53(row, { repeated:true }));
     }
     let previousDay = Symbol('first');
-    results.innerHTML = unavailable ? '' : page.rows.length ? page.rows.map(row => {
+    this._writeHtmlV541(results, unavailable ? '' : page.rows.length ? page.rows.map(row => {
       const short = this._historyClockV53(row);
       const repeated = (clockInstants.get(`${row.day}|${short}`)?.size || 0) > 1;
       const clock = this._historyClockV53(row, { repeated });
@@ -5653,7 +5702,7 @@ ${BABY_FAMILY_CSS}
         <div data-history-exact><p>${_esc(this._historyDayLabelV53(row.day))} · ${_esc(this._historyClockV53(row, { exact:true }))}</p>
         ${row.sources.map(source => `<p><strong>${_esc(this._historyCategoryLabel(source.category))}</strong> · ${_esc(this._historyDetails(source))}</p>`).join('')}</div>
         </details></article>`;
-    }).join('') : `<p>${pl ? 'Brak wpisów w wybranym zakresie.' : 'No entries in the selected range.'}</p>`;
+    }).join('') : `<p>${pl ? 'Brak wpisów w wybranym zakresie.' : 'No entries in the selected range.'}</p>`);
   }
 
   _attachHistoryListeners() {
@@ -5945,8 +5994,8 @@ ${BABY_FAMILY_CSS}
     if (!active) {
       const _std = this.shadowRoot.getElementById('sleepTimerDisplay');
       const _sts = this.shadowRoot.getElementById('sleepTimerStatus');
-      if (_std) _std.textContent = '00:00:00';
-      if (_sts) _sts.textContent = this._lang === 'pl' ? 'Sen nie jest aktywny' : 'Sleep not active';
+      this._writeTextV541(_std, '00:00:00');
+      this._writeTextV541(_sts, this._lang === 'pl' ? 'Sen nie jest aktywny' : 'Sleep not active');
       return;
     }
 
@@ -5956,9 +6005,9 @@ ${BABY_FAMILY_CSS}
     const seconds = elapsed % 60;
     const display = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     const _std2 = this.shadowRoot.getElementById('sleepTimerDisplay');
-    if (_std2) _std2.textContent = display;
+    this._writeTextV541(_std2, display);
     const _sts2 = this.shadowRoot.getElementById('sleepTimerStatus');
-    if (_sts2) _sts2.textContent = this._lang === 'pl' ? 'Sen w toku...' : 'Sleep in progress...';
+    this._writeTextV541(_sts2, this._lang === 'pl' ? 'Sen w toku...' : 'Sleep in progress...');
   }
 
   async toggleBreastfeedingTimer(side) {
@@ -6026,8 +6075,8 @@ ${BABY_FAMILY_CSS}
     const _btl = this.shadowRoot.getElementById('bfTimerLabel');
 
     if (!this._bfTimer || !this._bfStartTime) {
-      if (_btd) _btd.textContent = '00:00';
-      if (_btl) _btl.textContent = this._lang === 'pl' ? 'Gotowe' : 'Ready';
+      this._writeTextV541(_btd, '00:00');
+      this._writeTextV541(_btl, this._lang === 'pl' ? 'Gotowe' : 'Ready');
       this.updateBreastfeedingSessionsList();
       return;
     }
@@ -6036,12 +6085,12 @@ ${BABY_FAMILY_CSS}
     const minutes = Math.floor(elapsed / 60);
     const seconds = elapsed % 60;
     const display = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    if (_btd) _btd.textContent = display;
+    this._writeTextV541(_btd, display);
 
     const sideLabel = this._bfCurrentSide === 'left'
       ? (this._lang === 'pl' ? 'Lewa pierś' : 'Left Breast')
       : (this._lang === 'pl' ? 'Prawa pierś' : 'Right Breast');
-    if (_btl) _btl.textContent = sideLabel;
+    this._writeTextV541(_btl, sideLabel);
 
     this.updateBreastfeedingSessionsList();
   }
@@ -6063,11 +6112,11 @@ ${BABY_FAMILY_CSS}
     }
 
     if (!this._bfSessions || this._bfSessions.length === 0) {
-      _bsl.innerHTML = '';
+      this._writeHtmlV541(_bsl, '');
       return;
     }
     const recentSessions = this._recentEntriesV53(this._bfSessions, 3);
-    _bsl.innerHTML = recentSessions.map(s => {
+    this._writeHtmlV541(_bsl, recentSessions.map(s => {
       const duration = this._knownNumber(s.duration);
       const elapsed = duration === null
         ? (this._lang === 'pl' ? 'Brak czasu' : 'Missing duration')
@@ -6079,7 +6128,7 @@ ${BABY_FAMILY_CSS}
       return `<div style="padding:6px 0;border-top:1px solid var(--bento-border);font-size:12px">
         <strong>${_esc(sideLabel)}</strong>: ${_esc(elapsed)}
       </div>`;
-    }).join('');
+    }).join(''));
   }
 
   updateAllDisplays() {
@@ -6108,11 +6157,11 @@ ${BABY_FAMILY_CSS}
     const icons = { breast: '🤱', bottle: '🍼', solid: '🥣' };
 
     if (feedings.length === 0) {
-      listContainer.innerHTML = `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych karmień' : 'No feedings logged yet'}</div></div>`;
+      this._writeHtmlV541(listContainer, `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych karmień' : 'No feedings logged yet'}</div></div>`);
       return;
     }
 
-    listContainer.innerHTML = this._recentEntriesV53(feedings, 5).map(f => `
+    this._writeHtmlV541(listContainer, this._recentEntriesV53(feedings, 5).map(f => `
       <div class="list-item">
         <div class="list-item-content">
           <div class="list-item-time">${_esc(this._recentClockV53(f))}</div>
@@ -6120,7 +6169,7 @@ ${BABY_FAMILY_CSS}
           <div class="list-item-subtitle">${_esc(f.amount)}${f.notes ? ' • ' + _esc(f.notes) : ''}</div>
         </div>
       </div>
-    `).join('');
+    `).join(''));
   }
 
   updateDiapersList() {
@@ -6138,15 +6187,15 @@ ${BABY_FAMILY_CSS}
 
     const _wc = this.shadowRoot.getElementById('wetCount');
     const _dc = this.shadowRoot.getElementById('dirtyCount');
-    if (_wc) _wc.textContent = wetCount;
-    if (_dc) _dc.textContent = dirtyCount;
+    this._writeTextV541(_wc, wetCount);
+    this._writeTextV541(_dc, dirtyCount);
 
     if (diapers.length === 0) {
-      listContainer.innerHTML = `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych zmian pieluch' : 'No diaper changes logged yet'}</div></div>`;
+      this._writeHtmlV541(listContainer, `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych zmian pieluch' : 'No diaper changes logged yet'}</div></div>`);
       return;
     }
 
-    listContainer.innerHTML = this._recentEntriesV53(diapers, 5).map(d => `
+    this._writeHtmlV541(listContainer, this._recentEntriesV53(diapers, 5).map(d => `
       <div class="list-item">
         <div class="list-item-content">
           <div class="list-item-time">${_esc(this._recentClockV53(d))}</div>
@@ -6154,7 +6203,7 @@ ${BABY_FAMILY_CSS}
           ${d.notes ? `<div class="list-item-subtitle">${_esc(d.notes)}</div>` : ''}
         </div>
       </div>
-    `).join('');
+    `).join(''));
   }
 
   _sleepDurationLabel(value) {
@@ -6173,14 +6222,14 @@ ${BABY_FAMILY_CSS}
     const missing = day?.unknownSleepCount || 0;
     const totalLabel = day?.sleepMinutes == null ? '—' : this._sleepDurationLabel(day.sleepMinutes);
     const _ts = this.shadowRoot.getElementById('totalSleep');
-    if (_ts) _ts.textContent = totalLabel + (missing ? ` · ${this._lang === 'pl' ? 'Brak czasu snu' : 'Missing duration'}: ${missing}` : '');
+    this._writeTextV541(_ts, totalLabel + (missing ? ` · ${this._lang === 'pl' ? 'Brak czasu snu' : 'Missing duration'}: ${missing}` : ''));
 
     if (sleeps.length === 0) {
-      listContainer.innerHTML = `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych snów' : 'No sleep logged yet'}</div></div>`;
+      this._writeHtmlV541(listContainer, `<div class="empty-state"><div class="empty-state-text">${this._lang === 'pl' ? 'Brak zapisanych snów' : 'No sleep logged yet'}</div></div>`);
       return;
     }
 
-    listContainer.innerHTML = this._recentEntriesV53(sleeps, 5).map(s => `
+    this._writeHtmlV541(listContainer, this._recentEntriesV53(sleeps, 5).map(s => `
       <div class="list-item">
         <div class="list-item-content">
           <div class="list-item-time">${_esc(this._recentDayV53(s))}</div>
@@ -6188,7 +6237,7 @@ ${BABY_FAMILY_CSS}
           <div class="list-item-subtitle">${_esc(this._sleepDurationLabel(s.duration))}</div>
         </div>
       </div>
-    `).join('');
+    `).join(''));
   }
 
   _validCalendarDay(day) {
@@ -6277,7 +6326,7 @@ ${BABY_FAMILY_CSS}
       || this._hass?.connection?.connected === false))) {
       return pl ? 'Niepotwierdzony — nie udało się wczytać zapisanych wpisów.' : 'Unconfirmed — saved records could not be loaded.';
     }
-    return this._backendLoading ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : null;
+    return this._backendLoadingShownV541() ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : null;
   }
 
   _rhythmWeekStartV53() {
@@ -6324,10 +6373,10 @@ ${BABY_FAMILY_CSS}
     const container = this.shadowRoot.getElementById('weeklyStats');
     if (!container) return;
     const pl = this._lang === 'pl', notice = this._savedRecordsReadNoticeV3();
-    if (notice) { container.innerHTML = `<p role="status">${_esc(notice)}</p>`; return; }
+    if (notice) { this._writeHtmlV541(container, `<p role="status">${_esc(notice)}</p>`); return; }
     let model, current;
     try { model = this._rhythmModelV53(Number(now)); current = this._weeklyOffset ? this._rhythmModelV53(Number(now),0) : model; }
-    catch (_) { container.innerHTML = `<p role="status">${pl ? 'Nie można obliczyć rytmu zapisanych wpisów. Sprawdź strefę czasu w Home Assistant.' : 'Saved record rhythm is unavailable. Check the Home Assistant time zone.'}</p>`; return; }
+    catch (_) { this._writeHtmlV541(container, `<p role="status">${pl ? 'Nie można obliczyć rytmu zapisanych wpisów. Sprawdź strefę czasu w Home Assistant.' : 'Saved record rhythm is unavailable. Check the Home Assistant time zone.'}</p>`); return; }
     const today = current.days.find(day => day.isToday);
     const latest = current.latestFeedingAt;
     const elapsed = latest !== null && Number.isFinite(latest) && latest <= now ? Math.floor((now-latest)/60000) : null;
@@ -6360,7 +6409,7 @@ ${BABY_FAMILY_CSS}
         <div class="rhythm-bar-space"><span class="rhythm-bar ${kind} ${day.isToday || day.isFuture ? 'partial' : ''} ${values[i] === null ? 'unknown' : ''}" style="height:${values[i] === null ? 100 : values[i] === 0 ? 0 : Math.max(2,90*values[i]/max)}%" title="${_esc(this._historyDayLabelV53(day.day))}: ${values[i] === null ? unknown : (kind === 'sleep' ? hours(values[i])+' h' : values[i])}"></span></div>
         <span>${_esc(new Intl.DateTimeFormat(this._formatV53().dateLanguage,{timeZone:'UTC',weekday:'short'}).format(new Date(day.day+'T12:00:00Z')))}</span></div>`).join('')}</div></section>`;
     };
-    container.innerHTML = `<div id="babyRhythmV53">
+    const rhythmChanged = this._writeHtmlV541(container, `<div id="babyRhythmV53">
       <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
       <div class="stat-card"><div class="stat-label">${pl ? 'Zapisany sen dziś' : 'Logged sleep today'}</div><div class="stat-value">${hours(today?.sleepMinutes)} h</div><p>${pl ? 'Śr. zapisów z 7 minionych dni' : 'Avg. logs from 7 past days'}: ${hours(model.averages.sleepMinutes)} h</p></div></div>
       <h3>${pl ? 'Rytm doby' : 'Daily rhythm'}</h3><p>${_esc(this._historyDayLabelV53(model.start))} – ${_esc(this._historyDayLabelV53(model.end))}</p>
@@ -6374,8 +6423,8 @@ ${BABY_FAMILY_CSS}
         <p>${pl ? 'Karmienia' : 'Feedings'}: ${model.comparison.current.feedingCount} / ${model.comparison.previous.feedingCount} · ${pl ? 'Sen' : 'Sleep'}: ${hours(model.comparison.current.sleepMinutes)} / ${hours(model.comparison.previous.sleepMinutes)} h.</p>
         <p class="summary-note">${pl ? 'Brak porównania procentowego: kompletność i pokrycie dziennika nie są potwierdzone. Średnia z zapisów 7 minionych dni kalendarzowych nie dowodzi pełnego monitorowania.' : 'Percentage comparison unavailable: diary completeness and coverage are unconfirmed. Average logs from 7 past calendar days do not prove complete monitoring.'}</p></section>
       <details><summary>${pl ? 'Pozostałe liczby tygodnia' : 'Other weekly values'}</summary><p>${pl ? 'Znana ilość mleka' : 'Known milk volume'}: ${this._displayNumber(summary.feeding.volumeMl)} ml · ${pl ? 'Mokre pieluchy' : 'Wet diapers'}: ${summary.diapers.wet} · ${pl ? 'Brudne pieluchy' : 'Dirty diapers'}: ${summary.diapers.dirty}.</p><p>${pl ? 'Brak ilości mleka' : 'Unknown milk volume'}: ${summary.feeding.unknownVolume} · ${pl ? 'Karmienia/sen bez daty' : 'Undated feeding/sleep records'}: ${model.undated.feedingCount+model.undated.sleepCount}.</p></details>
-    </div>`;
-    container.querySelectorAll('[data-rhythm-history-day]').forEach(button => button.addEventListener('click',()=>{
+    </div>`);
+    if (rhythmChanged) container.querySelectorAll('[data-rhythm-history-day]').forEach(button => button.addEventListener('click',()=>{
       const state = this._getHistoryState();state.from=button.dataset.rhythmHistoryDay;state.to=state.from;state.type='all';state.page=1;
       this._setCalendarInputV53(this.shadowRoot.getElementById('historyFrom'),state.from);this._setCalendarInputV53(this.shadowRoot.getElementById('historyTo'),state.to);
       this.updateHistoryDisplay();this.shadowRoot.querySelector('#historyResults summary')?.focus();
@@ -6433,15 +6482,15 @@ ${BABY_FAMILY_CSS}
     if (!container || !listContainer) return;
     const readNotice = this._savedRecordsReadNoticeV3();
     if (readNotice) {
-      container.innerHTML = `<p role="status">${_esc(readNotice)}</p>`;
-      listContainer.innerHTML = '';
+      this._writeHtmlV541(container, `<p role="status">${_esc(readNotice)}</p>`);
+      this._writeHtmlV541(listContainer, '');
       return;
     }
     const pl = this._lang === 'pl';
     const missing = pl ? 'Brak wartości' : 'Missing value';
     const undated = pl ? 'Nieznana data' : 'Unknown date';
     const empty = pl ? 'Brak pomiarów w wybranym okresie' : 'No measurements in this period';
-    container.innerHTML = ['weight', 'height'].map(type => {
+    const chartsChanged = this._writeHtmlV541(container, ['weight', 'height'].map(type => {
       const rows = this._growthSeries(type);
       const points = this._growthGeometry(rows);
       const unit = type === 'weight' ? 'kg' : 'cm';
@@ -6480,7 +6529,7 @@ ${BABY_FAMILY_CSS}
           <p class="growth-detail" data-growth-detail="${type}" role="status" aria-live="polite">${selected ? _esc(detail(selected)) : ''}</p>
           <p class="summary-note">${pl ? 'Brak daty lub wartości' : 'Missing date or value'}: ${rows.filter(row => !row.day || row.value === null).length}</p>`}
       </section>`;
-    }).join('');
+    }).join(''));
     const selectPoint = (key, focus = false) => {
       const [type, index] = key.split(':');
       const point = this._growthGeometry(this._growthSeries(type))[Number(index)];
@@ -6498,7 +6547,8 @@ ${BABY_FAMILY_CSS}
       });
       if (focus) container.querySelector(`[data-growth-point="${key}"]`)?.focus();
     };
-    container.querySelectorAll('[data-growth-point]').forEach(button => {
+    // Unchanged charts keep their nodes, listeners and selection.
+    if (chartsChanged) container.querySelectorAll('[data-growth-point]').forEach(button => {
       button.addEventListener('focus', () => selectPoint(button.dataset.growthPoint));
       button.addEventListener('click', () => selectPoint(button.dataset.growthPoint));
       button.addEventListener('keydown', event => {
@@ -6512,7 +6562,7 @@ ${BABY_FAMILY_CSS}
       });
     });
     // SVG taps and the native 44px buttons share exactly the same point details.
-    container.querySelectorAll('svg.growth-svg').forEach(svg => svg.addEventListener('click', event => {
+    if (chartsChanged) container.querySelectorAll('svg.growth-svg').forEach(svg => svg.addEventListener('click', event => {
       const type = svg.closest('[data-growth-metric]').dataset.growthMetric;
       const points = this._growthGeometry(this._growthSeries(type));
       const rect = svg.getBoundingClientRect();
@@ -6546,12 +6596,12 @@ ${BABY_FAMILY_CSS}
     const growths = this.growthData.get(this.getCurrentBaby()) || [];
     const icons = { weight: '⚖️', height: '📏', headCirc: '🎯' };
     const units = { weight: 'kg', height: 'cm', headCirc: 'cm' };
-    listContainer.innerHTML = growths.length ? this._recentEntriesV53(growths, 10, true).map(g => `
+    this._writeHtmlV541(listContainer, growths.length ? this._recentEntriesV53(growths, 10, true).map(g => `
       <div class="list-item"><div class="list-item-content">
         <div class="list-item-time">${_esc(this._recentDayV53(g, true))}</div>
         <div class="list-item-title">${Object.hasOwn(icons, _asText(g.type)) ? icons[_asText(g.type)] : '•'} ${_esc(this._recordTypeLabel(g.type))}</div>
         <div class="list-item-subtitle">${this._knownNumber(g.value) === null ? missing : _esc(this._displayNumber(this._knownNumber(g.value)))}${Object.hasOwn(units, _asText(g.type)) ? ' ' + units[_asText(g.type)] : ''}</div>
-      </div></div>`).join('') : `<div class="empty-state"><div class="empty-state-text">${empty}</div></div>`;
+      </div></div>`).join('') : `<div class="empty-state"><div class="empty-state-text">${empty}</div></div>`);
   }
 
   // --- Custom Sentences Config ---
@@ -7111,9 +7161,9 @@ ${BABY_FAMILY_CSS}
     const sessionCount = todayEntries.length;
 
     const totalEl = this.shadowRoot.getElementById('lactationTotalMl');
-    if (totalEl) totalEl.textContent = totalMl;
+    this._writeTextV541(totalEl, totalMl);
     const countEl = this.shadowRoot.getElementById('lactationSessionCount');
-    if (countEl) countEl.textContent = sessionCount;
+    this._writeTextV541(countEl, sessionCount);
 
     const listEl = this.shadowRoot.getElementById('lactationList');
     if (!listEl) return;
@@ -7121,7 +7171,7 @@ ${BABY_FAMILY_CSS}
     const sideLabels = { left: this._t.sideLeft, right: this._t.sideRight, both: this._t.sideBoth };
     const typeLabels = { breastfeed: this._t.typeBreastfeed, pump: this._t.typePump, manual: this._t.typeManual, supplement: this._t.typeSupplement };
 
-    listEl.innerHTML = this._recentEntriesV53(entries, 20).map(e => `
+    this._writeHtmlV541(listEl, this._recentEntriesV53(entries, 20).map(e => `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bento-border,#e2e8f0);font-size:14px">
         <div>
           <strong>${_esc(Object.hasOwn(typeLabels, e.type) ? typeLabels[e.type] : e.type)}</strong>${_esc(e.linkedId) ? ' \uD83D\uDD17' : ''} — ${_esc(Object.hasOwn(sideLabels, e.side) ? sideLabels[e.side] : e.side)}
@@ -7131,7 +7181,7 @@ ${BABY_FAMILY_CSS}
         </div>
         <div style="font-size:12px;color:var(--bento-text-secondary,#64748b);white-space:nowrap">${_esc(this._recentClockV53(e))}${this._entryLocalDay(e, this._historyZone()) !== today ? ` · ${_esc(this._recentDayV53(e))}` : ''}</div>
       </div>
-    `).join('') || `<div style="text-align:center;padding:20px;color:var(--bento-text-secondary)">${this._lang === 'pl' ? 'Brak wpisów' : 'No entries'}</div>`;
+    `).join('') || `<div style="text-align:center;padding:20px;color:var(--bento-text-secondary)">${this._lang === 'pl' ? 'Brak wpisów' : 'No entries'}</div>`);
   }
 
   // --- Canvas size fix for Bento CSS ---
