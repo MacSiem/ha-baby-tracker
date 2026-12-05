@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.4.1 (Unreleased)
+## 5.4.1 (2026-12-05)
 
 - Compact card: the quick button whose choices are open (for example Diaper) is now outlined, so it is clear which panel you are in.
 - New actions for automations: `ha_baby_tracker.log_growth` (weight, length and head circumference), `ha_baby_tracker.start_timer` and `ha_baby_tracker.stop_timer` (sleep or breastfeeding timer, like the card) and `ha_baby_tracker.undo_last` (remove the most recent record saved since Home Assistant started). They follow the same per-child access rules as the card and fire the same `ha_baby_tracker_entry_added` event. `log_growth`, `stop_timer` and `undo_last` can return the saved or removed record IDs.
