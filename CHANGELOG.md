@@ -2,6 +2,7 @@
 
 ## 5.4.1 (Unreleased)
 
+- Compact card: the quick button whose choices are open (for example Diaper) is now outlined, so it is clear which panel you are in.
 - New actions for automations: `ha_baby_tracker.log_growth` (weight, length and head circumference), `ha_baby_tracker.start_timer` and `ha_baby_tracker.stop_timer` (sleep or breastfeeding timer, like the card) and `ha_baby_tracker.undo_last` (remove the most recent record saved since Home Assistant started). They follow the same per-child access rules as the card and fire the same `ha_baby_tracker_entry_added` event. `log_growth`, `stop_timer` and `undo_last` can return the saved or removed record IDs.
 - All actions and their fields now have names, descriptions and option labels in English and Polish in the action editor. Errors such as "nothing to undo" or "timer is not running" are shown in your language.
 - The README now lists every entity (including `since_last_feeding`, the diaper buttons, the sleep timer switch and the entry event), the event and all actions, with ready-to-copy automations.

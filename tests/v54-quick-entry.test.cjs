@@ -107,3 +107,13 @@ test('without the integration the quick buttons keep opening the diary and write
  assert.deepEqual(opened,['diapers']);assert.equal(f.writes().length,0);
 });
 
+
+test('the open quick action is marked, so the primary Feed button does not look like the open panel',async t=>{
+ const f=fixture(t,{},{lang:'en'});
+ const css=[...f.root.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+ assert.match(css,/\[data-baby-quick\]\[aria-expanded="true"\]\{[^}]*box-shadow:inset/);
+ const opener=f.root.querySelector('[data-baby-quick="diapers"]');opener.click();
+ assert.equal(opener.getAttribute('aria-expanded'),'true');
+ const marked=[...f.root.querySelectorAll('[data-baby-quick][aria-expanded="true"]')];
+ assert.deepEqual(marked,[opener]);
+});
