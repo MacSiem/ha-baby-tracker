@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.4.3 (2026-12-07)
+
+- The Baby Tracker integration is available in HACS. With the card on its own (Dashboard entry, no integration), administrators now see a short note in the full card on what only the integration provides, with a link to the new README section "Move to the integration". The note can be closed and stays closed until the next minor version. Household members, Tile and Compact cards never show it, and the card keeps working with your records in this browser as before.
+- Once per minor version, an administrator's session adds one Home Assistant notification that the integration is available (skipped if it is already there). Household members' sessions call no service.
+- With the integration installed nothing changes.
+- The README has a new section "Move to the integration" / "Przejście na integrację": the HACS steps without copying files or editing resources, and how records kept in the browser are moved into the integration.
+
 ## 5.4.2 (2026-12-07)
 
 - Nothing to do when you update. With the Dashboard (card only) entry from HACS and the integration installed together, dashboards load the card from exactly one of them: the newer copy, and the integration's copy when both have the same version. The resource is switched in place, so your dashboards and card settings stay as they are, and it switches again by itself when either is updated or removed. Only the integration's own path and the two HACS card paths (`/hacsfiles/ha-baby-tracker/…` and `/local/community/ha-baby-tracker/…`) are changed; a copy at any other path is left to you.

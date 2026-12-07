@@ -18,7 +18,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         card = (COMPONENT / "www/ha-baby-tracker.js").read_text(encoding="utf-8")
         frontend = (COMPONENT / "frontend.py").read_text(encoding="utf-8")
         version = manifest["version"]
-        self.assertEqual(version, "5.4.2")
+        self.assertEqual(version, "5.4.3")
         self.assertRegex(const, rf'(?m)^VERSION = "{re.escape(version)}"$')
         self.assertIn(f"const HA_BABY_TRACKER_VERSION = '{version}';", card)
         self.assertIn(f"ha-baby-tracker v{version} ", card.splitlines()[0])

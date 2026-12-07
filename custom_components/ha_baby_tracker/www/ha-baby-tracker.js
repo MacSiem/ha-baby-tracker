@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.4.2 (2026-12-07) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.3 (2026-12-07) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,19 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.4.2';
+const HA_BABY_TRACKER_VERSION = '5.4.3';
+const BABY_DOMAIN = 'ha_baby_tracker';
+// The integration can be downloaded from the HACS catalog. Only then does the
+// card on its own tell administrators about it (a note in the full card and
+// one Home Assistant notification per minor version).
+const INTEGRATION_AVAILABLE = true;
+// Closing the note hides it until the next minor version.
+const BABY_INTEGRATION_INFO_KEY = 'ha-baby-tracker-integration-info-closed';
+const BABY_INTEGRATION_NOTICE_KEY = 'ha-baby-tracker-integration-notified';
+const BABY_INTEGRATION_NOTIFICATION_ID = 'ha_baby_tracker_integration_available';
+const babyMinorVersion = () => HA_BABY_TRACKER_VERSION.split('.').slice(0, 2).join('.');
+const babyIntegrationReadmeUrl = (pl) => `https://github.com/MacSiem/ha-baby-tracker#${pl ? 'przej%C5%9Bcie-na-integracj%C4%99' : 'move-to-the-integration'}`;
+let babyIntegrationNoticePending = null;
 // Home Assistant's clock may run ahead of the browser's. A record saved with
 // HA's time up to this far ahead of the browser's now counts as now; further
 // ahead it is a future record (shown with a date hint).
@@ -3014,6 +3026,7 @@ class HaBabyTracker extends HTMLElement {
         // No integration: draw the card with its records in this browser now,
         // instead of keeping "Checking access…" until the next redraw.
         this.renderCard();
+        this._notifyIntegrationAvailableV543();
       }
     }
   }
@@ -3598,6 +3611,84 @@ class HaBabyTracker extends HTMLElement {
     this._loadData();
     this.renderCard();
     if (childFocus) _bindFamilyNavigation(this, childFocus);
+  }
+
+  // The card on its own (Home Assistant has no Baby Tracker integration), in
+  // an administrator's session. Household members never qualify.
+  _integrationMissingForAdminV543() {
+    const h = this._hass;
+    if (!INTEGRATION_AVAILABLE || this.preview === true || this.panel) return false;
+    if (!this._backendChecked || this._backendAvailable) return false;
+    if (h?.user?.is_admin !== true || h.user.is_active === false) return false;
+    const components = h.config?.components;
+    return Array.isArray(components) && !components.includes(BABY_DOMAIN);
+  }
+
+  // One Home Assistant notification per minor version, from an administrator's
+  // session only, and only if it is not already there.
+  _notifyIntegrationAvailableV543() {
+    if (!this._integrationMissingForAdminV543()) return;
+    const minor = babyMinorVersion();
+    try { if (localStorage.getItem(BABY_INTEGRATION_NOTICE_KEY) === minor) return; } catch (_) { /* no storage: the existing-notification check still applies */ }
+    if (babyIntegrationNoticePending) return;
+    const hass = this._hass, pl = this._lang === 'pl';
+    if (typeof hass?.callWS !== 'function' || typeof hass.callService !== 'function') return;
+    babyIntegrationNoticePending = (async () => {
+      try {
+        const existing = await hass.callWS({ type: 'persistent_notification/get' }).catch(() => null);
+        if (!Array.isArray(existing)) return;
+        if (!existing.some(item => item?.notification_id === BABY_INTEGRATION_NOTIFICATION_ID)) {
+          const href = babyIntegrationReadmeUrl(pl);
+          await hass.callService('persistent_notification', 'create', {
+            notification_id: BABY_INTEGRATION_NOTIFICATION_ID,
+            title: 'Baby Tracker',
+            message: pl
+              ? `Integracja Baby Tracker jest dostępna w HACS. Tylko ona trzyma wpisy w Home Assistant, wspólne dla wszystkich urządzeń i domowników, i daje czujniki, akcje do automatyzacji, panel boczny oraz zasady dostępu domowników. Dalszy rozwój i wsparcie są w integracji. [Przejście na integrację](${href})`
+              : `The Baby Tracker integration is available in HACS. Only the integration keeps records in Home Assistant, shared by all devices and household members, and adds sensors, actions for automations, the sidebar panel and household access rules. Further development and support continue there. [Move to the integration](${href})`,
+          });
+        }
+        try { localStorage.setItem(BABY_INTEGRATION_NOTICE_KEY, minor); } catch (_) { /* checked against the notification next time */ }
+      } catch (err) {
+        console.debug('[ha-baby-tracker] integration notice not created:', err);
+      } finally {
+        babyIntegrationNoticePending = null;
+      }
+    })();
+  }
+
+  // The note is part of the full card only (also in the diary window), never
+  // in Tile or Compact.
+  _integrationInfoVisibleV543() {
+    if (this._variantV53() !== 'full' || !this._integrationMissingForAdminV543()) return false;
+    let closed = this._integrationInfoClosedV543;
+    if (!closed) { try { closed = localStorage.getItem(BABY_INTEGRATION_INFO_KEY); } catch (_) { closed = null; } }
+    return closed !== babyMinorVersion();
+  }
+
+  _integrationInfoHtmlV543() {
+    const pl = this._lang === 'pl';
+    const features = pl ? [
+      'wpisy zapisane w Home Assistant, wspólne dla wszystkich urządzeń i domowników (bez integracji zostają tylko w tej przeglądarce)',
+      'timery snu i karmienia piersią prowadzone przez Home Assistant, widoczne na każdym urządzeniu',
+      'czujniki, przyciski i zdarzenie dla każdego dziecka do automatyzacji i Assist',
+      'akcje do automatyzacji, np. zapis karmienia, pieluchy, snu i pomiarów, timery i cofnięcie wpisu',
+      'panel boczny i dodawanie karty do dashboardu',
+      'zasady dostępu domowników dla każdego dziecka',
+    ] : [
+      'records stored in Home Assistant and shared by all devices and household members (without it they stay in this browser only)',
+      'sleep and breastfeeding timers kept by Home Assistant and visible on every device',
+      'sensors, buttons and an event for each child, for automations and Assist',
+      'actions for automations, such as logging feedings, diapers, sleep and growth, timers and undoing an entry',
+      'the sidebar panel and adding the card to a dashboard',
+      'household access rules for each child',
+    ];
+    return `<aside class="baby-integration-info" data-baby-integration-info role="note" style="position:relative;margin:0 0 12px;padding:12px 48px 12px 14px;border:1px solid var(--divider-color,#d0d7de);border-radius:12px;background:var(--secondary-background-color,transparent);color:var(--primary-text-color);font-size:14px;line-height:1.5">
+      <button type="button" data-baby-integration-info-close aria-label="${pl ? 'Zamknij' : 'Close'}" style="position:absolute;top:4px;right:4px;min-width:44px;min-height:44px;border:0;background:none;color:var(--secondary-text-color);font-size:18px;cursor:pointer">×</button>
+      <div><strong>${pl ? 'Baby Tracker działa najlepiej z integracją' : 'Baby Tracker works best with its integration'}</strong></div>
+      <div>${pl ? 'Integracja jest dostępna w HACS. Tylko ona daje:' : 'The integration is available in HACS. Only the integration provides:'}</div>
+      <ul style="margin:4px 0;padding-left:20px">${features.map(item => `<li>${_esc(item)}</li>`).join('')}</ul>
+      <div>${pl ? 'Dalszy rozwój i wsparcie są w integracji; sama karta dostaje tylko poprawki. Twoje wpisy z tej przeglądarki można przenieść do integracji.' : 'Further development and support continue in the integration; the card on its own gets fixes only. Your records in this browser can be moved into the integration.'} <a href="${babyIntegrationReadmeUrl(pl)}" target="_blank" rel="noopener noreferrer">${pl ? 'Przejście na integrację' : 'Move to the integration'}</a></div>
+    </aside>`;
   }
 
   renderCard() {
@@ -4695,7 +4786,7 @@ ${BABY_FAMILY_CSS}
             </select>
           </label>
         </div>
-
+        ${this._integrationInfoVisibleV543() ? this._integrationInfoHtmlV543() : ''}
 
         <div class="tabs" role="tablist">
           <button class="tab-button ${this.selectedTab === 'feeding' ? 'active' : ''}" data-tab="feeding" role="tab" aria-selected="${!!(this.selectedTab === 'feeding' )}">
@@ -5226,6 +5317,11 @@ ${BABY_FAMILY_CSS}
 
   attachEventListeners() {
     this.shadowRoot.getElementById('retryLocalMigrationBtn')?.addEventListener('click', () => this._promptLocalMigration(true));
+    this.shadowRoot.querySelector('[data-baby-integration-info-close]')?.addEventListener('click', () => {
+      this._integrationInfoClosedV543 = babyMinorVersion();
+      try { localStorage.setItem(BABY_INTEGRATION_INFO_KEY, babyMinorVersion()); } catch (_) { /* hidden for this page only */ }
+      this.renderCard();
+    });
     this.shadowRoot.querySelector('.support-dismiss')?.addEventListener('click', () => {
       try { localStorage.setItem(SUPPORT_DISMISSED_KEY, '1'); } catch (_) {}
       this.renderCard();
