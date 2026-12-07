@@ -225,11 +225,12 @@ entry is required.
 
 - **Installed earlier from HACS as a Dashboard (card only, v4)?** Nothing
   changes. That entry keeps working, keeps getting updates in HACS and the card
-  keeps your records in this browser, as before.
+  keeps your records in this browser, as before. Administrators also see a
+  short note, which can be closed, and one Home Assistant notification about
+  [moving to the integration](#move-to-the-integration).
 - **Want the integration's extras** (records stored in Home Assistant and shared
   by every browser, per-child sensors, actions, the event and the sidebar
-  panel)? Adding the integration is optional (how: see the last paragraph of
-  this section). When both are installed, the card loads from exactly one of
+  panel)? See [Move to the integration](#move-to-the-integration). When both are installed, the card loads from exactly one of
   them – the newer copy, and the integration's copy when both have the same
   version – and switches by itself when either is updated or removed. You do
   not edit resources, there is no repair to confirm, and your cards and their
@@ -241,26 +242,64 @@ entry is required.
 - **YAML-managed resources** are never edited. The integration adds the card as a
   frontend module only when your resources do not list a copy that can load. To
   list the integration's copy yourself, use
-  `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.2` with `type: module`.
+  `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.3` with `type: module`.
 - Disabling or removing the last child hands the card back to the Dashboard
   entry, if it is still installed.
 - The Repairs notice about an old card copy from 5.4.0–5.4.1 disappears after
   the update.
 
-HACS keeps an installed entry in its category. Only if you deliberately want
-the Dashboard entry itself to become an Integration entry: remove it in HACS,
-restart, download Baby Tracker as an Integration, restart again and add a child
-in Settings → Devices & services. Your cards keep their settings; records kept in
-the browser stay there until you migrate them.
+### Move to the integration
+
+Further development and support continue in the integration; the card on its
+own gets fixes only. Only the integration provides:
+
+- records stored in Home Assistant and shared by all devices, browsers and
+  household members (on its own the card keeps them in one browser's local
+  storage);
+- sleep and breastfeeding timers kept by Home Assistant and visible on every
+  device;
+- per-child sensors, buttons, the sleep timer switch and the
+  `ha_baby_tracker_entry_added` event, for automations and Assist;
+- [actions](#actions-services) for automations, such as `log_feeding`,
+  `log_diaper`, `log_sleep`, `log_growth`, `start_timer`, `stop_timer` and
+  `undo_last`;
+- the sidebar panel and **Add to dashboard**;
+- household access rules for each child.
+
+HACS keeps an installed entry in its category, so the Dashboard entry cannot
+download the integration itself:
+
+1. In HACS, open Baby Tracker and remove the **Dashboard** entry. Your records
+   stay in the browser.
+2. Restart Home Assistant. HACS (or Marketplace) now lists Baby Tracker as an
+   **Integration**; download it there.
+3. Restart Home Assistant again and add **Baby Tracker** in Settings → Devices &
+   services → Add integration, once per child. Use the same child names as in
+   the card.
+4. Reload the browser.
+
+You do not copy files or edit resources: the integration adds the card to your
+dashboards by itself, and your cards keep their settings. Between steps 1 and 3
+the cards show an error ("Custom element doesn't exist").
+
+**Records kept in the browser** are not moved by themselves. Open the card as an
+administrator in the browser that holds them: it shows a preview of what will be
+moved and asks you to confirm (later: Config → **Migrate local data**). Children
+are matched by exact, unique name. Migrate before logging new records in the
+integration: a category that already has records for a child is skipped. The
+browser copy is kept. See
+[Migration from v4 localStorage](#migration-from-v4-localstorage).
 
 ### Przy aktualizacji nic nie trzeba robić
 
 - **Instalacja z HACS jako Dashboard (sama karta, v4)?** Nic się nie zmienia.
   Ten wpis działa dalej, jak dotąd dostaje aktualizacje w HACS, a karta trzyma
-  wpisy w tej przeglądarce.
+  wpisy w tej przeglądarce. Administrator widzi też krótką, zamykaną informację
+  i jedno powiadomienie Home Assistant o
+  [przejściu na integrację](#przejście-na-integrację).
 - **Dodatkowe funkcje integracji** (wpisy w Home Assistant wspólne dla
   wszystkich przeglądarek, czujniki dla każdego dziecka, akcje, zdarzenie i panel
-  boczny) są opcjonalne (jak dodać: ostatni akapit tej sekcji). Gdy
+  boczny): zobacz [Przejście na integrację](#przejście-na-integrację). Gdy
   zainstalowane są obie, karta ładuje się z dokładnie jednej – nowszej kopii, a
   przy tej samej wersji z kopii integracji – i przełącza się sama, gdy którąś
   zaktualizujesz albo usuniesz. Nie edytujesz zasobów, nie ma naprawy do
@@ -271,18 +310,51 @@ the browser stay there until you migrate them.
   ostrzeżenia i nie prosi o odświeżenie.
 - **Zasoby zarządzane w YAML** nie są edytowane. Integracja dodaje kartę jako
   moduł frontendu tylko wtedy, gdy zasoby nie wskazują działającej kopii. Kopię
-  integracji możesz wpisać sam: `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.2` z
+  integracji możesz wpisać sam: `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.3` z
   `type: module`.
 - Wyłączenie albo usunięcie ostatniego dziecka oddaje kartę wpisowi Dashboard,
   jeśli jest zainstalowany.
 - Komunikat w Naprawach o starej kopii karty z wersji 5.4.0–5.4.1 znika po
   aktualizacji.
 
-HACS zostawia zainstalowany wpis w jego kategorii. Tylko jeśli świadomie chcesz
-zmienić sam wpis Dashboard na Integration: usuń go w HACS, uruchom HA ponownie,
-pobierz Baby Tracker jako Integration, uruchom ponownie i dodaj dziecko w
-Ustawienia → Urządzenia oraz usługi. Karty zachowują ustawienia; wpisy z
-przeglądarki zostają w niej, dopóki ich nie przeniesiesz.
+### Przejście na integrację
+
+Dalszy rozwój i wsparcie są w integracji; sama karta dostaje tylko poprawki.
+Tylko integracja daje:
+
+- wpisy zapisane w Home Assistant, wspólne dla wszystkich urządzeń, przeglądarek
+  i domowników (sama karta trzyma je w pamięci jednej przeglądarki);
+- timery snu i karmienia piersią prowadzone przez Home Assistant, widoczne na
+  każdym urządzeniu;
+- czujniki, przyciski, przełącznik timera snu i zdarzenie
+  `ha_baby_tracker_entry_added` dla każdego dziecka, do automatyzacji i Assist;
+- [akcje](#actions-services) do automatyzacji, np. `log_feeding`, `log_diaper`,
+  `log_sleep`, `log_growth`, `start_timer`, `stop_timer` i `undo_last`;
+- panel boczny i **Dodaj do dashboardu**;
+- zasady dostępu domowników dla każdego dziecka.
+
+HACS zostawia zainstalowany wpis w jego kategorii, więc wpis Dashboard nie
+pobierze integracji:
+
+1. W HACS otwórz Baby Tracker i usuń wpis **Dashboard**. Wpisy zostają w
+   przeglądarce.
+2. Uruchom Home Assistant ponownie. HACS (lub Marketplace) pokazuje teraz Baby
+   Tracker jako **Integration**; pobierz go tam.
+3. Uruchom Home Assistant ponownie i dodaj **Baby Tracker** w Ustawienia →
+   Urządzenia oraz usługi → Dodaj integrację, raz dla każdego dziecka. Użyj tych
+   samych imion co w karcie.
+4. Odśwież przeglądarkę.
+
+Nie kopiujesz plików i nie edytujesz zasobów: integracja sama dodaje kartę do
+dashboardów, a karty zachowują ustawienia. Między krokami 1 i 3 karty pokazują
+błąd („Custom element doesn't exist”).
+
+**Wpisy z przeglądarki** nie przenoszą się same. Otwórz kartę jako administrator
+w przeglądarce, w której są zapisane: karta pokaże podgląd tego, co zostanie
+przeniesione, i poprosi o potwierdzenie (później: Ustawienia → **Przenieś
+lokalne dane**). Dzieci są dopasowywane po dokładnym, jednoznacznym imieniu.
+Przenieś wpisy, zanim zaczniesz zapisywać nowe w integracji: kategoria, która ma
+już wpisy dziecka, jest pomijana. Kopia w przeglądarce zostaje.
 
 ## Entities
 
