@@ -53,6 +53,8 @@ from .frontend import (
     async_register_card,
     async_register_panel,
     async_register_static,
+    async_remove_card_resources,
+    async_remove_ownership_if_empty,
     async_unregister_card,
     async_unregister_panel,
 )
@@ -65,6 +67,14 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SWITCH, Platform.EVENT]
 DATA_LIFECYCLE_LOCK = "ha_baby_tracker_lifecycle_lock"
 DATA_FRONTEND_CLEANUP_PENDING = "_frontend_cleanup_pending"
+# Repair of 5.3-5.4.1. The card source is now settled automatically, so the
+# issue is removed on start-up after an update instead of staying in Repairs.
+_RETIRED_ISSUES = ("legacy_card_resource",)
+
+
+def _delete_retired_issues(hass: HomeAssistant) -> None:
+    for issue_id in _RETIRED_ISSUES:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 def _lifecycle_lock(hass: HomeAssistant) -> asyncio.Lock:
@@ -157,6 +167,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Serialize active children with last-child frontend cleanup."""
+    _delete_retired_issues(hass)
     bucket = hass.data.setdefault(DOMAIN, {})
     stores = bucket.setdefault(DATA_STORES, {})
 
@@ -172,6 +183,8 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
 
     if not bucket.get(DATA_FRONTEND_REGISTERED) or bucket.get(DATA_FRONTEND_CLEANUP_PENDING):
         await async_register_static(hass)
+        # One card source, settled now and after every resource change: the newer of
+        # the integration's copy and a Dashboard (HACS plugin) download serves it.
         await async_register_card(hass)
         bucket[DATA_FRONTEND_REGISTERED] = True
         bucket.pop(DATA_FRONTEND_CLEANUP_PENDING, None)
@@ -201,7 +214,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # the config entry into HA's non-recoverable FAILED_UNLOAD state.
             # Keep the receipt/registration flag and reconcile on next setup.
             try:
-                await async_unregister_card(hass)
+                # The last child disabled: hand the card back to the Dashboard
+                # download (if any), as on removal.
+                await async_unregister_card(hass, hand_back=entry.disabled_by is not None)
             except Exception:
                 bucket[DATA_FRONTEND_CLEANUP_PENDING] = True
                 _LOGGER.warning("Baby Tracker resource cleanup deferred until next setup", exc_info=True)
@@ -222,6 +237,18 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     storage = BabyTrackerStorage(hass, entry.entry_id)
     await storage.async_remove()
     ir.async_delete_issue(hass, DOMAIN, storage_issue_id(entry.entry_id))
+    if any(other.entry_id != entry.entry_id and other.disabled_by is None
+           for other in hass.config_entries.async_entries(DOMAIN)):
+        return
+    _delete_retired_issues(hass)
+    try:
+        # The last child removed: with the Dashboard download on disk its resource
+        # takes over in place; otherwise the integration's resource goes, since
+        # its path is gone after a restart.
+        await async_remove_card_resources(hass)
+    except Exception:
+        _LOGGER.warning("Baby Tracker resource could not be handed back", exc_info=True)
+    await async_remove_ownership_if_empty(hass)
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:

@@ -66,15 +66,15 @@ async def test_second_child_keeps_single_resource_and_panel_until_last_unload(ha
     assert list(hass.data["lovelace"].resources.async_items()) == []
 
 
-async def test_existing_hacs_resource_is_preserved(hass: HomeAssistant) -> None:
+async def test_hacs_resource_without_a_newer_download_is_switched_in_place(hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "lovelace", {})
     resources = hass.data["lovelace"].resources
     await resources.async_load()
     resources.loaded = True
     hacs_url = "/hacsfiles/ha-baby-tracker/ha-baby-tracker.js?hacstag=1"
-    await resources.async_create_item({"res_type": "module", "url": hacs_url})
+    created = await resources.async_create_item({"res_type": "module", "url": hacs_url})
     await _setup(hass)
-    assert [item["url"] for item in resources.async_items()] == [hacs_url]
+    assert list(resources.async_items()) == [{**created, "url": f"{CARD_URL}?v={VERSION}"}]
 
 
 async def test_taken_panel_path_survives_opted_in_entry_unload(hass: HomeAssistant) -> None:

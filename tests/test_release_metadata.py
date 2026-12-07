@@ -22,9 +22,10 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertRegex(const, rf'(?m)^VERSION = "{re.escape(version)}"$')
         self.assertIn(f"const HA_BABY_TRACKER_VERSION = '{version}';", card)
         self.assertIn(f"ha-baby-tracker v{version} ", card.splitlines()[0])
-        # Resource and panel module URLs derive their ?v= cache-bust from VERSION.
+        # The resource URL derives its ?v= cache-bust from VERSION; the panel
+        # imports the module the dashboards load (the winning copy).
         self.assertIn('return f"{CARD_URL}?v={VERSION}"', frontend)
-        self.assertIn("module_url=versioned_card_url()", frontend)
+        self.assertIn("module_url=card_url(hass)", frontend)
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertRegex(changelog, rf"(?m)^## {re.escape(version)} \((?:Unreleased|candidate|\d{{4}}-\d{{2}}-\d{{2}})\)$")
         self.assertNotIn("## 5.3.0 (candidate)", changelog)

@@ -1,4 +1,8 @@
-"""Repairs issue for a stale card copy and the backend version handshake."""
+"""No migration repair: the card source is settled automatically (5.4.2).
+
+The 5.3-5.4.1 issue ``legacy_card_resource`` is deleted on start-up; a card
+copy at any other path stays the administrator's and raises nothing.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,8 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ha_baby_tracker.const import CARD_URL, DOMAIN, VERSION
-from custom_components.ha_baby_tracker.frontend import ISSUE_LEGACY_RESOURCE
+
+ISSUE_LEGACY_RESOURCE = "legacy_card_resource"
 
 
 async def _resources(hass: HomeAssistant):
@@ -29,24 +34,32 @@ async def _entry(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
-async def test_old_card_copy_raises_repair_until_removed(hass: HomeAssistant) -> None:
+async def test_other_card_copy_is_left_alone_without_a_repair(hass: HomeAssistant) -> None:
     resources = await _resources(hass)
     old = await resources.async_create_item({"res_type": "module", "url": "/local/ha-baby-tracker.js?v=4.2.0"})
     entry = await _entry(hass)
 
-    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_LEGACY_RESOURCE)
-    assert issue is not None and issue.active
-    assert issue.translation_key == ISSUE_LEGACY_RESOURCE
-    assert issue.severity == ir.IssueSeverity.WARNING
-    assert issue.translation_placeholders["urls"] == "/local/ha-baby-tracker.js?v=4.2.0"
-    # The foreign copy is preserved (the user decides), so ours is not added.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_LEGACY_RESOURCE) is None
+    # The administrator's own copy loads the card; nothing is added or changed.
     assert [item["url"] for item in resources.async_items()] == [old["url"]]
 
     await resources.async_delete_item(old["id"])
+    await hass.async_block_till_done()
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_LEGACY_RESOURCE) is None
     assert [item["url"] for item in resources.async_items()] == [f"{CARD_URL}?v={VERSION}"]
+
+
+async def test_issue_left_by_5_4_1_is_deleted_on_start(hass: HomeAssistant) -> None:
+    await _resources(hass)
+    ir.async_create_issue(
+        hass, DOMAIN, ISSUE_LEGACY_RESOURCE, is_fixable=False, is_persistent=False,
+        severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_LEGACY_RESOURCE,
+        translation_placeholders={"urls": "/local/ha-baby-tracker.js", "card_url": CARD_URL},
+    )
+    await _entry(hass)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_LEGACY_RESOURCE) is None
 
 
 async def test_own_resource_raises_no_repair(hass: HomeAssistant) -> None:

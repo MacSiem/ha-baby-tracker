@@ -38,28 +38,33 @@ async def _owned(hass):
     return (data or {}).get("owned_resources", [])
 
 
-async def test_manual_same_url_duplicates_survive_setup_reload_and_unload(hass):
+async def test_own_path_duplicates_collapse_in_place_and_survive_unload(hass):
+    # 5.4.2: exactly one resource on the three managed paths. A resource the user
+    # added on the integration's own path keeps its ID; it is never the
+    # integration's creation, so an unload without a Dashboard download keeps it.
     resources = await _resources(hass)
-    for url in (CARD_URL, f"{CARD_URL}?v=manual"):
-        await resources.async_create_item({"res_type": "module", "url": url})
-    before = deepcopy(list(resources.async_items()))
+    first = await resources.async_create_item({"res_type": "module", "url": CARD_URL})
+    await resources.async_create_item({"res_type": "module", "url": f"{CARD_URL}?v=manual"})
+    other = await resources.async_create_item({"res_type": "module", "url": "/local/other-card.js"})
     entry = await _setup(hass)
-    assert list(resources.async_items()) == before
+    expected = [{**first, "url": card.versioned_card_url()}, other]
+    assert list(resources.async_items()) == expected
     assert await _owned(hass) == []
     assert await hass.config_entries.async_reload(entry.entry_id)
-    assert list(resources.async_items()) == before
+    await hass.async_block_till_done()
+    assert list(resources.async_items()) == expected
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert list(resources.async_items()) == before
+    assert list(resources.async_items()) == expected
 
 
 async def test_owned_id_survives_runtime_restart_and_version_upgrade(hass):
     resources = await _resources(hass)
-    assert await card.async_register_card(hass) == "resource"
+    assert await card.async_register_card(hass) == "integration"
     original = list(resources.async_items())[0]
     assert await _owned(hass) == [original]
     hass.data.pop(RUNTIME_KEY, None)
     with patch.object(card, "VERSION", "next-version"):
-        assert await card.async_register_card(hass) == "resource"
+        assert await card.async_register_card(hass) == "integration"
     updated = list(resources.async_items())[0]
     assert updated["id"] == original["id"]
     assert updated["url"] == f"{CARD_URL}?v=next-version"
@@ -72,17 +77,20 @@ async def test_owned_id_survives_runtime_restart_and_version_upgrade(hass):
 
 
 @pytest.mark.parametrize("existing_first", [True, False])
-async def test_hacs_and_manual_duplicates_are_preserved(hass, existing_first):
+async def test_managed_paths_collapse_to_one_and_other_paths_are_preserved(hass, existing_first):
     resources = await _resources(hass)
     if not existing_first:
         await card.async_register_card(hass)
+    manual = await resources.async_create_item({"res_type": "module", "url": "/local/ha-baby-tracker.js?v=4"})
     for url in ("/hacsfiles/ha-baby-tracker/ha-baby-tracker.js?hacstag=1", CARD_URL, f"{CARD_URL}?manual=2"):
         await resources.async_create_item({"res_type": "module", "url": url})
-    foreign = deepcopy([item for item in resources.async_items() if item["url"] != card.versioned_card_url()])
-    assert await card.async_register_card(hass) == "existing_resource"
-    assert list(resources.async_items()) == foreign
+    assert await card.async_register_card(hass) == "integration"
+    items = list(resources.async_items())
+    assert sorted(item["url"] for item in items) == sorted([manual["url"], card.versioned_card_url()])
     await card.async_unregister_card(hass)
-    assert list(resources.async_items()) == foreign
+    # Without the Dashboard download only a resource the integration created goes.
+    remaining = sorted(item["url"] for item in resources.async_items())
+    assert remaining == sorted([manual["url"], *([card.versioned_card_url()] if existing_first else [])])
     assert await _owned(hass) == []
 
 
