@@ -105,7 +105,7 @@ before starting another export.
 
 | Automatic | Manual |
 |---|---|
-| Card JS registration (no resource entry) | Creating one config entry per child |
+| Card JS registration: one card source, no resource to edit | Creating one config entry per child |
 | Per-child sensors from logged entries | Logging entries (card / service / Assist) |
 | Sleep & breastfeeding timers state | Starting/stopping timers |
 | Migration prompt from v4 localStorage | Confirming the migration |
@@ -167,6 +167,11 @@ Legacy no-backend mode is preserved: if the integration is not configured, the c
 
 ## Installation
 
+**New installation.** In HACS, download **Baby Tracker** (listed as an
+**Integration**), restart Home Assistant and add a child in Settings → Devices &
+services. If Baby Tracker is not listed in your HACS yet, add it as a custom
+repository:
+
 ### HACS custom repository
 
 1. Open HACS -> Integrations -> menu -> Custom repositories.
@@ -202,14 +207,82 @@ If this browser tab was already open when you added the first child, reload the 
 type: custom:ha-baby-tracker
 ```
 
-In storage-mode dashboards, the integration shares a resource across child
-entries and records the exact ID it created. Existing manual resources,
-including identical URLs and duplicates, and HACS resources remain user-owned:
-setup, reload and unload do not edit or remove them. Only a resource with a
-matching creation receipt is maintained or removed on the last child unload.
-When upgrading from a release without these receipts, the existing resource is
-preserved; reload the browser or update its cache query yourself if needed.
-YAML mode uses Home Assistant's frontend fallback. No manual resource entry is required.
+In storage-mode dashboards, all children share one resource for the card. The
+integration changes only resources at three exact paths: its own
+(`/ha_baby_tracker/ha-baby-tracker.js`),
+`/hacsfiles/ha-baby-tracker/ha-baby-tracker.js` and
+`/local/community/ha-baby-tracker/ha-baby-tracker.js`; it keeps exactly one of
+them, switched in place with the same resource ID. A copy at any other path (for
+example a manual `/local/ha-baby-tracker.js`) belongs to you and is left
+unchanged; while it is listed, the integration adds nothing next to it. A
+resource the integration created itself carries a creation receipt and is
+removed when the last child is unloaded, unless you have edited it. YAML
+resources are never edited: the integration adds the card as a frontend module
+only when your resources do not list a copy that can load. No manual resource
+entry is required.
+
+### Nothing to do when you update
+
+- **Installed earlier from HACS as a Dashboard (card only, v4)?** Nothing
+  changes. That entry keeps working, keeps getting updates in HACS and the card
+  keeps your records in this browser, as before.
+- **Want the integration's extras** (records stored in Home Assistant and shared
+  by every browser, per-child sensors, actions, the event and the sidebar
+  panel)? Adding the integration is optional (how: see the last paragraph of
+  this section). When both are installed, the card loads from exactly one of
+  them – the newer copy, and the integration's copy when both have the same
+  version – and switches by itself when either is updated or removed. You do
+  not edit resources, there is no repair to confirm, and your cards and their
+  settings stay as they are. Records kept in the browser can then be moved into
+  the integration with **Migrate local data** (see
+  [Migration from v4 localStorage](#migration-from-v4-localstorage)).
+- **A card and an integration of different versions** work together; the card
+  shows no warning and asks for no reload.
+- **YAML-managed resources** are never edited. The integration adds the card as a
+  frontend module only when your resources do not list a copy that can load. To
+  list the integration's copy yourself, use
+  `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.2` with `type: module`.
+- Disabling or removing the last child hands the card back to the Dashboard
+  entry, if it is still installed.
+- The Repairs notice about an old card copy from 5.4.0–5.4.1 disappears after
+  the update.
+
+HACS keeps an installed entry in its category. Only if you deliberately want
+the Dashboard entry itself to become an Integration entry: remove it in HACS,
+restart, download Baby Tracker as an Integration, restart again and add a child
+in Settings → Devices & services. Your cards keep their settings; records kept in
+the browser stay there until you migrate them.
+
+### Przy aktualizacji nic nie trzeba robić
+
+- **Instalacja z HACS jako Dashboard (sama karta, v4)?** Nic się nie zmienia.
+  Ten wpis działa dalej, jak dotąd dostaje aktualizacje w HACS, a karta trzyma
+  wpisy w tej przeglądarce.
+- **Dodatkowe funkcje integracji** (wpisy w Home Assistant wspólne dla
+  wszystkich przeglądarek, czujniki dla każdego dziecka, akcje, zdarzenie i panel
+  boczny) są opcjonalne (jak dodać: ostatni akapit tej sekcji). Gdy
+  zainstalowane są obie, karta ładuje się z dokładnie jednej – nowszej kopii, a
+  przy tej samej wersji z kopii integracji – i przełącza się sama, gdy którąś
+  zaktualizujesz albo usuniesz. Nie edytujesz zasobów, nie ma naprawy do
+  zatwierdzenia, a karty i ich ustawienia zostają bez zmian. Wpisy z
+  przeglądarki przeniesiesz potem do integracji przyciskiem **Przenieś lokalne
+  dane**.
+- **Karta i integracja w różnych wersjach** działają razem; karta nie pokazuje
+  ostrzeżenia i nie prosi o odświeżenie.
+- **Zasoby zarządzane w YAML** nie są edytowane. Integracja dodaje kartę jako
+  moduł frontendu tylko wtedy, gdy zasoby nie wskazują działającej kopii. Kopię
+  integracji możesz wpisać sam: `/ha_baby_tracker/ha-baby-tracker.js?v=5.4.2` z
+  `type: module`.
+- Wyłączenie albo usunięcie ostatniego dziecka oddaje kartę wpisowi Dashboard,
+  jeśli jest zainstalowany.
+- Komunikat w Naprawach o starej kopii karty z wersji 5.4.0–5.4.1 znika po
+  aktualizacji.
+
+HACS zostawia zainstalowany wpis w jego kategorii. Tylko jeśli świadomie chcesz
+zmienić sam wpis Dashboard na Integration: usuń go w HACS, uruchom HA ponownie,
+pobierz Baby Tracker jako Integration, uruchom ponownie i dodaj dziecko w
+Ustawienia → Urządzenia oraz usługi. Karty zachowują ustawienia; wpisy z
+przeglądarki zostają w niej, dopóki ich nie przeniesiesz.
 
 ## Entities
 
@@ -591,7 +664,7 @@ This is not a raw Store backup or an automatic restore file.
 - Per-child household access rules independently control feature visibility, reading and execution. Defaults allow household record access; administrators can restrict features to administrators or named active accounts. Explicit named-user rules also apply to administrators. Sidebar visibility is a separate feature and does not grant record or export access.
 - Removing a child config entry removes that child's Store file.
 - Limit: each child keeps at most 10 000 records per category (feeding, lactation, diapers, sleep, growth, breastfeeding sessions). From 9 000 records in a category, **Settings → Repairs** shows a reminder to export. Above 10 000, the oldest records of that category are removed on the next save, so export regularly if you keep long histories.
-- If an old copy of the card (for example a v4 `ha-baby-tracker.js` under `/local` or `/hacsfiles`) is still listed in dashboard resources, **Repairs** explains how to remove it, and the card shows a banner when its version differs from the integration.
+- With a Dashboard (HACS plugin) download and the integration installed together, the card loads from exactly one of them (the newer copy) without a repair or a banner; see [Nothing to do when you update](#nothing-to-do-when-you-update). A copy at another path (for example a v4 `ha-baby-tracker.js` under `/local`) is left to you.
 - The bundled card still has localStorage fallback when the backend is absent. Users sharing the same browser profile and Home Assistant origin also share that local data.
 - The integration does not send child records to an external service and uses no telemetry, analytics or CDN-hosted scripts. Its commands communicate with your Home Assistant instance.
 - JSON export saves reviewed fields as plaintext to the location you choose in your browser. Protect that file as you would other household data. The optional support link opens an external website only when clicked and does not include child records.

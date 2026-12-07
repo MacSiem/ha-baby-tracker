@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.4.1 (2026-12-05) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.2 (2026-12-07) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,7 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.4.1';
+const HA_BABY_TRACKER_VERSION = '5.4.2';
 // Home Assistant's clock may run ahead of the browser's. A record saved with
 // HA's time up to this far ahead of the browser's now counts as now; further
 // ahead it is a future record (shown with a date hint).
