@@ -3010,6 +3010,10 @@ class HaBabyTracker extends HTMLElement {
       } else if (this._backendDetectionFailed) {
         this.renderCard();
         this._scheduleBackendDiscoveryRetryV3();
+      } else if (this._backendChecked && !this._backendAvailable) {
+        // No integration: draw the card with its records in this browser now,
+        // instead of keeping "Checking access…" until the next redraw.
+        this.renderCard();
       }
     }
   }

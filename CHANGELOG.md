@@ -5,6 +5,7 @@
 - Nothing to do when you update. With the Dashboard (card only) entry from HACS and the integration installed together, dashboards load the card from exactly one of them: the newer copy, and the integration's copy when both have the same version. The resource is switched in place, so your dashboards and card settings stay as they are, and it switches again by itself when either is updated or removed. Only the integration's own path and the two HACS card paths (`/hacsfiles/ha-baby-tracker/…` and `/local/community/ha-baby-tracker/…`) are changed; a copy at any other path is left to you.
 - The Repairs notice about an old card copy is gone, and an existing one from 5.4.0–5.4.1 is removed after the update.
 - The card no longer shows a banner when its version differs from the integration; both work together.
+- Without the integration (Dashboard entry only) the card now opens with your records right away; since 5.4.0 it could stay on "Checking access…" until the page was used.
 - YAML-managed resources are never edited; the card is added as a frontend module only when your resources do not list a copy that can load.
 - The sidebar panel loads the same card copy as your dashboards.
 - Disabling or removing the last child hands the card back to the Dashboard entry, if it is still installed, and removes the resource the integration created.
