@@ -377,6 +377,10 @@ const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
 const HA_BABY_TRACKER_VERSION = '5.4.1';
+// Home Assistant's clock may run ahead of the browser's. A record saved with
+// HA's time up to this far ahead of the browser's now counts as now; further
+// ahead it is a future record (shown with a date hint).
+const BABY_CLOCK_SKEW_MS = 300000;
 const SUPPORT_DISMISSED_KEY = 'ha-baby-tracker-support-dismissed';
 const supportDismissed = () => { try { return localStorage.getItem(SUPPORT_DISMISSED_KEY) === '1'; } catch (_) { return false; } };
 const ownDonateFooter = () => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 0;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">Optional support for HA Tools</a><button type="button" class="support-dismiss" aria-label="Dismiss support link" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
@@ -1344,13 +1348,18 @@ function createFeatureAccessV53({card, guard}) {
 }
 // END BABY ACCESS ha-tools-feature-access
 
-// BEGIN BABY RHYTHM V53 source-sha256=5beb7a370e05f6e0622ceb623cc0e085c419d50bcbea9bbbe11b4d14177bfe0d
+// BEGIN BABY RHYTHM V53 source-sha256=8cba9d86e6d16be737864d47e040fb9a1e7eb2765ccfc8016e942d23833ed75f
 /* Canonical pure model. The declaration is embedded into the card's IIFE by
  * the owner; keep it independent of modules, DOM, browser state and imports. */
 function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0 } = {}) {
   const source = data && typeof data === 'object' ? data : {};
   const validMs = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8640000000000000;
   if (!validMs(now)) throw new RangeError('now must be a finite epoch in milliseconds');
+  // Home Assistant's clock may run ahead of the browser's. A record up to this
+  // far ahead of `now` is normal clock skew and counts as now; further ahead it
+  // stays a future record.
+  const CLOCK_SKEW_MS = 300000;
+  const present = at => at !== null && at > now && at <= now + CLOCK_SKEW_MS ? now : at;
   const zone = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   const parts = stamp => {
@@ -1422,7 +1431,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
       if (linked && links.has(link)) return false;
       if (linked) links.add(link);
       return true;
-    }).map(entry => ({ at: stamp(entry), day: recordedDay(entry) }));
+    }).map(entry => ({ at: present(stamp(entry)), day: recordedDay(entry) }));
   const sleeps = list('sleep').map(entry => {
     if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
     const day = recordedDay(entry);
@@ -1451,7 +1460,10 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     const from = instant(day), to = instant(shift(day, 1));
     const end = Math.min(to, cutoff);
     const active = end > from;
-    const feedings = active ? feeding.filter(entry => entry.at !== null && entry.at >= from && entry.at < end).map(entry => ({ at: entry.at })).sort((a, b) => a.at - b.at) : [];
+    // A record at now itself (or within the clock skew, which counts as now)
+    // belongs to the fragment that ends now.
+    const feedings = active ? feeding.filter(entry => entry.at !== null && entry.at >= from && (entry.at < end || (end === now && entry.at === now)))
+      .map(entry => ({ at: entry.at })).sort((a, b) => a.at - b.at) : [];
     // Date-only intake is a daily count. A partial day cannot locate it before
     // the elapsed cutoff, so that fragment exposes only positioned records.
     const unpositionedFeeding = active && end === to ? feeding.filter(entry => entry.at === null && entry.day === day).length : 0;
@@ -1502,6 +1514,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
   const completedDays = Array.from({ length: 7 }, (_, index) => summarizeDay(shift(today, index - 7)));
   const completed = totals(completedDays);
   const timers = source.running_timers || source._runningTimers || {};
+  // `at` beyond `now` is past the clock skew: a future record, not the latest feeding.
   const latestFeedingAt = feeding.reduce((latest, entry) => entry.at === null || entry.at > now ? latest
     : latest === null ? entry.at : Math.max(latest,entry.at),null);
   return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt,
@@ -2515,7 +2528,7 @@ class HaBabyTracker extends HTMLElement {
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
       text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+' ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
     }
-    const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.floor((Date.now()-feedTime)/60000);
+    const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),feedNow=Date.now(),minutes=feedTime===null||feedTime===undefined?null:feedTime>feedNow+BABY_CLOCK_SKEW_MS?-1:Math.max(0,Math.floor((feedNow-feedTime)/60000));
     text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<0?(pl?'Sprawdź datę':'Check date'):minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
     const now=Date.now();let model;
     try{model=!notice?this._rhythmModelV53(now):null;}catch(_){model=null;}
@@ -6344,7 +6357,7 @@ ${BABY_FAMILY_CSS}
     catch (_) { this._writeHtmlV541(container, `<p role="status">${pl ? 'Nie można obliczyć rytmu zapisanych wpisów. Sprawdź strefę czasu w Home Assistant.' : 'Saved record rhythm is unavailable. Check the Home Assistant time zone.'}</p>`); return; }
     const today = current.days.find(day => day.isToday);
     const latest = current.latestFeedingAt;
-    const elapsed = latest !== null && Number.isFinite(latest) && latest <= now ? Math.floor((now-latest)/60000) : null;
+    const elapsed = latest !== null && Number.isFinite(latest) && latest <= now + BABY_CLOCK_SKEW_MS ? Math.max(0, Math.floor((now-latest)/60000)) : null;
     const elapsedText = elapsed === null ? '—' : `${Math.floor(elapsed/60)} h ${elapsed%60} min`;
     const hours = minutes => minutes === null || minutes === undefined ? '—' : this._displayNumber(minutes/60);
     const dayLabel = day => this._formatV53().calendarDate(day,true);

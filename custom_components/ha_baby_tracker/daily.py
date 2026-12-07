@@ -12,7 +12,7 @@ from math import isfinite
 import re
 from typing import Any
 
-from .model import entry_date, entry_timestamp_ms, normalize_state
+from .model import CLOCK_SKEW_MS, entry_date, entry_timestamp_ms, normalize_state
 
 
 def feeding_records(state: Any) -> list[dict[str, Any]]:
@@ -111,9 +111,11 @@ def daily_summary(
     elapsed: float | None = None
     if stamps and now.tzinfo is not None and now.utcoffset() is not None:
         now_ms = now.timestamp() * 1000
-        past = [stamp for stamp in stamps if stamp <= now_ms]
+        # A feeding saved with the browser's clock a little ahead of HA's is a
+        # feeding of now, not a future one (elapsed 0, never negative).
+        past = [stamp for stamp in stamps if stamp <= now_ms + CLOCK_SKEW_MS]
         if past:
-            elapsed = (now_ms - max(past)) / 60_000
+            elapsed = max(0.0, now_ms - max(past)) / 60_000
 
     # Convert each local midnight independently: adding 24h on the UTC axis
     # would give the wrong boundary on the spring/fall DST transition days.

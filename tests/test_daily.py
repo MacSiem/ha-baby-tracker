@@ -103,6 +103,19 @@ class DailySummaryTests(unittest.TestCase):
         future_only = self.summary({"feeding": [{"timestamp": ms("2026-10-20T13:00:00+02:00")}]})
         self.assertIsNone(future_only["feeding_elapsed_minutes"])
 
+    def test_clock_skew_up_to_300_s_counts_as_now(self):
+        # 5.4.2: the browser's clock may run ahead of HA's. A feeding saved
+        # +6 ms or +299 s "in the future" is a feeding of now; +301 s is future.
+        now_ms = int(self.now.timestamp() * 1000)
+        past = {"timestamp": ms("2026-10-20T10:00:00+02:00")}
+        for ahead_ms, elapsed in ((6, 0.0), (299_000, 0.0), (301_000, 120.0)):
+            with self.subTest(ahead_ms=ahead_ms):
+                result = self.summary({"feeding": [past, {"timestamp": now_ms + ahead_ms}]})
+                self.assertEqual(elapsed, result["feeding_elapsed_minutes"])
+                self.assertEqual(2, result["feedings"])
+        self.assertIsNone(self.summary({"feeding": [{"timestamp": now_ms + 301_000}]})["feeding_elapsed_minutes"])
+        self.assertEqual(0.0, self.summary({"feeding": [{"timestamp": now_ms + 300_000}]})["feeding_elapsed_minutes"])
+
     def test_corrupt_feeding_timestamps_do_not_crash_or_create_clock(self):
         for stamp in (float("nan"), float("inf"), True, 10**100, "bad"):
             with self.subTest(stamp=stamp):

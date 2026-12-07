@@ -269,6 +269,29 @@ class TimerMathTest(unittest.TestCase):
         self.assertEqual(1_780_000_075_000, session["timestamp"])
 
 
+class TimerClockSkewTest(unittest.TestCase):
+    """5.4.2: a start up to 300 s after HA's stop time (browser clock ahead) is zero length."""
+
+    def setUp(self) -> None:
+        self.model = _load_model()
+
+    def test_start_within_skew_is_the_stop_instant(self) -> None:
+        end = 1_780_000_000_000
+        for ahead_ms in (6, 299_000, 300_000):
+            with self.subTest(ahead_ms=ahead_ms):
+                entry = self.model.build_sleep_entry_from_timer(start_ms=end + ahead_ms, end_ms=end, tz=timezone.utc)
+                self.assertEqual((end, end, 0), (entry["startTime"], entry["endTime"], entry["duration"]))
+                session = self.model.build_bf_session_from_timer({"startTime": end + ahead_ms}, end_ms=end)
+                self.assertEqual(0, session["duration"])
+
+    def test_start_beyond_skew_is_kept_as_recorded(self) -> None:
+        end = 1_780_000_000_000
+        entry = self.model.build_sleep_entry_from_timer(start_ms=end + 301_000, end_ms=end, tz=timezone.utc)
+        self.assertEqual(end + 301_000, entry["startTime"])
+        self.assertEqual(-5, entry["duration"])
+        self.assertEqual(-301, self.model.build_bf_session_from_timer({"startTime": end + 301_000}, end_ms=end)["duration"])
+
+
 class CopyEntryDefaultsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.model = _load_model()

@@ -150,3 +150,16 @@ test('future intake is preserved but does not mask the last past feeding',()=>{
  assert.equal(result.futureFeedingCount,1);
  assert.equal(result.totals.feedingCount,2);
 });
+
+// 5.4.2: Home Assistant's clock may run ahead of the browser's. A record up to
+// 300 s ahead of `now` counts as now; further ahead it is a future record.
+for (const [ahead, skew] of [[6, true], [299000, true], [300000, true], [301000, false]]) {
+ test(`a feeding ${ahead} ms ahead of the browser clock is ${skew ? 'now' : 'a future record'}`,()=>{
+  const past=options.now-7200000, result=model({feeding:[{timestamp:past},{timestamp:options.now+ahead}]});
+  assert.equal(result.latestFeedingAt,skew?options.now:past);
+  assert.equal(result.futureFeedingCount,skew?0:1);
+  assert.equal(result.totals.feedingCount,2);
+  assert.equal(day(result,'2026-10-20').feedingCount,2);
+  assert.equal(result.comparison.current.feedingCount,skew?2:1,'the logged fragment ends now');
+ });
+}

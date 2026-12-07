@@ -4,6 +4,11 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
   const source = data && typeof data === 'object' ? data : {};
   const validMs = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8640000000000000;
   if (!validMs(now)) throw new RangeError('now must be a finite epoch in milliseconds');
+  // Home Assistant's clock may run ahead of the browser's. A record up to this
+  // far ahead of `now` is normal clock skew and counts as now; further ahead it
+  // stays a future record.
+  const CLOCK_SKEW_MS = 300000;
+  const present = at => at !== null && at > now && at <= now + CLOCK_SKEW_MS ? now : at;
   const zone = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   const parts = stamp => {
@@ -75,7 +80,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
       if (linked && links.has(link)) return false;
       if (linked) links.add(link);
       return true;
-    }).map(entry => ({ at: stamp(entry), day: recordedDay(entry) }));
+    }).map(entry => ({ at: present(stamp(entry)), day: recordedDay(entry) }));
   const sleeps = list('sleep').map(entry => {
     if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
     const day = recordedDay(entry);
@@ -104,7 +109,10 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     const from = instant(day), to = instant(shift(day, 1));
     const end = Math.min(to, cutoff);
     const active = end > from;
-    const feedings = active ? feeding.filter(entry => entry.at !== null && entry.at >= from && entry.at < end).map(entry => ({ at: entry.at })).sort((a, b) => a.at - b.at) : [];
+    // A record at now itself (or within the clock skew, which counts as now)
+    // belongs to the fragment that ends now.
+    const feedings = active ? feeding.filter(entry => entry.at !== null && entry.at >= from && (entry.at < end || (end === now && entry.at === now)))
+      .map(entry => ({ at: entry.at })).sort((a, b) => a.at - b.at) : [];
     // Date-only intake is a daily count. A partial day cannot locate it before
     // the elapsed cutoff, so that fragment exposes only positioned records.
     const unpositionedFeeding = active && end === to ? feeding.filter(entry => entry.at === null && entry.day === day).length : 0;
@@ -155,6 +163,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
   const completedDays = Array.from({ length: 7 }, (_, index) => summarizeDay(shift(today, index - 7)));
   const completed = totals(completedDays);
   const timers = source.running_timers || source._runningTimers || {};
+  // `at` beyond `now` is past the clock skew: a future record, not the latest feeding.
   const latestFeedingAt = feeding.reduce((latest, entry) => entry.at === null || entry.at > now ? latest
     : latest === null ? entry.at : Math.max(latest,entry.at),null);
   return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt,

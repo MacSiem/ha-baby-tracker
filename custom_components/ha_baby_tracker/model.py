@@ -39,6 +39,10 @@ MAX_CATEGORY_ENTRIES = 10_000
 TIMER_SLEEP = "sleep"
 TIMER_BF = "bf"
 TIMESTAMP_FIELDS = ("timestamp", "ts", "startTime", "endTime")
+# The browser's clock and Home Assistant's may differ. A time up to this far
+# ahead of the clock that reads it is normal clock skew and counts as now;
+# further ahead it is a future time.
+CLOCK_SKEW_MS = 300_000
 
 
 def default_state() -> dict[str, Any]:
@@ -319,6 +323,7 @@ def build_sleep_entry_from_timer(
     *, start_ms: int, end_ms: int, tz: tzinfo = timezone.utc
 ) -> dict[str, Any]:
     """Return the card-compatible sleep entry for a stopped timer."""
+    start_ms = _start_within_skew(start_ms, end_ms)
     duration_minutes = round((end_ms - start_ms) / 60_000)
     return {
         "startTime": start_ms,
@@ -331,12 +336,19 @@ def build_sleep_entry_from_timer(
 
 def build_bf_session_from_timer(timer: dict[str, Any], *, end_ms: int) -> dict[str, Any]:
     """Return the card-compatible breastfeeding session for a stopped timer."""
-    start_ms = int(timer.get("startTime") or end_ms)
+    start_ms = _start_within_skew(int(timer.get("startTime") or end_ms), end_ms)
     return {
         "side": str(timer.get("side") or "left"),
         "duration": round((end_ms - start_ms) / 1000),
         "timestamp": end_ms,
     }
+
+
+def _start_within_skew(start_ms: int, end_ms: int) -> int:
+    """A start (for example a browser-clock start of a migrated timer) up to
+    CLOCK_SKEW_MS after HA's stop time is the same instant: zero length, never
+    a negative one."""
+    return end_ms if end_ms < start_ms <= end_ms + CLOCK_SKEW_MS else start_ms
 
 
 def _extract_local_category(
