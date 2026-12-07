@@ -2944,8 +2944,7 @@ class HaBabyTracker extends HTMLElement {
       const result = await hass.callWS({ type: 'ha_baby_tracker/list_children', ...(this.panel?{purpose:'panel'}:{}) });
       if (!this._accessIdentityMatchesV53(identity)) return;
       if (!Array.isArray(result?.children)) throw new Error('Invalid children response');
-      // Integrations before 5.4.0 report no version; that is a mismatch too
-      // (for example new card files served before Home Assistant restarted).
+      // Kept for diagnostics; integrations before 5.4.0 report no version.
       this._backendVersionV54 = typeof result.version === 'string' ? result.version : '';
       const previous = this.babies?.[this.selectedBaby];
       const preferred = this.config?.child || previous?.entry_id || this._preferredChildV53;
@@ -3585,49 +3584,10 @@ class HaBabyTracker extends HTMLElement {
   }
 
   renderCard() {
-    const result = this._renderCardV53();
-    this._syncVersionBannerV54();
-    return result;
-  }
-
-  _versionMismatchV54() {
-    return this._backendAvailable === true && typeof this._backendVersionV54 === 'string'
-      && this._backendVersionV54 !== HA_BABY_TRACKER_VERSION;
-  }
-
-  _syncVersionBannerV54() {
-    const root = this.shadowRoot;
-    if (!root) return;
-    const existing = root.querySelector('[data-baby-version-banner]');
-    if (!this._versionMismatchV54()) { existing?.remove(); return; }
-    const card = root.querySelector('ha-card');
-    if (!card) return;
-    const pl = this._lang === 'pl', backend = this._backendVersionV54 || (pl ? 'starsza niż 5.4.0' : 'older than 5.4.0');
-    const key = [this._lang, backend].join('|');
-    if (existing && existing.dataset.key === key && existing.parentNode === card && card.firstElementChild === existing) return;
-    existing?.remove();
-    const banner = this.ownerDocument.createElement('div');
-    banner.setAttribute('data-baby-version-banner', '');
-    banner.dataset.key = key;
-    banner.setAttribute('role', 'status');
-    banner.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--warning-color,#b45309);border-radius:8px;background:var(--secondary-background-color,#fff7ed);color:var(--primary-text-color,#222);font-size:14px;line-height:20px';
-    const text = this.ownerDocument.createElement('span');
-    text.style.cssText = 'flex:1 1 200px;min-width:0';
-    text.textContent = pl
-      ? `Karta ma wersję ${HA_BABY_TRACKER_VERSION}, a integracja ${backend}. Odśwież stronę. Jeśli komunikat wraca, uruchom ponownie Home Assistant albo usuń stary zasób ha-baby-tracker.js (Ustawienia → Dashboardy → Zasoby).`
-      : `The card is version ${HA_BABY_TRACKER_VERSION} but the integration is ${backend}. Reload the page. If this stays, restart Home Assistant or remove the old ha-baby-tracker.js resource (Settings → Dashboards → Resources).`;
-    const reload = this.ownerDocument.createElement('button');
-    reload.type = 'button';
-    reload.setAttribute('data-baby-version-reload', '');
-    reload.textContent = pl ? 'Odśwież' : 'Reload';
-    reload.style.cssText = 'min-height:44px;min-width:44px;padding:8px 12px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;background:var(--card-background-color,#fff);color:inherit;cursor:pointer';
-    reload.addEventListener('click', () => this._reloadPageV54());
-    banner.append(text, reload);
-    card.prepend(banner);
-  }
-
-  _reloadPageV54() {
-    this.ownerDocument.defaultView?.location.reload();
+    // A card and an integration of different versions are a supported pair
+    // (a newer Dashboard download next to an older integration, or the other
+    // way round): both sides check each other's data, so nothing is shown.
+    return this._renderCardV53();
   }
 
   _renderCardV53() {

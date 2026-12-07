@@ -17,21 +17,22 @@ async function fixture(t,{version,variant='compact',lang='en'}) {
 
 test('card and integration ship the same version',()=>{assert.equal(cardVersion,backendVersion);});
 
+// 5.4.2: a card and an integration of different versions are a supported pair
+// (a newer Dashboard download next to an older integration, or the other way
+// round). The card shows no banner and asks for no manual step.
 for(const variant of ['compact','full','tile']) {
- test(`matching backend version shows no banner (${variant})`,async t=>{
-  const f=await fixture(t,{version:cardVersion,variant});assert.equal(f.card._backendAvailable,true);assert.equal(f.root.querySelector('[data-baby-version-banner]'),null);
- });
- test(`different backend version shows a reload / remove-old-resource banner (${variant})`,async t=>{
-  const f=await fixture(t,{version:'9.9.9',variant});const banner=f.root.querySelector('[data-baby-version-banner]');assert.ok(banner);
-  assert.equal(banner.getAttribute('role'),'status');assert.equal(banner.parentElement.tagName,'HA-CARD');
-  assert.match(banner.textContent,new RegExp(`${cardVersion.replace(/\./g,'\\.')}.*9\\.9\\.9`));assert.match(banner.textContent,/ha-baby-tracker\.js/);
-  f.card.renderCard();assert.equal(f.root.querySelectorAll('[data-baby-version-banner]').length,1);
- });
+ for(const version of [cardVersion,'9.9.9','5.4.1',undefined]) {
+  test(`backend version ${version} shows no banner and the card works (${variant})`,async t=>{
+   const f=await fixture(t,{version,variant});assert.equal(f.card._backendAvailable,true);
+   assert.equal(f.root.querySelector('[data-baby-version-banner]'),null);
+   assert.doesNotMatch(f.root.textContent,/ha-baby-tracker\.js|Odśwież stronę|Reload the page/);
+   f.card.renderCard();assert.equal(f.root.querySelector('[data-baby-version-banner]'),null);
+   assert.ok(f.root.querySelector('ha-card'));
+  });
+ }
 }
 
-test('a backend without a version field (before 5.4.0) is a mismatch; Reload reloads the page (pl)',async t=>{
- const f=await fixture(t,{version:undefined,lang:'pl'});const banner=f.root.querySelector('[data-baby-version-banner]');assert.ok(banner);
- assert.match(banner.textContent,/starsza niż 5\.4\.0/);assert.match(banner.textContent,/Odśwież stronę/);
- let reloaded=0;const button=banner.querySelector('[data-baby-version-reload]');assert.equal(button.textContent,'Odśwież');
- f.card._reloadPageV54=()=>{reloaded++;};button.click();assert.equal(reloaded,1);
+test('Polish card with a backend before 5.4.0 shows no banner either',async t=>{
+ const f=await fixture(t,{version:undefined,lang:'pl'});assert.equal(f.root.querySelector('[data-baby-version-banner]'),null);
+ assert.equal(f.card._backendVersionV54,'');
 });
