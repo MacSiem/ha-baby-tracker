@@ -3,10 +3,20 @@
     "step": {
       "user": {
         "title": "Baby Tracker",
-        "description": "Utwórz jeden wpis Baby Tracker dla każdego dziecka. Każde dziecko ma własny zapis po stronie Home Assistant, sensory, usługi i dołączoną kartę Lovelace.",
+        "description": "Utwórz jeden wpis Baby Tracker dla każdego dziecka. Każde dziecko ma własny zapis po stronie Home Assistant, sensory, usługi i dołączoną kartę Lovelace.\n\nJeśli później usuniesz dziecko, jego dziennik zostanie zachowany przez {days} dni i można go przywrócić, dodając dziecko ponownie.",
         "data": {
           "name": "Imię dziecka",
           "date_of_birth": "Data urodzenia"
+        }
+      },
+      "restore": {
+        "title": "Przywrócić dziennik?",
+        "description": "Te dzienniki zostały zachowane po usunięciu dziecka z Baby Tracker. Wybierz jeden, aby przywrócić wszystkie jego wpisy i zasady dostępu, albo zacznij nowy, pusty dziennik.\n\nZachowany dziennik jest usuwany na stałe {days} dni po usunięciu dziecka.",
+        "data": {
+          "diary": "Dziennik"
+        },
+        "data_description": {
+          "diary": "Przywrócenie zachowuje wszystkie wpisy. Imię i datę urodzenia możesz zmienić w następnym kroku."
         }
       },
       "reconfigure": {

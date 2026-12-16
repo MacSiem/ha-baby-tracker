@@ -59,6 +59,13 @@ from .frontend import (
     async_unregister_panel,
 )
 from .storage import BabyTrackerStorage, storage_issue_id
+from .retained import (
+    CONF_RESTORE_DIARY,
+    async_discard_retained,
+    async_get_retained,
+    async_purge_expired,
+    async_retain_diary,
+)
 from .commands import Actor, BabyCommands, NothingToUndo, notify_update
 from .websocket_api import async_register_commands
 
@@ -173,6 +180,7 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
 
     storage = BabyTrackerStorage(hass, entry.entry_id)
     await storage.async_load()
+    await _async_retained_on_setup(hass, entry, storage)
     stores[entry.entry_id] = storage
 
     _async_register_child_device(hass, entry)
@@ -199,6 +207,26 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
 
     _LOGGER.debug("HA Baby Tracker set up child %s (%s)", entry.title, entry.entry_id)
     return True
+
+
+async def _async_retained_on_setup(hass: HomeAssistant, entry: ConfigEntry, storage: BabyTrackerStorage) -> None:
+    """Delete expired retained diaries and finish a restore chosen when adding the child."""
+    try:
+        await async_purge_expired(hass)
+    except Exception:  # noqa: BLE001 - housekeeping must not stop the child
+        _LOGGER.warning("Baby Tracker could not check retained diaries", exc_info=True)
+    diary_id = entry.data.get(CONF_RESTORE_DIARY)
+    if not diary_id:
+        return
+    item = await async_get_retained(hass, diary_id)
+    if item is not None:
+        # Written first, discarded second: a restart in between restores nothing
+        # twice (the child is no longer empty) and only drops the copy.
+        if await storage.async_restore_retained(item.get("data"), item.get("access")):
+            _LOGGER.info("Baby Tracker restored %s records for %s", item.get("entries"), entry.title)
+        await async_discard_retained(hass, diary_id)
+    hass.config_entries.async_update_entry(
+        entry, data={key: value for key, value in entry.data.items() if key != CONF_RESTORE_DIARY})
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -233,9 +261,22 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the child's Store file when the config entry is deleted."""
+    """Keep the child's diary as a retained copy, then remove its Store files.
+
+    The copy can be restored by adding the child again within RETAINED_DAYS.
+    If the copy cannot be saved, the child's files stay on disk untouched.
+    """
     storage = BabyTrackerStorage(hass, entry.entry_id)
-    await storage.async_remove()
+    try:
+        state, access = await storage.async_snapshot()
+        await async_retain_diary(
+            hass, name=entry.title, date_of_birth=entry.data.get("date_of_birth"),
+            source_entry_id=entry.entry_id, state=state, access=access)
+    except Exception:  # noqa: BLE001 - never lose a diary because the copy failed
+        _LOGGER.warning("Baby Tracker kept the files of %s because its diary could not be retained",
+                        entry.title, exc_info=True)
+    else:
+        await storage.async_remove()
     ir.async_delete_issue(hass, DOMAIN, storage_issue_id(entry.entry_id))
     if any(other.entry_id != entry.entry_id and other.disabled_by is None
            for other in hass.config_entries.async_entries(DOMAIN)):

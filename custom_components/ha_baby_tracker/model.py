@@ -415,3 +415,56 @@ def _datetime_from_epoch_ms(value: int, tz: tzinfo) -> datetime | None:
         return datetime.fromtimestamp(value / 1000, tz)
     except (ValueError, OverflowError, OSError):
         return None
+
+
+# Removing a child keeps its diary as a retained copy for this many days, so
+# removing and adding the child again (for example while troubleshooting) can
+# bring every record back.
+RETAINED_DAYS = 30
+
+
+def diary_entry_count(state: Any) -> int:
+    """Count the saved records of one child's Store (running timers excluded)."""
+    saved = normalize_state(state)
+    return sum(len(saved[category]) for category in CATEGORIES)
+
+
+def diary_is_empty(state: Any) -> bool:
+    """True when a Store holds no records and no running timer."""
+    saved = normalize_state(state)
+    return diary_entry_count(saved) == 0 and not any(saved["running_timers"].values())
+
+
+def retained_is_expired(item: Any, now: datetime, *, days: int = RETAINED_DAYS) -> bool:
+    """A retained copy older than ``days`` (or unreadable) is expired."""
+    if not isinstance(item, dict):
+        return True
+    try:
+        removed = datetime.fromisoformat(str(item.get("removed_at")))
+    except ValueError:
+        return True
+    if removed.tzinfo is None:
+        removed = removed.replace(tzinfo=timezone.utc)
+    return (now - removed).total_seconds() > days * 86_400
+
+
+def retained_label(item: dict[str, Any], language: str, *, tz: tzinfo = timezone.utc) -> str:
+    """'Ola (12 wpisów, usunięty 16.12.2026)' / 'Ola (12 records, removed 2026-12-16)'."""
+    count = int(item.get("entries") or 0)
+    try:
+        removed = datetime.fromisoformat(str(item.get("removed_at"))).astimezone(tz).date()
+    except ValueError:
+        removed = None
+    name = str(item.get("name") or "?")
+    if str(language or "").lower().startswith("pl"):
+        if count == 1:
+            word = "wpis"
+        elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+            word = "wpisy"
+        else:
+            word = "wpisów"
+        when = removed.strftime("%d.%m.%Y") if removed else "?"
+        return f"{name} ({count} {word}, usunięty {when})"
+    word = "record" if count == 1 else "records"
+    when = removed.isoformat() if removed else "?"
+    return f"{name} ({count} {word}, removed {when})"

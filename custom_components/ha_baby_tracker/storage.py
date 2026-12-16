@@ -28,6 +28,7 @@ from .model import (
     build_sleep_entry_from_timer,
     category_or_raise,
     copy_entry_with_id,
+    diary_is_empty,
     entry_timestamp_ms,
     merge_migration_slice,
     normalize_state,
@@ -318,6 +319,27 @@ class BabyTrackerStorage:
                 await before_save()
             await self._async_save_locked(merged)
             return {**outcome, "running_timers": deepcopy(merged["running_timers"])}
+
+    async def async_snapshot(self) -> tuple[dict[str, Any], Any]:
+        """Records and the raw access rules, read from disk, for a retained copy."""
+        async with self._lock:
+            data = deepcopy(await self._ensure_loaded_locked())
+        async with self._policy_lock:
+            access = await self._policy_store.async_load()
+        return data, deepcopy(access)
+
+    async def async_restore_retained(self, state: Any, access: Any) -> bool:
+        """Write a retained diary into this (still empty) child; never overwrite records."""
+        async with self._lock:
+            current = await self._ensure_loaded_locked()
+            if not diary_is_empty(current):
+                return False
+            await self._async_save_locked(normalize_state(state))
+        if isinstance(access, dict):
+            async with self._policy_lock:
+                await self._policy_store.async_save(deepcopy(access))
+                self._policy_data = None
+        return True
 
     async def async_remove(self) -> None:
         """Remove this child's Store file."""

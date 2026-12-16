@@ -3,10 +3,20 @@
     "step": {
       "user": {
         "title": "Baby Tracker",
-        "description": "Create one Baby Tracker entry per child. Each child gets server-side storage, sensors, services, and the bundled Lovelace card.",
+        "description": "Create one Baby Tracker entry per child. Each child gets server-side storage, sensors, services, and the bundled Lovelace card.\n\nIf you remove a child later, its diary is kept for {days} days and can be restored by adding the child again.",
         "data": {
           "name": "Child name",
           "date_of_birth": "Date of birth"
+        }
+      },
+      "restore": {
+        "title": "Restore a diary?",
+        "description": "These diaries were kept when a child was removed from Baby Tracker. Choose one to bring back all its records and access rules, or start a new empty diary.\n\nA kept diary is deleted for good {days} days after the child was removed.",
+        "data": {
+          "diary": "Diary"
+        },
+        "data_description": {
+          "diary": "Restoring keeps every record. You can still change the name and date of birth in the next step."
         }
       },
       "reconfigure": {

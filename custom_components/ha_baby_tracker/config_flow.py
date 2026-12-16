@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import timezone
 from typing import Any
 from uuid import uuid4
 
@@ -15,9 +16,15 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
+from homeassistant.util import dt as dt_util
+
 from .const import CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL, DOMAIN
+from .model import RETAINED_DAYS, retained_label
+from .retained import CONF_RESTORE_DIARY, async_list_retained
 
 CONF_DATE_OF_BIRTH = "date_of_birth"
+CONF_DIARY = "diary"
+NEW_DIARY = "new"
 
 
 class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -25,11 +32,21 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._retained: dict[str, dict[str, Any]] | None = None
+        self._restore_id: str | None = None
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Handle the user setup step."""
+        if self._retained is None:
+            # A diary kept from a removed child can be restored (5.4.4).
+            self._retained = await async_list_retained(self.hass)
+            if self._retained:
+                return await self.async_step_restore()
         errors: dict[str, str] = {}
+        restoring = self._retained.get(self._restore_id) if self._restore_id else None
 
         if user_input is not None:
             name = str(user_input.get(CONF_NAME, "")).strip()
@@ -44,24 +61,63 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         reason="name_exists", description_placeholders={"name": name}
                     )
                 await self.async_set_unique_id(uuid4().hex)
+                data = {
+                    CONF_NAME: name,
+                    CONF_DATE_OF_BIRTH: user_input.get(CONF_DATE_OF_BIRTH),
+                }
+                if restoring is not None:
+                    data[CONF_RESTORE_DIARY] = self._restore_id
                 return self.async_create_entry(
                     title=name,
                     options={CONF_SHOW_PANEL: True},
-                    data={
-                        CONF_NAME: name,
-                        CONF_DATE_OF_BIRTH: user_input.get(CONF_DATE_OF_BIRTH),
-                    },
+                    data=data,
                 )
 
+        name_key = (vol.Required(CONF_NAME, default=restoring["name"]) if restoring
+                    else vol.Required(CONF_NAME))
+        dob = restoring.get("date_of_birth") if restoring else None
+        dob_key = (vol.Optional(CONF_DATE_OF_BIRTH, description={"suggested_value": dob})
+                   if dob else vol.Optional(CONF_DATE_OF_BIRTH))
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_NAME): selector.TextSelector(),
-                    vol.Optional(CONF_DATE_OF_BIRTH): selector.DateSelector(),
+                    name_key: selector.TextSelector(),
+                    dob_key: selector.DateSelector(),
                 }
             ),
             errors=errors,
+            description_placeholders={"days": str(RETAINED_DAYS)},
+        )
+
+    async def async_step_restore(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Restore a diary kept from a removed child, or start a new empty one."""
+        retained = self._retained or {}
+        if user_input is not None:
+            choice = user_input.get(CONF_DIARY)
+            self._restore_id = choice if choice in retained else None
+            return await self.async_step_user()
+        language = self.hass.config.language or "en"
+        try:
+            tz = dt_util.get_time_zone(self.hass.config.time_zone) or timezone.utc
+        except Exception:  # noqa: BLE001 - only the label's date
+            tz = timezone.utc
+        options = [
+            selector.SelectOptionDict(value=diary_id, label=retained_label(item, language, tz=tz))
+            for diary_id, item in retained.items()
+        ]
+        options.append(selector.SelectOptionDict(
+            value=NEW_DIARY,
+            label="Nowy, pusty dziennik" if language.lower().startswith("pl") else "New empty diary"))
+        return self.async_show_form(
+            step_id="restore",
+            data_schema=vol.Schema({
+                vol.Required(CONF_DIARY, default=options[0]["value"]): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST)),
+            }),
+            description_placeholders={"days": str(RETAINED_DAYS)},
         )
 
     async def async_step_reconfigure(

@@ -734,7 +734,7 @@ This is not a raw Store backup or an automatic restore file.
 - Linked feeding/lactation records are saved together. A failed timer stop keeps the timer visible so it can be retried.
 - Storage writes are atomic and the files use Home Assistant's private Store option. The integration reads the saved state back before reporting success.
 - Per-child household access rules independently control feature visibility, reading and execution. Defaults allow household record access; administrators can restrict features to administrators or named active accounts. Explicit named-user rules also apply to administrators. Sidebar visibility is a separate feature and does not grant record or export access.
-- Removing a child config entry removes that child's Store file.
+- Removing a child config entry keeps that child's diary for 30 days and then deletes it; see [Removing a child](#removing-a-child).
 - Limit: each child keeps at most 10 000 records per category (feeding, lactation, diapers, sleep, growth, breastfeeding sessions). From 9 000 records in a category, **Settings → Repairs** shows a reminder to export. Above 10 000, the oldest records of that category are removed on the next save, so export regularly if you keep long histories.
 - With a Dashboard (HACS plugin) download and the integration installed together, the card loads from exactly one of them (the newer copy) without a repair or a banner; see [Nothing to do when you update](#nothing-to-do-when-you-update). A copy at another path (for example a v4 `ha-baby-tracker.js` under `/local`) is left to you.
 - The bundled card still has localStorage fallback when the backend is absent. Users sharing the same browser profile and Home Assistant origin also share that local data.
@@ -745,6 +745,17 @@ This is not a raw Store backup or an automatic restore file.
 - Recent journals sort saved event times (or the measurement date for growth), so importing an older record does not make it the newest event. They use the same HA display date/clock preferences as History. The Sleep tab shares the canonical midnight split and overlap union; missing duration keeps the full daily total unknown.
 - Milk totals include explicit ml values and numeric bottle amounts; minutes, grams and unspecified breastfeed volumes are unknown. Missing milk volumes, sleep durations and dates are shown separately; “—” means no known total, not zero.
 - Growth provides separate weight (kg) and height (cm) SVG charts with calendar date spacing, all/30/90/365-day periods and Chart/Data views using the same measurements. The date is the measurement date, not when it was entered. Missing values and undated measurements remain in Data; they are excluded from plotted points. Select a point by tapping its labelled button or using keyboard focus, Enter/Space and arrow/Home/End keys. Head circumference remains in the measurement journal.
+
+### Removing a child
+
+Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ → Delete**) no longer destroys its diary at once. This helps when you remove and add the integration entry again, for example while troubleshooting.
+
+- All records and the child's access rules are kept as a private copy in Home Assistant's storage, with the child's name, the number of records and the removal date. A child with no records leaves nothing to keep.
+- When you add a child again, Baby Tracker asks whether to restore a kept diary, for example "Ola (12 records, removed 2026-12-16)", or to start a new empty diary. Restoring brings back every record; the child gets new entities that work like before (check automations that used the old entity IDs).
+- A kept diary is deleted for good 30 days after the removal (checked whenever Baby Tracker starts). Export the data first if you need it longer.
+- Removing the last child still removes the card resource and the sidebar panel the integration created, as before.
+
+**Usuwanie dziecka.** Usunięcie dziecka nie kasuje od razu jego dziennika. Wszystkie wpisy i zasady dostępu są przechowywane przez 30 dni. Gdy ponownie dodasz dziecko, Baby Tracker zapyta, czy przywrócić zachowany dziennik (np. „Ola (12 wpisów, usunięty 16.12.2026)”), czy zacząć nowy, pusty. Po 30 dniach zachowana kopia jest usuwana na stałe, więc jeśli potrzebujesz danych dłużej, najpierw je wyeksportuj.
 
 ## FAQ
 
