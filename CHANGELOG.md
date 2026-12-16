@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.4.4 (Unreleased)
+## 5.4.4 (2026-12-16)
 
 - A record saved on a phone whose clock runs more than five minutes ahead of Home Assistant no longer becomes the "last" one. The "Last feeding" and "Last diaper" sensors (Ostatnie karmienie, Ostatnia pielucha) and the Tile and Compact cards ("since feeding", last feeding and diaper) now count from the latest record that has already happened, like "Since last feeding" and the weekly rhythm already did. The record itself is kept and counts as soon as its time comes. The Tile no longer shows "Check date" in that case.
 - The Repairs notice "diary is almost full" (dziennik jest prawie pełny) now says in plain words why it appears, what happens if you do nothing (the oldest records over the limit are removed) and what to do: export the data (Eksport danych JSON) and keep the file as an archive. Category names are shown in your language.
