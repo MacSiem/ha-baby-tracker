@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.4.4 (Unreleased)
+
+- A record saved on a phone whose clock runs more than five minutes ahead of Home Assistant no longer becomes the "last" one. The "Last feeding" and "Last diaper" sensors (Ostatnie karmienie, Ostatnia pielucha) and the Tile and Compact cards ("since feeding", last feeding and diaper) now count from the latest record that has already happened, like "Since last feeding" and the weekly rhythm already did. The record itself is kept and counts as soon as its time comes. The Tile no longer shows "Check date" in that case.
 ## 5.4.3 (2026-12-07)
 
 - The Baby Tracker integration is available in HACS. With the card on its own (Dashboard entry, no integration), administrators now see a short note in the full card on what only the integration provides, with a link to the new README section "Move to the integration". The note can be closed and stays closed until the next minor version. Household members, Tile and Compact cards never show it, and the card keeps working with your records in this browser as before.

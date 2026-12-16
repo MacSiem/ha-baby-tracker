@@ -308,11 +308,19 @@ def entry_timestamp_ms(entry: dict[str, Any]) -> int | None:
 
 
 def last_entry_datetime(
-    entries: list[dict[str, Any]], *, tz: tzinfo = timezone.utc
+    entries: list[dict[str, Any]], *, tz: tzinfo = timezone.utc, now: datetime | None = None
 ) -> datetime | None:
-    """Return the newest timestamp as a datetime."""
+    """Return the newest past timestamp as a datetime.
+
+    A record further than CLOCK_SKEW_MS ahead of ``now`` (for example saved by
+    a phone whose clock runs ahead) is a future record, not the latest one,
+    exactly as in the daily summary. Within the skew it is kept as recorded.
+    """
+    current = now if now is not None else datetime.now(tz=timezone.utc)
+    now_ms = int(current.timestamp() * 1000)
     timestamps = [entry_timestamp_ms(entry) for entry in entries]
     known = [value for value in timestamps if value is not None
+             if value <= now_ms + CLOCK_SKEW_MS
              if _datetime_from_epoch_ms(value, tz) is not None]
     if not known:
         return None

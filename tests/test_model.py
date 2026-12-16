@@ -354,6 +354,19 @@ class TimestampSafetyTest(unittest.TestCase):
         self.assertEqual("2026-10-25T02:10:00+01:00", result.isoformat())
         self.assertEqual(1, result.fold)
 
+    def test_latest_record_ignores_a_phone_clock_ahead_of_home_assistant(self) -> None:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        now_ms = int(now.timestamp() * 1000)
+        past = {"timestamp": now_ms - 7_200_000}
+        for ahead, expected in ((6, now_ms + 6), (299_000, now_ms + 299_000),
+                                (301_000, now_ms - 7_200_000), (86_400_000, now_ms - 7_200_000)):
+            with self.subTest(ahead=ahead):
+                result = self.model.last_entry_datetime(
+                    [past, {"timestamp": now_ms + ahead}], now=now)
+                self.assertEqual(expected, int(result.timestamp() * 1000))
+        self.assertIsNone(self.model.last_entry_datetime(
+            [{"timestamp": now_ms + 3_600_000}], now=now))
+
 
 if __name__ == "__main__":
     unittest.main()

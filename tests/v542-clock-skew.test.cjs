@@ -2,7 +2,8 @@
 // 5.4.2: Home Assistant's clock may run ahead of the browser's (records saved
 // with HA's time, such as timers, actions or automations). A record up to
 // 300 s ahead of the browser's now is a record of now; further ahead it keeps
-// the date hint.
+// the date hint in the weekly rhythm. 5.4.4: Tile and Compact ignore such a
+// future record, like the sensors, and count from the latest past one.
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {JSDOM}=require('jsdom');
 const source=fs.readFileSync('custom_components/ha_baby_tracker/www/ha-baby-tracker.js','utf8');
 const NOW=Date.parse('2026-10-20T10:00:00Z');
@@ -26,7 +27,9 @@ for(const [ahead,skew] of [[6,true],[299000,true],[301000,false]]) {
  test(`tile "since feeding" with a record ${ahead} ms ahead of the browser clock`,t=>{
   const f=fixture(t,{ahead});f.card._updateSmallFactsV53();
   const text=f.root.querySelector('[data-baby-fact="feeding-short"]').textContent;
-  assert.equal(text,skew?'0 min':'Check date');
+  assert.equal(text,skew?'0 min':'2 h 0 min');
+  const last=f.root.querySelector('[data-baby-fact="feeding"]')?.textContent;
+  if(last!==undefined)assert.match(last,skew?/60 ml/:/90 ml/);
  });
  test(`weekly rhythm "since feeding" with a record ${ahead} ms ahead (pl)`,t=>{
   const f=fixture(t,{ahead,variant:'full',lang:'pl'});let container=f.root.getElementById('weeklyStats');if(!container){container=f.w.document.createElement('div');container.id='weeklyStats';f.root.append(container);}
@@ -35,3 +38,11 @@ for(const [ahead,skew] of [[6,true],[299000,true],[301000,false]]) {
   assert.equal(/Sprawdź przyszłą datę karmienia/.test(container.textContent),!skew);
  });
 }
+
+test('compact "last feeding" skips a record from a phone clock an hour ahead (5.4.4)',t=>{
+ const f=fixture(t,{ahead:3600000,variant:'compact'});f.card._updateSmallFactsV53();
+ const last=f.root.querySelector('[data-baby-fact="feeding"]');
+ assert.ok(last,'compact card shows the last feeding');
+ assert.match(last.textContent,/90 ml/);
+ assert.doesNotMatch(last.textContent,/60 ml/);
+});

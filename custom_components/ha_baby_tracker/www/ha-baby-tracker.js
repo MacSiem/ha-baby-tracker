@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.4.3 (2026-12-07) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.4 (2026-12-16) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,7 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.4.3';
+const HA_BABY_TRACKER_VERSION = '5.4.4';
 const BABY_DOMAIN = 'ha_baby_tracker';
 // The integration can be downloaded from the HACS catalog. Only then does the
 // card on its own tell administrators about it (a note in the full card and
@@ -2531,7 +2531,7 @@ class HaBabyTracker extends HTMLElement {
     if(this._variantV53()==='full')return;
     const pl=this._lang==='pl',noRead=pl?'Brak uprawnień':'No read permission',empty=pl?'Brak wpisu':'No record',notice=this._savedRecordsReadNoticeV3();
     const text=(key,value)=>{const node=this.shadowRoot.querySelector('[data-baby-fact="'+key+'"]');if(node&&node.textContent!==value){node.textContent=value;node.title=value;}};
-    const baby=this.getCurrentBaby(),latest=feature=>[...(this[feature+'Data'].get(baby)||[])].sort((a,b)=>(this._historyInstant(b)||0)-(this._historyInstant(a)||0))[0];
+    const baby=this.getCurrentBaby(),feedNow=Date.now(),latest=feature=>[...(this[feature+'Data'].get(baby)||[])].filter(row=>!(this._historyInstant(row)>feedNow+BABY_CLOCK_SKEW_MS)).sort((a,b)=>(this._historyInstant(b)||0)-(this._historyInstant(a)||0))[0];
     for(const category of ['feeding','diapers']){
       if(!this._permissionRuleV53(category,'visible')){text(category,'—');continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
@@ -2540,8 +2540,8 @@ class HaBabyTracker extends HTMLElement {
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
       text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+' ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
     }
-    const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),feedNow=Date.now(),minutes=feedTime===null||feedTime===undefined?null:feedTime>feedNow+BABY_CLOCK_SKEW_MS?-1:Math.max(0,Math.floor((feedNow-feedTime)/60000));
-    text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<0?(pl?'Sprawdź datę':'Check date'):minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
+    const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.max(0,Math.floor((feedNow-feedTime)/60000));
+    text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
     const now=Date.now();let model;
     try{model=!notice?this._rhythmModelV53(now):null;}catch(_){model=null;}
     const today=model?.days.find(day=>day.isToday);
