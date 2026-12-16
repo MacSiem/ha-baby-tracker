@@ -31,6 +31,14 @@ class TranslationPlaceholderTest(unittest.TestCase):
                     with self.subTest(language=file.stem, key=path):
                         self.assertEqual(set(PLACEHOLDER.findall(text)), set(PLACEHOLDER.findall(en[path])))
 
+    def test_fixable_issues_put_their_text_in_the_fix_flow(self) -> None:
+        # hassfest: "description" and "fix_flow" are mutually exclusive.
+        for file in TRANSLATIONS.glob("*.json"):
+            issues = json.loads(file.read_text(encoding="utf-8")).get("issues", {})
+            for key, issue in issues.items():
+                with self.subTest(language=file.stem, issue=key):
+                    self.assertFalse("description" in issue and "fix_flow" in issue)
+
 
 if __name__ == "__main__":
     unittest.main()
