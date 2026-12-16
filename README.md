@@ -72,7 +72,12 @@ Visibility, reading and actions are independent. Choose household, administrator
 or named accounts, then explicitly save. Administrators do not bypass an
 explicit account allowlist. Policy changes use a revision check; a conflict or
 unconfirmed save requires a fresh read. Native Home Assistant resource permissions
-still apply. Household users cannot manage children, migration or policy.
+still apply. Household users cannot manage children, migration or policy; in
+**Config** they see these controls greyed out with the reason, and a category
+they may read but not log shows a short note.
+
+In Full, saving a form offers **Undo** for 10 seconds, which removes exactly the
+records that were saved. A double tap on a save or Undo button sends one request.
 
 In Full, administrators can choose the card view and **Add to dashboard**.
 Choose an existing dashboard, view and grid section, review the inert preview,
@@ -109,6 +114,8 @@ before starting another export.
 | Per-child sensors from logged entries | Logging entries (card / service / Assist) |
 | Sleep & breastfeeding timers state | Starting/stopping timers |
 | Migration prompt from v4 localStorage | Confirming the migration |
+| Reminder notifications once turned on; removed by the next record | Turning reminders on per child (Options, off by default) |
+| Keeping a removed child's diary for 30 days | Choosing to restore it when adding the child again |
 
 ## Screenshots
 
