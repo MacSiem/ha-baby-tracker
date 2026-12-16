@@ -1014,6 +1014,8 @@ function _restoreBabyManualFields(card,fields) {
   }
 }
 const BABY_FAMILY_CSS = `
+.baby-locked { opacity:.65;margin:0 0 12px;padding:8px 12px;border:1px dashed var(--divider-color,#888);border-radius:8px;font-size:14px; }
+.baby-locked button { cursor:not-allowed; }
 /* Native targets and complete navigation, measured against this card's content. */
 *, *::before, *::after { box-sizing:border-box; }
 button, input:not([type=checkbox]):not([type=radio]), select, textarea, summary { min-height:44px !important; min-width:44px; max-width:100%; }
@@ -2914,7 +2916,9 @@ class HaBabyTracker extends HTMLElement {
         else for (const id of views[tab]) replace(root.querySelector('#'+id));
       }
       if (tab !== 'history' && !this._featureAllowedV53(tab,'execute')) {
-        pane?.querySelectorAll('input,select,textarea,button').forEach(node => { if (!node.closest('.growth-controls')) { node.disabled=true;node.title=this._lang==='pl'?'Brak uprawnień do tej akcji.':'No permission to run this action.'; } });
+        const why=this._lang==='pl'?'Brak uprawnień do tej akcji. Możesz przeglądać wpisy; o dodawanie poproś administratora.':'No permission to run this action. You can view records; ask an administrator to let you log them.';
+        pane?.querySelectorAll('input,select,textarea,button').forEach(node => { if (!node.closest('.growth-controls')) { node.disabled=true;node.title=why; } });
+        if(pane){const note=this.ownerDocument.createElement('p');note.className='baby-locked';note.setAttribute('role','note');note.textContent='🔒 '+why;pane.prepend(note);}
         const quick=root.querySelector('[data-quick-tab="'+tab+'"]');if(quick)quick.disabled=true;
       }
     }
@@ -3207,6 +3211,7 @@ class HaBabyTracker extends HTMLElement {
         map.set(baby, records);
       }
       if (!this._saveData()) throw new Error('Local save was not confirmed');
+      if (this._backendAvailable) this._offerUndoV544(saved, baby, context);
       return true;
     } catch (e) {
       if (!this._backendAvailable) {
@@ -3220,6 +3225,29 @@ class HaBabyTracker extends HTMLElement {
     } finally {
       this._entryWritePending = false;
     }
+  }
+
+  // A saved form can be undone for 10 s; one tap sends one delete per record.
+  _offerUndoV544(saved, baby, context) {
+    const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id);
+    this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();if(!records.length)return;
+    const box=document.createElement('div'),button=document.createElement('button');
+    box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
+    box.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
+    box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';
+    const timer=window.setTimeout(()=>box.remove(),10000);
+    button.addEventListener('click',async()=>{
+      if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);
+      let ok=true;
+      for(const {category,entry} of records){
+        if(!(ok=ok&&this._timerAuthorityMatchesV3(context)))break;
+        try{ok=(await this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id}))?.deleted===true;}catch(_){ok=false;}
+        const map=this[category+'Data'];if(ok&&map?.has(baby))map.set(baby,map.get(baby).filter(item=>item.id!==entry.id));
+      }
+      box.remove();this.updateAllDisplays();
+      this._showToast(ok?(pl?'Cofnięto wpis.':'Entry undone.'):(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w Historii.':'Undo was not confirmed. Check the entry in History.'),ok?'info':'error');
+    });
+    this.shadowRoot.append(box);
   }
 
   _timerAuthorityV3() {
@@ -5126,7 +5154,7 @@ ${BABY_FAMILY_CSS}
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${this.babies.map(b => `<div>${_esc(b.name)}</div>`).join('')}
         </div>
-        ${this.hass?.user?.is_admin ? `<a class="manage-children-link" href="/config/integrations/dashboard" style="color:var(--bento-primary,#3B82F6)">${this._lang === 'pl' ? 'Zarządzaj dziećmi w Home Assistant' : 'Manage children in Home Assistant'}</a>` : `<p>${this._lang === 'pl' ? 'Administrator może zarządzać dziećmi w ustawieniach Home Assistant.' : 'An administrator can manage children in Home Assistant settings.'}</p>`}
+        ${this.hass?.user?.is_admin ? `<a class="manage-children-link" href="/config/integrations/dashboard" style="color:var(--bento-primary,#3B82F6)">${this._lang === 'pl' ? 'Zarządzaj dziećmi w Home Assistant' : 'Manage children in Home Assistant'}</a>` : `<div class="baby-locked" aria-disabled="true"><button type="button" disabled>${this._lang === 'pl' ? '🔒 Zarządzaj dziećmi · 🔒 Dostęp domowników' : '🔒 Manage children · 🔒 Household access'}</button><p>${this._lang === 'pl' ? 'Tylko administrator może dodawać dzieci i zmieniać, kto widzi i zapisuje ich wpisy (Ustawienia Home Assistant i ta zakładka po zalogowaniu jako administrator).' : 'Only an administrator can add children and change who sees and logs their records (Home Assistant settings, and this tab when signed in as an administrator).'}</p></div>`}
         ` : `
         <div id="children-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${this.babies.map((b, i) => `
