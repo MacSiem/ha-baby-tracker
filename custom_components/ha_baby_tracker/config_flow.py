@@ -27,7 +27,7 @@ from .const import (
     DOMAIN,
 )
 from .notifications import async_send_test, available_notify_services
-from .model import RETAINED_DAYS, retained_label
+from .model import RETAINED_DAYS, retained_option_label
 from .retained import CONF_RESTORE_DIARY, async_list_retained
 
 CONF_DATE_OF_BIRTH = "date_of_birth"
@@ -108,23 +108,23 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             choice = user_input.get(CONF_DIARY)
             self._restore_id = choice if choice in retained else None
             return await self.async_step_user()
-        language = self.hass.config.language or "en"
         try:
             tz = dt_util.get_time_zone(self.hass.config.time_zone) or timezone.utc
         except Exception:  # noqa: BLE001 - only the label's date
             tz = timezone.utc
         options = [
-            selector.SelectOptionDict(value=diary_id, label=retained_label(item, language, tz=tz))
+            selector.SelectOptionDict(value=diary_id, label=retained_option_label(item, tz=tz))
             for diary_id, item in retained.items()
         ]
         options.append(selector.SelectOptionDict(
             value=NEW_DIARY,
-            label="Nowy, pusty dziennik" if language.lower().startswith("pl") else "New empty diary"))
+            label="New empty diary"))  # shown in the user's language via translation_key
         return self.async_show_form(
             step_id="restore",
             data_schema=vol.Schema({
                 vol.Required(CONF_DIARY, default=options[0]["value"]): selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST)),
+                    selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST,
+                                                  translation_key="restore_diary")),
             }),
             description_placeholders={"days": str(RETAINED_DAYS)},
         )

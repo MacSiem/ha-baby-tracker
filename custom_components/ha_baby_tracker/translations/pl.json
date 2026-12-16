@@ -16,7 +16,7 @@
           "diary": "Dziennik"
         },
         "data_description": {
-          "diary": "Przywrócenie zachowuje wszystkie wpisy. Imię i datę urodzenia możesz zmienić w następnym kroku."
+          "diary": "Przywrócenie zachowuje wszystkie wpisy. Imię i datę urodzenia możesz zmienić w następnym kroku. Każdy zachowany dziennik jest opisany tak: imię · liczba wpisów · data usunięcia dziecka."
         }
       },
       "reconfigure": {
@@ -387,6 +387,11 @@
         "diapers": "Pieluszki",
         "sleep": "Sen",
         "growth": "Pomiary"
+      }
+    },
+    "restore_diary": {
+      "options": {
+        "new": "Nowy, pusty dziennik"
       }
     }
   },

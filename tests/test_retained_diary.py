@@ -47,6 +47,11 @@ class RetainedDiaryTests(unittest.TestCase):
             self.assertIn(f"({count} {word},", self.model.retained_label({**item, "entries": count}, "pl"))
         self.assertIn("(1 record,", self.model.retained_label({**item, "entries": 1}, "en"))
 
+    def test_restore_option_label_is_language_neutral(self) -> None:
+        item = {"name": "Ola", "entries": 12, "removed_at": "2026-12-15T23:30:00+00:00"}
+        self.assertEqual("Ola · 12 · 2026-12-15", self.model.retained_option_label(item))
+        self.assertEqual("Ola · 0 · ?", self.model.retained_option_label({"name": "Ola", "removed_at": "x"}))
+
     def test_removal_keeps_the_copy_before_deleting_files(self) -> None:
         source = (COMPONENT / "__init__.py").read_text(encoding="utf-8")
         remove = source[source.index("async def async_remove_entry"):source.index("async def _async_options_updated")]

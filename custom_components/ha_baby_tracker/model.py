@@ -470,6 +470,20 @@ def retained_label(item: dict[str, Any], language: str, *, tz: tzinfo = timezone
     return f"{name} ({count} {word}, removed {when})"
 
 
+def retained_option_label(item: dict[str, Any], *, tz: tzinfo = timezone.utc) -> str:
+    """Language-neutral restore option: 'Ola · 12 · 2026-12-16'.
+
+    Config-flow option labels are built once on the server, so they cannot
+    follow each user's UI language; the step text explains the three parts.
+    """
+    count = int(item.get("entries") or 0)
+    try:
+        removed = datetime.fromisoformat(str(item.get("removed_at"))).astimezone(tz).date().isoformat()
+    except ValueError:
+        removed = "?"
+    return f"{item.get('name') or '?'} · {count} · {removed}"
+
+
 def reminder_step(
     *, last_ms: int | None, hours: float | None, now_ms: int, notified_for: int | None
 ) -> tuple[str | None, int | None]:

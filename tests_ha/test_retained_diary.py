@@ -60,7 +60,10 @@ async def test_remove_then_add_again_restores_every_record(hass: HomeAssistant, 
     assert result["step_id"] == "restore"
     options = result["data_schema"].schema["diary"].config["options"]
     assert [option["value"] for option in options] == [*kept, "new"]
-    assert options[0]["label"].startswith("Ola (3 records, removed ")
+    # Labels are built on the server, so they carry no words; "new" is
+    # translated in the user's own UI language through translation_key.
+    assert options[0]["label"].startswith("Ola · 3 · ")
+    assert result["data_schema"].schema["diary"].config["translation_key"] == "restore_diary"
     chosen = await hass.config_entries.flow.async_configure(result["flow_id"], {"diary": next(iter(kept))})
     assert chosen["step_id"] == "user"
     done = await hass.config_entries.flow.async_configure(chosen["flow_id"], {CONF_NAME: "Ola"})

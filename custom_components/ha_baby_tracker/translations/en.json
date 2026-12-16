@@ -16,7 +16,7 @@
           "diary": "Diary"
         },
         "data_description": {
-          "diary": "Restoring keeps every record. You can still change the name and date of birth in the next step."
+          "diary": "Restoring keeps every record. You can still change the name and date of birth in the next step. Each kept diary is shown as: name · number of records · date the child was removed."
         }
       },
       "reconfigure": {
@@ -387,6 +387,11 @@
         "diapers": "Diapers",
         "sleep": "Sleep",
         "growth": "Growth"
+      }
+    },
+    "restore_diary": {
+      "options": {
+        "new": "New empty diary"
       }
     }
   },
