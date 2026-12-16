@@ -42,6 +42,15 @@ ISSUE_STORAGE_NEAR_LIMIT = "storage_near_limit"
 # of that category are trimmed on the next save.
 CAPACITY_WARNING_ENTRIES = MAX_CATEGORY_ENTRIES * 9 // 10
 EXPORT_HELP_URL = "https://github.com/MacSiem/ha-baby-tracker#reviewed-json-export"
+# Category names in the Repairs text (English, Polish).
+CATEGORY_LABELS = {
+    "feeding": ("feeding", "karmienie"),
+    "lactation": ("lactation", "laktacja"),
+    "diapers": ("diapers", "pieluchy"),
+    "sleep": ("sleep", "sen"),
+    "growth": ("growth", "wzrost"),
+    "bf_sessions": ("breastfeeding sessions", "sesje karmienia piersią"),
+}
 # How many recent saves ``undo_last`` can step back through (in memory only).
 RECENT_SAVES_LIMIT = 20
 
@@ -419,7 +428,10 @@ class BabyTrackerStorage:
                 translation_key=ISSUE_STORAGE_NEAR_LIMIT,
                 translation_placeholders={
                     "child": entry.title if entry else self.entry_id,
-                    "categories": ", ".join(f"{category} ({count})" for category, count in near),
+                    "categories": ", ".join(
+                        f"{CATEGORY_LABELS[category][0]} ({count})" for category, count in near),
+                    "categories_pl": ", ".join(
+                        f"{CATEGORY_LABELS[category][1]} ({count})" for category, count in near),
                     "limit": str(MAX_CATEGORY_ENTRIES),
                     "threshold": str(CAPACITY_WARNING_ENTRIES),
                 },

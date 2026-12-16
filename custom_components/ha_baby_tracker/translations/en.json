@@ -298,8 +298,8 @@
   },
   "issues": {
     "storage_near_limit": {
-      "title": "{child}: Baby Tracker storage is almost full",
-      "description": "{child} has {categories} records. Each category keeps at most {limit} records; this reminder appears from {threshold}. When a category goes over {limit}, its oldest records are removed on the next save.\n\nExport the data now: open the Baby Tracker card or panel, choose **Export data (JSON)**, review the file and save it. The reminder disappears when every category is below {threshold} records."
+      "title": "{child}: the Baby Tracker diary is almost full",
+      "description": "**Why you see this:** {child} has a lot of records in: {categories}. Baby Tracker keeps up to {limit} records per category, and this notice appears from {threshold}.\n\n**What happens if you do nothing:** nothing breaks. When a category goes over {limit}, its oldest records are removed automatically on the next save, so they are lost.\n\n**What to do:** keep the old records as an archive. Open the Baby Tracker card or panel, choose **Export data (JSON)**, check the file and save it somewhere safe. If you no longer need the oldest records, you can also delete them in History. This notice goes away by itself when every category is below {threshold} records."
     }
   },
   "selector": {

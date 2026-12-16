@@ -298,8 +298,8 @@
   },
   "issues": {
     "storage_near_limit": {
-      "title": "{child}: magazyn Baby Tracker jest prawie pełny",
-      "description": "{child} ma wpisy: {categories}. Każda kategoria przechowuje najwyżej {limit} wpisów; to przypomnienie pojawia się od {threshold}. Gdy kategoria przekroczy {limit}, przy następnym zapisie najstarsze wpisy tej kategorii zostaną usunięte.\n\nWyeksportuj dane teraz: otwórz kartę lub panel Baby Tracker, wybierz **Eksport danych (JSON)**, sprawdź plik i zapisz go. Przypomnienie zniknie, gdy każda kategoria będzie miała mniej niż {threshold} wpisów."
+      "title": "{child}: dziennik Baby Tracker jest prawie pełny",
+      "description": "**Dlaczego to widzisz:** {child} ma dużo wpisów w kategoriach: {categories_pl}. Baby Tracker przechowuje do {limit} wpisów w każdej kategorii, a to powiadomienie pojawia się od {threshold}.\n\n**Co się stanie, jeśli nic nie zrobisz:** nic się nie zepsuje. Gdy kategoria przekroczy {limit}, przy następnym zapisie jej najstarsze wpisy zostaną usunięte automatycznie, więc przepadną.\n\n**Co zrobić:** zachowaj stare wpisy jako archiwum. Otwórz kartę lub panel Baby Tracker, wybierz **Eksport danych (JSON)**, sprawdź plik i zapisz go w bezpiecznym miejscu. Jeśli najstarsze wpisy nie są już potrzebne, możesz też usunąć je w Historii. To powiadomienie zniknie samo, gdy każda kategoria będzie miała mniej niż {threshold} wpisów."
     }
   },
   "selector": {

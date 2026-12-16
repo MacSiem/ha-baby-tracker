@@ -60,6 +60,7 @@ async def test_reaching_ninety_percent_raises_export_reminder_and_clears_below(h
     assert issue.learn_more_url == EXPORT_HELP_URL
     assert issue.translation_placeholders["child"] == "Ola"
     assert issue.translation_placeholders["categories"] == f"diapers ({CAPACITY_WARNING_ENTRIES})"
+    assert issue.translation_placeholders["categories_pl"] == f"pieluchy ({CAPACITY_WARNING_ENTRIES})"
     assert issue.translation_placeholders["limit"] == "10000"
 
     assert await storage.async_delete_entry("diapers", saved["id"])
