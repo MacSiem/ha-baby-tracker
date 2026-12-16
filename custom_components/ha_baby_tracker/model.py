@@ -468,3 +468,24 @@ def retained_label(item: dict[str, Any], language: str, *, tz: tzinfo = timezone
     word = "record" if count == 1 else "records"
     when = removed.isoformat() if removed else "?"
     return f"{name} ({count} {word}, removed {when})"
+
+
+def reminder_step(
+    *, last_ms: int | None, hours: float | None, now_ms: int, notified_for: int | None
+) -> tuple[str | None, int | None]:
+    """Decide one reminder: (action, remembered period).
+
+    A period starts at the latest matching record (``last_ms``). Once it is
+    ``hours`` old one notification is sent and the period is remembered, so it
+    is never repeated (not even after a restart) until a newer record starts a
+    new period; that newer record also dismisses the notification. Off (no
+    hours) or no record at all: nothing to remind, an old notification goes.
+    Actions: None, "notify" (replaces an older one) or "dismiss".
+    """
+    if not hours or hours <= 0 or last_ms is None:
+        return ("dismiss" if notified_for is not None else None), None
+    if notified_for == last_ms:
+        return None, notified_for
+    if now_ms - last_ms >= hours * 3_600_000:
+        return "notify", last_ms
+    return ("dismiss" if notified_for is not None else None), None

@@ -42,9 +42,24 @@
     "step": {
       "init": {
         "title": "Opcje Baby Tracker",
+        "description": "Przypomnienia są wyłączone, gdy ustawisz 0. Po włączeniu Home Assistant pokaże jedno powiadomienie dla tego dziecka, gdy od ostatniego wpisu minie ustawiony czas, i usunie je, gdy tylko zostanie zapisany nowy wpis. Powiadomienie nie powtarza się, także po ponownym uruchomieniu.",
         "data": {
-          "show_panel": "Pokaż panel boczny (dostęp do dziecka według ustawień Dostęp domowników)"
+          "show_panel": "Pokaż panel boczny (dostęp do dziecka według ustawień Dostęp domowników)",
+          "feeding_reminder_hours": "Przypomnij, gdy od ostatniego karmienia minie tyle godzin",
+          "diaper_reminder_hours": "Przypomnij, gdy od ostatniej zmiany pieluchy minie tyle godzin",
+          "notify_services": "Wyślij też na te telefony lub usługi powiadomień (opcjonalnie)",
+          "send_test": "Wyślij teraz powiadomienie testowe"
+        },
+        "data_description": {
+          "feeding_reminder_hours": "0 = wyłączone. Na przykład 3 oznacza przypomnienie 3 godziny po ostatnim karmieniu.",
+          "diaper_reminder_hours": "0 = wyłączone.",
+          "notify_services": "Na przykład notify.mobile_app_twoj_telefon. Usługa, której już nie ma, jest pomijana i odnotowana w dzienniku.",
+          "send_test": "Wysyła test do powiadomień Home Assistant i do usług wybranych powyżej, a potem pokazuje, dokąd dotarł."
         }
+      },
+      "test_sent": {
+        "title": "Wysłano powiadomienie testowe",
+        "description": "Wysłano do: {sent}.\n\nNiedostępne (pominięte): {missing}.\n\nZatwierdź, aby zapisać te ustawienia."
       }
     }
   },

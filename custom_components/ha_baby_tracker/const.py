@@ -46,3 +46,9 @@ def signal_child_updated(entry_id: str) -> str:
 def signal_child_record_added(entry_id: str) -> str:
     """Internal post-commit notification; public bus invalidations cannot forge it."""
     return f"{DOMAIN}_{entry_id}_record_added"
+
+# Optional reminders (5.4.4), per child in Options. 0 hours = off (default).
+CONF_FEEDING_REMINDER = "feeding_reminder_hours"
+CONF_DIAPER_REMINDER = "diaper_reminder_hours"
+CONF_NOTIFY_SERVICES = "notify_services"
+DATA_REMINDERS = "reminders"

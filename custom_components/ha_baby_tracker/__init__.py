@@ -11,7 +11,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, callback, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -21,6 +21,7 @@ from .const import (
     DATA_FRONTEND_REGISTERED,
     DATA_PANEL_REGISTERED,
     DATA_PANEL_REQUESTERS,
+    DATA_REMINDERS,
     DATA_SERVICES_REGISTERED,
     DATA_STORES,
     DATA_WS_REGISTERED,
@@ -59,6 +60,7 @@ from .frontend import (
     async_unregister_panel,
 )
 from .storage import BabyTrackerStorage, storage_issue_id
+from .notifications import ReminderNotifier, async_remove_reminders
 from .retained import (
     CONF_RESTORE_DIARY,
     async_discard_retained,
@@ -205,6 +207,18 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
+    # Optional reminders; with both off (the default) nothing is read or sent.
+    notifier = ReminderNotifier(hass, entry, storage)
+    bucket.setdefault(DATA_REMINDERS, {})[entry.entry_id] = notifier
+
+    @callback
+    def _stop_reminders() -> None:
+        notifier.async_stop()
+        bucket.get(DATA_REMINDERS, {}).pop(entry.entry_id, None)
+
+    entry.async_on_unload(_stop_reminders)
+    await notifier.async_start()
+
     _LOGGER.debug("HA Baby Tracker set up child %s (%s)", entry.title, entry.entry_id)
     return True
 
@@ -277,6 +291,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
                         entry.title, exc_info=True)
     else:
         await storage.async_remove()
+    try:
+        await async_remove_reminders(hass, entry.entry_id)
+    except Exception:  # noqa: BLE001 - leftovers must not stop the removal
+        _LOGGER.debug("Baby Tracker reminders of %s could not be cleaned up", entry.title, exc_info=True)
     ir.async_delete_issue(hass, DOMAIN, storage_issue_id(entry.entry_id))
     if any(other.entry_id != entry.entry_id and other.disabled_by is None
            for other in hass.config_entries.async_entries(DOMAIN)):

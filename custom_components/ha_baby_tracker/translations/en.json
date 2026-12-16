@@ -42,9 +42,24 @@
     "step": {
       "init": {
         "title": "Baby Tracker options",
+        "description": "Reminders are off when set to 0. When on, Home Assistant shows one notification for this child once the time has passed since the last record, and removes it as soon as a new one is saved. It is not repeated, not even after a restart.",
         "data": {
-          "show_panel": "Show sidebar panel (child access follows Household access)"
+          "show_panel": "Show sidebar panel (child access follows Household access)",
+          "feeding_reminder_hours": "Remind when this many hours have passed since the last feeding",
+          "diaper_reminder_hours": "Remind when this many hours have passed since the last diaper change",
+          "notify_services": "Also send to these phones or notify services (optional)",
+          "send_test": "Send a test notification now"
+        },
+        "data_description": {
+          "feeding_reminder_hours": "0 = off. For example 3 means a reminder 3 hours after the last feeding.",
+          "diaper_reminder_hours": "0 = off.",
+          "notify_services": "For example notify.mobile_app_your_phone. A service that no longer exists is skipped and noted in the log.",
+          "send_test": "Sends a test to Home Assistant notifications and to the services chosen above, then shows where it went."
         }
+      },
+      "test_sent": {
+        "title": "Test notification sent",
+        "description": "Sent to: {sent}.\n\nNot available (skipped): {missing}.\n\nSubmit to save these settings."
       }
     }
   },

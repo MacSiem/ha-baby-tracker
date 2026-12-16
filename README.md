@@ -387,6 +387,23 @@ device, or search **Settings → Entities** for the child's name.
 
 Sensors are computed from the integration Store on startup; they do not depend on `RestoreEntity`.
 
+A record saved on a device whose clock runs more than five minutes ahead of Home Assistant is a future record: the "last" sensors, "since last feeding", the reminders and the Tile/Compact cards skip it until its time comes, then count it.
+
+## Reminders
+
+Optional and **off by default**, so nothing changes until you turn them on. Per child, an administrator opens **Settings → Devices & services → Baby Tracker → (child) → Configure** (Przypomnienia w Opcjach):
+
+- **Remind when this many hours have passed since the last feeding** (Przypomnij, gdy od ostatniego karmienia minie X h) and the same for the **last diaper change**. `0` = off.
+- **Also send to these phones or notify services**: optional, chosen from your existing `notify.*` services (for example `notify.mobile_app_…`). A service that no longer exists is skipped and noted in the log.
+- **Send a test notification now**: sends a test to Home Assistant notifications and the chosen services and shows where it went; then save.
+
+How it behaves:
+
+- One Home Assistant notification per child and kind (feeding, diaper) once the time has passed. It is replaced, never stacked; phones from the Companion app also replace their previous reminder.
+- It goes away by itself as soon as a new feeding (or diaper) is saved, from the card, an action, a button or an automation.
+- It is not repeated while the same period stays overdue, not even after a Home Assistant restart. The next reminder comes only after a new record starts a new period.
+- Only administrators can change these settings (Home Assistant shows **Configure** to administrators only).
+
 ## Event
 
 After every confirmed change the integration fires the Home Assistant event

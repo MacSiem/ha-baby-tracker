@@ -18,13 +18,22 @@ from homeassistant.helpers import selector
 
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL, DOMAIN
+from .const import (
+    CONF_DIAPER_REMINDER,
+    CONF_FEEDING_REMINDER,
+    CONF_NOTIFY_SERVICES,
+    CONF_SHOW_PANEL,
+    DEFAULT_SHOW_PANEL,
+    DOMAIN,
+)
+from .notifications import async_send_test, available_notify_services
 from .model import RETAINED_DAYS, retained_label
 from .retained import CONF_RESTORE_DIARY, async_list_retained
 
 CONF_DATE_OF_BIRTH = "date_of_birth"
 CONF_DIARY = "diary"
 NEW_DIARY = "new"
+CONF_SEND_TEST = "send_test"
 
 
 class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -181,26 +190,91 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class BabyTrackerOptionsFlow(OptionsFlow):
-    """Options shared by this child's configuration entry."""
+    """Options shared by this child's configuration entry (administrators only)."""
+
+    def __init__(self) -> None:
+        self._pending: dict[str, Any] | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
+        options = self.config_entry.options
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            data = {
+                CONF_SHOW_PANEL: bool(user_input.get(CONF_SHOW_PANEL)),
+                CONF_FEEDING_REMINDER: _hours(user_input.get(CONF_FEEDING_REMINDER)),
+                CONF_DIAPER_REMINDER: _hours(user_input.get(CONF_DIAPER_REMINDER)),
+                CONF_NOTIFY_SERVICES: [str(item) for item in user_input.get(CONF_NOTIFY_SERVICES) or []],
+            }
+            if user_input.get(CONF_SEND_TEST):
+                self._pending = data
+                delivered = await async_send_test(self.hass, self.config_entry, data)
+                missing = [name for name in data[CONF_NOTIFY_SERVICES]
+                           if f"notify.{name}" not in delivered]
+                return self.async_show_form(
+                    step_id="test_sent",
+                    data_schema=vol.Schema({}),
+                    description_placeholders={
+                        "sent": ", ".join(delivered),
+                        "missing": ", ".join(f"notify.{name}" for name in missing) or "—",
+                    },
+                )
+            return self.async_create_entry(data=data)
+
+        available = available_notify_services(self.hass)
+        chosen = [name for name in options.get(CONF_NOTIFY_SERVICES) or [] if isinstance(name, str)]
+        # A chosen phone that no longer exists stays listed, so the form opens.
+        services = sorted(set(available) | set(chosen))
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         CONF_SHOW_PANEL,
-                        default=self.config_entry.options.get(
-                            CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL
-                        ),
+                        default=options.get(CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL),
                     ): bool,
+                    vol.Required(
+                        CONF_FEEDING_REMINDER, default=_hours(options.get(CONF_FEEDING_REMINDER))
+                    ): _HOURS_SELECTOR,
+                    vol.Required(
+                        CONF_DIAPER_REMINDER, default=_hours(options.get(CONF_DIAPER_REMINDER))
+                    ): _HOURS_SELECTOR,
+                    vol.Optional(CONF_NOTIFY_SERVICES, default=chosen): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[selector.SelectOptionDict(
+                                value=name,
+                                label=f"notify.{name}" if name in available else f"notify.{name} (?)")
+                                for name in services],
+                            multiple=True,
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                    vol.Optional(CONF_SEND_TEST, default=False): bool,
                 }
             ),
         )
+
+    async def async_step_test_sent(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """The test went out; saving keeps the settings that were tested."""
+        return self.async_create_entry(data=self._pending or dict(self.config_entry.options))
+
+
+_HOURS_SELECTOR = selector.NumberSelector(
+    selector.NumberSelectorConfig(
+        min=0, max=24, step=0.5, mode=selector.NumberSelectorMode.BOX, unit_of_measurement="h"
+    )
+)
+
+
+def _hours(value: Any) -> float:
+    """Reminder hours: 0 (off) to 24."""
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return min(24.0, number) if number > 0 else 0.0
 
 
 def _name_key(value: str) -> str:
