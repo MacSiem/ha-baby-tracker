@@ -2,7 +2,8 @@
 
 The 5.3-5.4.1 issue ``legacy_card_resource`` is deleted when a child is set up
 and when the last child is removed; no translation for it remains. The storage
-reminder (``storage_near_limit``) is a different repair and stays.
+reminder (``storage_near_limit``) is a different repair and stays, as does the
+5.4.4 notice for a kept diary (``retained_diary``).
 """
 import json
 import re
@@ -15,10 +16,13 @@ COMPONENT = ROOT / "custom_components/ha_baby_tracker"
 
 class NoMigrationRepairTest(unittest.TestCase):
     def test_no_migration_issue_or_translations(self):
-        self.assertFalse((COMPONENT / "repairs.py").exists())
+        # 5.4.4: repairs.py only deletes kept diaries; no card migration fix.
+        repairs = (COMPONENT / "repairs.py").read_text(encoding="utf-8")
+        self.assertNotIn("legacy_card_resource", repairs)
+        self.assertIn("ISSUE_PREFIX", repairs)
         for language in ("en", "pl"):
             strings = json.loads((COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8"))
-            self.assertEqual(set(strings["issues"]), {"storage_near_limit"}, language)
+            self.assertEqual(set(strings["issues"]), {"storage_near_limit", "retained_diary"}, language)
         frontend = (COMPONENT / "frontend.py").read_text(encoding="utf-8")
         for retired in ("issue_registry", "async_create_issue", "legacy_card_resource", "_is_foreign_copy"):
             self.assertNotIn(retired, frontend)

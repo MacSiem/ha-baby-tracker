@@ -325,6 +325,18 @@
     "storage_near_limit": {
       "title": "{child}: the Baby Tracker diary is almost full",
       "description": "**Why you see this:** {child} has a lot of records in: {categories}. Baby Tracker keeps up to {limit} records per category, and this notice appears from {threshold}.\n\n**What happens if you do nothing:** nothing breaks. When a category goes over {limit}, its oldest records are removed automatically on the next save, so they are lost.\n\n**What to do:** keep the old records as an archive. Open the Baby Tracker card or panel, choose **Export data (JSON)**, check the file and save it somewhere safe. If you no longer need the oldest records, you can also delete them in History. This notice goes away by itself when every category is below {threshold} records."
+    },
+    "retained_diary": {
+      "title": "Diary of {name} is kept until {until}",
+      "description": "{name} was removed from Baby Tracker, but the diary ({entries} records) is kept until {until} in case it was removed by mistake.\n\n**To restore it:** add the child again in **Settings → Devices & services → Baby Tracker** and choose this diary.\n\n**To delete it now:** select **Submit**/**Fix** and confirm. Otherwise it is deleted for good on {until}.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Delete the diary of {name} now?",
+            "description": "The kept diary of {name} ({entries} records) will be deleted for good. It cannot be restored afterwards. If you need the records, add the child again first and export them."
+          }
+        }
+      }
     }
   },
   "selector": {

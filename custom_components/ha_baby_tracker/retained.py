@@ -5,18 +5,27 @@ the integration entry while troubleshooting destroyed the diary for good. Now
 the records and the child's access rules are kept as a retained copy in one
 private Store for ``RETAINED_DAYS`` days. Adding a child offers to restore a
 retained diary; copies older than that are deleted when Baby Tracker starts.
+
+Each kept diary is visible in Repairs (a persistent issue, so it survives a
+restart even when no child is left) with a fix flow that deletes it now.
+Without any child Home Assistant does not load Baby Tracker after a restart,
+so Repairs then offers only its generic confirmation, which removes the issue
+but cannot reach this module; the copy is deleted the next time Baby Tracker
+starts, because its issue was shown and is gone.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .model import RETAINED_DAYS, diary_entry_count, diary_is_empty, normalize_state, retained_is_expired
@@ -27,6 +36,38 @@ RETAINED_STORE_KEY = f"{DOMAIN}.retained"
 RETAINED_STORE_VERSION = 1
 CONF_RESTORE_DIARY = "restore_diary"
 _LOCK = "ha_baby_tracker_retained_lock"
+ISSUE_RETAINED = "retained_diary"
+ISSUE_PREFIX = f"{ISSUE_RETAINED}_"
+
+
+def retained_issue_id(diary_id: str) -> str:
+    return f"{ISSUE_PREFIX}{diary_id}"
+
+
+@callback
+def _create_issue(hass: HomeAssistant, diary_id: str, item: dict[str, Any]) -> None:
+    try:
+        removed = datetime.fromisoformat(str(item.get("removed_at")))
+    except ValueError:
+        removed = _utcnow()
+    if removed.tzinfo is None:
+        removed = removed.replace(tzinfo=timezone.utc)
+    until = dt_util.as_local(removed + timedelta(days=RETAINED_DAYS)).date()
+    ir.async_create_issue(
+        hass, DOMAIN, retained_issue_id(diary_id),
+        is_fixable=True, is_persistent=True, severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_RETAINED,
+        translation_placeholders={
+            "name": str(item.get("name") or "?"), "entries": str(int(item.get("entries") or 0)),
+            "until": until.isoformat(), "until_pl": until.strftime("%d.%m.%Y"),
+        },
+        data={"diary_id": diary_id},
+    )
+
+
+@callback
+def _delete_issue(hass: HomeAssistant, diary_id: str) -> None:
+    ir.async_delete_issue(hass, DOMAIN, retained_issue_id(diary_id))
 
 
 def _lock(hass: HomeAssistant) -> asyncio.Lock:
@@ -74,12 +115,15 @@ async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: A
         "source_entry_id": source_entry_id,
         "data": normalize_state(state),
         "access": deepcopy(access) if isinstance(access, dict) else None,
+        # Shown in Repairs; an issue gone while the copy remains was confirmed for deletion.
+        "issue": True,
     }
     diary_id = uuid4().hex
     async with _lock(hass):
         data = await _load(hass)
         data["diaries"][diary_id] = item
         await _save(hass, data)
+    _create_issue(hass, diary_id, item)
     return diary_id
 
 
@@ -104,6 +148,7 @@ async def async_discard_retained(hass: HomeAssistant, diary_id: str) -> None:
         data = await _load(hass)
         if data["diaries"].pop(str(diary_id), None) is not None:
             await _save(hass, data)
+    _delete_issue(hass, str(diary_id))
 
 
 async def async_purge_expired(hass: HomeAssistant, now: datetime | None = None) -> int:
@@ -115,8 +160,39 @@ async def async_purge_expired(hass: HomeAssistant, now: datetime | None = None) 
                    if retained_is_expired(item, current, days=RETAINED_DAYS)]
         for key in expired:
             data["diaries"].pop(key)
+            _delete_issue(hass, key)
         if expired:
             await _save(hass, data)
             _LOGGER.info("Deleted %s Baby Tracker diaries removed more than %s days ago",
                          len(expired), RETAINED_DAYS)
     return len(expired)
+
+
+async def async_sync_retained_issues(hass: HomeAssistant) -> None:
+    """At start-up: one Repairs issue per kept diary, none for a copy that is gone.
+
+    A copy whose issue was shown but no longer exists was confirmed for deletion
+    in Repairs while Baby Tracker was not loaded (no child left), so it goes now.
+    """
+    registry = ir.async_get(hass)
+    async with _lock(hass):
+        data = await _load(hass)
+        confirmed, created = [], False
+        for diary_id, item in data["diaries"].items():
+            if registry.async_get_issue(DOMAIN, retained_issue_id(diary_id)) is not None:
+                continue
+            if item.get("issue"):
+                confirmed.append(diary_id)
+            else:
+                item["issue"] = created = True
+                _create_issue(hass, diary_id, item)
+        for diary_id in confirmed:
+            data["diaries"].pop(diary_id)
+        if confirmed or created:
+            await _save(hass, data)
+        if confirmed:
+            _LOGGER.info("Deleted %s kept Baby Tracker diaries confirmed in Repairs", len(confirmed))
+    for domain, issue_id in list(registry.issues):
+        if domain == DOMAIN and issue_id.startswith(ISSUE_PREFIX) \
+                and issue_id[len(ISSUE_PREFIX):] not in data["diaries"]:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)

@@ -147,3 +147,87 @@ async def test_last_child_removal_still_cleans_up_frontend_and_repairs(hass: Hom
     finally:
         integration.async_remove_card_resources = original
     assert calls == ["resources"]
+
+
+# --- Repairs notice for each kept diary (5.4.4) ---
+
+from homeassistant.helpers import issue_registry as ir  # noqa: E402
+
+from custom_components.ha_baby_tracker.retained import (  # noqa: E402
+    ISSUE_PREFIX,
+    async_sync_retained_issues,
+    retained_issue_id,
+)
+
+
+def _issues(hass: HomeAssistant) -> dict:
+    return {issue_id: issue for (domain, issue_id), issue in ir.async_get(hass).issues.items()
+            if domain == DOMAIN and issue_id.startswith(ISSUE_PREFIX)}
+
+
+async def _removed(hass: HomeAssistant, name: str = "Ola", count: int = 2) -> str:
+    entry = await _add(hass, name)
+    await _log(hass, entry.entry_id, count)
+    await _remove(hass, entry)
+    kept = await async_list_retained(hass)
+    return next(key for key, item in kept.items() if item["name"] == name)
+
+
+async def test_removal_shows_a_persistent_fixable_notice(hass: HomeAssistant) -> None:
+    await _http(hass)
+    diary_id = await _removed(hass)
+    issue = _issues(hass)[retained_issue_id(diary_id)]
+    assert issue.is_fixable and issue.is_persistent
+    assert issue.translation_key == "retained_diary"
+    assert issue.translation_placeholders["name"] == "Ola"
+    assert issue.translation_placeholders["entries"] == "2"
+    assert issue.data == {"diary_id": diary_id}
+    assert issue.translation_placeholders["until_pl"].count(".") == 2
+
+
+async def test_restore_clears_the_notice(hass: HomeAssistant) -> None:
+    await _http(hass)
+    diary_id = await _removed(hass)
+    await _add(hass, "Ola", diary=diary_id)
+    assert _issues(hass) == {}
+
+
+async def test_fix_flow_deletes_the_kept_diary_now(hass: HomeAssistant, hass_storage) -> None:
+    from homeassistant.components.repairs import DOMAIN as REPAIRS
+
+    assert await async_setup_component(hass, REPAIRS, {})
+    await _http(hass)
+    diary_id = await _removed(hass)
+    manager = hass.data[REPAIRS]["flow_manager"]
+    result = await manager.async_init(DOMAIN, data={"issue_id": retained_issue_id(diary_id)})
+    assert result["step_id"] == "confirm"
+    assert result["description_placeholders"]["name"] == "Ola"
+    result = await manager.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert await async_list_retained(hass) == {}
+    assert _issues(hass) == {}
+    assert RETAINED_STORE_KEY not in hass_storage
+
+
+async def test_expiry_clears_the_notice(hass: HomeAssistant, hass_storage) -> None:
+    await _http(hass)
+    await _removed(hass)
+    for item in hass_storage[RETAINED_STORE_KEY]["data"]["diaries"].values():
+        item["removed_at"] = (datetime.now(tz=timezone.utc) - timedelta(days=31)).isoformat()
+    await _add(hass, "Ewa")
+    assert _issues(hass) == {}
+
+
+async def test_start_up_recreates_a_missing_notice_and_honours_a_confirmed_one(hass: HomeAssistant, hass_storage) -> None:
+    await _http(hass)
+    shown = await _removed(hass, "Ola")
+    # A copy from before the notice existed gets one at the next start.
+    data = hass_storage[RETAINED_STORE_KEY]["data"]
+    data["diaries"]["legacy"] = {**data["diaries"][shown], "issue": False}
+    # The notice of "Ola" was confirmed in Repairs while Baby Tracker was not loaded.
+    ir.async_delete_issue(hass, DOMAIN, retained_issue_id(shown))
+    await async_sync_retained_issues(hass)
+    kept = await async_list_retained(hass)
+    assert list(kept) == ["legacy"]
+    assert list(_issues(hass)) == [retained_issue_id("legacy")]

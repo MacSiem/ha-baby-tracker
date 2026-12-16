@@ -67,6 +67,7 @@ from .retained import (
     async_get_retained,
     async_purge_expired,
     async_retain_diary,
+    async_sync_retained_issues,
 )
 from .commands import Actor, BabyCommands, NothingToUndo, notify_update
 from .websocket_api import async_register_commands
@@ -227,6 +228,7 @@ async def _async_retained_on_setup(hass: HomeAssistant, entry: ConfigEntry, stor
     """Delete expired retained diaries and finish a restore chosen when adding the child."""
     try:
         await async_purge_expired(hass)
+        await async_sync_retained_issues(hass)
     except Exception:  # noqa: BLE001 - housekeeping must not stop the child
         _LOGGER.warning("Baby Tracker could not check retained diaries", exc_info=True)
     diary_id = entry.data.get(CONF_RESTORE_DIARY)
