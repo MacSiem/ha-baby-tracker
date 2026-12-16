@@ -2370,7 +2370,7 @@ class HaBabyTracker extends HTMLElement {
     this._quickUndoV54=undo;button.hidden=!undo;
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
-    this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),10000);
+    this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),30000);
   }
 
   _hideQuickToastV54() {
@@ -3084,7 +3084,7 @@ class HaBabyTracker extends HTMLElement {
     }
   }
 
-  // A saved form can be undone for 10 s; one tap sends one delete per record.
+  // A saved form can be undone for 30 s; one tap sends one delete per record.
   _offerUndoV544(saved, baby, context) {
     const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id);
     this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();if(!records.length)return;
@@ -3092,7 +3092,7 @@ class HaBabyTracker extends HTMLElement {
     box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
     box.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
     box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';
-    const timer=window.setTimeout(()=>box.remove(),10000);
+    const timer=window.setTimeout(()=>box.remove(),30000);
     button.addEventListener('click',async()=>{
       if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);
       let ok=true;

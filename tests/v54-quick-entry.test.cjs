@@ -20,7 +20,7 @@ function fixture(t,config={},{lang='en',features:override={}}={}) {
   if(r.type==='ha_baby_tracker/timer_stop'){const timer=store.timers[r.kind];store.timers[r.kind]=null;const category=r.kind==='sleep'?'sleep':'bf_sessions';const entry={id:'rec-'+(++seq),startTime:timer.startTime,endTime:Date.now(),duration:1,timestamp:Date.now()};store[category].push(entry);return {entry_id:r.entry_id,category,entry};}
   throw Error('Unexpected '+r.type);
  }};
- const realTimeout=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...args)=>{if(ms===10000){timeouts.push(fn);return 0;}return realTimeout(fn,ms,...args);};
+ const realTimeout=w.setTimeout.bind(w);w.setTimeout=(fn,ms,...args)=>{if(ms===30000){timeouts.push(fn);return 0;}return realTimeout(fn,ms,...args);};
  const card=w.document.createElement('ha-baby-tracker');card._lang=lang;card._backendAvailable=true;card._backendChecked=true;card.babies=structuredClone(children);
  w.document.body.append(card);card.setConfig({show_help:false,show_support:false,child:'a',variant:'compact',...config});card._hass=hass;card._lastSmallStructureV53=null;card.renderCard();
  t.after(()=>{card.remove();w.close();});
@@ -43,7 +43,7 @@ for(const lang of ['en','pl']) {
   assert.match(live.textContent,pl?/Zapisano: pielucha brudna/:/Saved: diaper dirty/);
   assert.notEqual(f.root.querySelector('[data-baby-fact="diapers"]').textContent,pl?'Brak wpisu':'No record');
   const undo=f.root.querySelector('[data-baby-undo]');assert.equal(undo.hidden,false);assert.equal(undo.textContent,pl?'Cofnij':'Undo');
-  assert.equal(f.timeouts.length,1,'toast lasts 10 s');assert.ok(card.hasAttribute('data-baby-overlay'));
+  assert.equal(f.timeouts.length,1,'toast lasts 30 s');assert.ok(card.hasAttribute('data-baby-overlay'));
   undo.click();await tick();
   const after=f.writes();assert.equal(after.length,2);assert.equal(after[1].type,'ha_baby_tracker/delete_entry');assert.equal(after[1].record_id,id);assert.equal(after[1].category,'diapers');
   assert.equal(f.store.diapers.length,0);assert.equal(f.card.diapersData.get('a').length,0);assert.equal(undo.hidden,true);assert.match(live.textContent,pl?/Cofnięto/:/undone/);
@@ -52,7 +52,7 @@ for(const lang of ['en','pl']) {
  });
 }
 
-test('Undo expires with the 10 s toast and cannot delete afterwards',async t=>{
+test('Undo expires with the 30 s toast and cannot delete afterwards',async t=>{
  const f=fixture(t);f.root.querySelector('[data-baby-quick="diapers"]').click();f.root.querySelector('[data-baby-quick-choice="wet"]').click();await tick();
  f.timeouts.at(-1)();const undo=f.root.querySelector('[data-baby-undo]');assert.equal(undo.hidden,true);assert.equal(f.root.querySelector('[data-baby-toast-text]').textContent,'');
  await f.card._undoQuickV54();assert.equal(f.writes().filter(r=>/delete/.test(r.type)).length,0);assert.equal(f.store.diapers.length,1);

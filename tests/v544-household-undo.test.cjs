@@ -1,6 +1,6 @@
 "use strict";
 // 5.4.4 (V6/V7): household members see admin-only controls greyed out with the
-// reason; a double tap saves once; a saved form can be undone (one delete per record).
+// reason; a double tap saves once; a saved form can be undone for 30 s (one delete per record).
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const {JSDOM}=require('jsdom');
 const source=fs.readFileSync('custom_components/ha_baby_tracker/www/ha-baby-tracker.js','utf8');
 const tick=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));};
@@ -46,11 +46,13 @@ test('administrator keeps the manage link and no locked block',t=>{
 
 test('double tap on Add saves once; Undo deletes the record once',async t=>{
  const f=fixture(t);f.root.getElementById('diapersTime').value='09:00';
+ const delays=[],real=f.w.setTimeout.bind(f.w);f.w.setTimeout=(fn,ms,...a)=>{delays.push(ms);return real(fn,ms,...a);};
  const first=f.card.addDiapers(),second=f.card.addDiapers();await tick();
  f.release();await first;await second;await tick();
  assert.equal(f.calls.filter(r=>r.type==='ha_baby_tracker/add_entries').length,1);
  assert.equal(f.store.diapers.length,1);
  const box=f.root.querySelector('[data-baby-undo-v544]');assert.ok(box,'undo offered');
+ assert.ok(delays.includes(30000),'Undo stays for 30 s');
  const undo=box.querySelector('button');assert.equal(undo.textContent,'Undo');
  undo.click();undo.click();await tick();
  assert.equal(f.calls.filter(r=>r.type==='ha_baby_tracker/delete_entry').length,1);

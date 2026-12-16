@@ -57,7 +57,7 @@ child. Duplicate names have distinct labels.
 
 Tile shows the latest feeding and a quick entry. Compact adds the latest diaper,
 running sleep and saved-today totals. Quick entries save in one step: **Diaper**
-offers Wet, Dirty or Both and saves at once, with **Undo** for 10 seconds;
+offers Wet, Dirty or Both and saves at once, with **Undo** for 30 seconds;
 **Sleep** starts or stops the sleep timer with one tap; **Feeding** starts the
 left or right breastfeeding timer. **More…** opens the full diary with the
 existing forms. Without the integration, quick entries open the diary as before.
@@ -76,7 +76,7 @@ still apply. Household users cannot manage children, migration or policy; in
 **Config** they see these controls greyed out with the reason, and a category
 they may read but not log shows a short note.
 
-In Full, saving a form offers **Undo** for 10 seconds, which removes exactly the
+In Full, saving a form offers **Undo** for 30 seconds, which removes exactly the
 records that were saved. A double tap on a save or Undo button sends one request.
 
 In Full, administrators can choose the card view and **Add to dashboard**.
