@@ -2529,11 +2529,12 @@ class HaBabyTracker extends HTMLElement {
 
   _updateSmallFactsV53() {
     if(this._variantV53()==='full')return;
-    const pl=this._lang==='pl',noRead=pl?'Brak uprawnień':'No read permission',empty=pl?'Brak wpisu':'No record',notice=this._savedRecordsReadNoticeV3();
-    const text=(key,value)=>{const node=this.shadowRoot.querySelector('[data-baby-fact="'+key+'"]');if(node&&node.textContent!==value){node.textContent=value;node.title=value;}};
+    const pl=this._lang==='pl',noRead=pl?'Brak uprawnień':'No read permission',empty=pl?'Brak wpisu':'No record',notice=this._savedRecordsReadNoticeV3(),hidden=this._hiddenFactV544();
+    const why={[noRead]:pl?'Administrator nie udostępnił Ci tych wpisów.':'An administrator has not shared these records with you.',[empty]:pl?'Nie zapisano jeszcze żadnego wpisu. Dodaj pierwszy.':'Nothing saved yet. Add the first record.'};
+    const text=(key,value)=>{const node=this.shadowRoot.querySelector('[data-baby-fact="'+key+'"]');if(node&&node.textContent!==value){node.textContent=value;node.title=value===hidden[0]?hidden[1]:why[value]||notice||value;}};
     const baby=this.getCurrentBaby(),feedNow=Date.now(),latest=feature=>[...(this[feature+'Data'].get(baby)||[])].filter(row=>!(this._historyInstant(row)>feedNow+BABY_CLOCK_SKEW_MS)).sort((a,b)=>(this._historyInstant(b)||0)-(this._historyInstant(a)||0))[0];
     for(const category of ['feeding','diapers']){
-      if(!this._permissionRuleV53(category,'visible')){text(category,'—');continue;}
+      if(!this._permissionRuleV53(category,'visible')){text(category,hidden[0]);continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
       if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
       const row=latest(category),at=row&&this._historyInstant(row);
@@ -2546,7 +2547,7 @@ class HaBabyTracker extends HTMLElement {
     try{model=!notice?this._rhythmModelV53(now):null;}catch(_){model=null;}
     const today=model?.days.find(day=>day.isToday);
     const plural=today?new Intl.PluralRules(this._t.locale).select(today.feedingCount):'other',feedWord=pl?({one:'karmienie',few:'karmienia',many:'karmień',other:'karmienia'}[plural]):plural==='one'?'feed':'feeds';
-    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane dziś: ':'Saved today: ')+today.feedingCount+' '+feedWord+' · '+(today.sleepMinutes===null?'—':this._displayNumber(today.sleepMinutes/60)+' h'):'—');
+    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane dziś: ':'Saved today: ')+today.feedingCount+' '+feedWord+' · '+(today.sleepMinutes===null?(pl?'sen bez czasu':'sleep without duration'):this._displayNumber(today.sleepMinutes/60)+' h'):(pl?'Sprawdź strefę czasu w HA':'Check the HA time zone'));
     this._updateSmallSleepV53();
   }
 
@@ -2561,12 +2562,11 @@ class HaBabyTracker extends HTMLElement {
       if(sleepButton.title&&!sleepButton.disabled)sleepButton.title=label;
     }
     const node=this.shadowRoot.querySelector('[data-baby-fact="sleep"]');if(!node)return;
-    node.textContent=!this._permissionRuleV53('sleep','visible')?'—':!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+' min':(pl?'Nie trwa':'Not running');
+    const hidden=this._hiddenFactV544();node.textContent=!this._permissionRuleV53('sleep','visible')?hidden[0]:!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+' min':(pl?'Nie trwa':'Not running');
   }
 
-  _sanitize(str) {
-    if (!str) return str;
-    try { return decodeURIComponent(escape(str)); } catch(e) { return str; }
+  _hiddenFactV544() {
+    return this._lang==='pl'?['Ukryte','Ukryte przez zasady dostępu tego dziecka. Poproś administratora o dostęp.']:['Hidden','Hidden by this child\'s access rules. Ask an administrator for access.'];
   }
   set hass(hass) {
     if (this._hass?.user?.id !== hass?.user?.id || this._hass?.user?.is_admin !== hass?.user?.is_admin
@@ -3709,7 +3709,7 @@ class HaBabyTracker extends HTMLElement {
       this._lastHtml = '';
       const notice = `<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);font:14px var(--ha-font-family-body,system-ui)}</style><ha-card><p role=\"status\">${this._backendAccessPendingV53 || (!this._backendChecked&&this._backendDetecting&&!this._backendAvailable)
         ? (this._lang === 'pl' ? 'Sprawdzanie dostępu…' : 'Checking access…')
-        : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Sprawdź konfigurację i uprawnienia w Home Assistant.' : 'No children available. Check configuration and access in Home Assistant.')}</p></ha-card>`;
+        : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.')}</p></ha-card>`;
       this._featureAccessV53?.stop(); this.shadowRoot.querySelector('[data-feature-access-v53]')?.remove();
       const exportContainer = this.shadowRoot.querySelector('[data-ha-tools-export]');
       if (exportContainer) {
@@ -5590,7 +5590,7 @@ ${BABY_FAMILY_CSS}
   }
 
   _recentClockV53(entry) {
-    return this._historyClockV53({ instant: this._historyInstant(entry), sources: [{ entry }] }) || '—';
+    return this._historyClockV53({ instant: this._historyInstant(entry), sources: [{ entry }] }) || (this._lang === 'pl' ? 'bez godziny' : 'no time');
   }
 
   _recentDayV53(entry, measurement = false) {
@@ -6298,7 +6298,7 @@ ${BABY_FAMILY_CSS}
 
     const day = this._rhythmModelV53(Date.now(), 0).days.find(row => row.isToday);
     const missing = day?.unknownSleepCount || 0;
-    const totalLabel = day?.sleepMinutes == null ? '—' : this._sleepDurationLabel(day.sleepMinutes);
+    const totalLabel = day?.sleepMinutes == null ? (this._lang === 'pl' ? 'Nieznany' : 'Unknown') : this._sleepDurationLabel(day.sleepMinutes);
     const _ts = this.shadowRoot.getElementById('totalSleep');
     this._writeTextV541(_ts, totalLabel + (missing ? ` · ${this._lang === 'pl' ? 'Brak czasu snu' : 'Missing duration'}: ${missing}` : ''));
 
@@ -6402,7 +6402,7 @@ ${BABY_FAMILY_CSS}
     if (this._backendDetectionFailed || (this._backendAvailable && (this._historyLoadFailed
       || !this._backupBrowserOnlineV3 || !this._backupTransportOnlineV3
       || this._hass?.connection?.connected === false))) {
-      return pl ? 'Niepotwierdzony — nie udało się wczytać zapisanych wpisów.' : 'Unconfirmed — saved records could not be loaded.';
+      return pl ? 'Niepotwierdzony — nie udało się wczytać zapisanych wpisów. Sprawdź połączenie z Home Assistant; karta spróbuje ponownie.' : 'Unconfirmed — saved records could not be loaded. Check the connection to Home Assistant; the card will try again.';
     }
     return this._backendLoadingShownV541() ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : null;
   }
@@ -6458,7 +6458,7 @@ ${BABY_FAMILY_CSS}
     const today = current.days.find(day => day.isToday);
     const latest = current.latestFeedingAt;
     const elapsed = latest !== null && Number.isFinite(latest) && latest <= now + BABY_CLOCK_SKEW_MS ? Math.max(0, Math.floor((now-latest)/60000)) : null;
-    const elapsedText = elapsed === null ? '—' : `${Math.floor(elapsed/60)} h ${elapsed%60} min`;
+    const elapsedText = elapsed === null ? (pl ? 'Brak zapisanego karmienia' : 'No feeding saved yet') : `${Math.floor(elapsed/60)} h ${elapsed%60} min`;
     const hours = minutes => minutes === null || minutes === undefined ? '—' : this._displayNumber(minutes/60);
     const dayLabel = day => this._formatV53().calendarDate(day,true);
     const clock = at => this._historyClockV53({ instant:at, sources:[{entry:{}}] }, { repeated:true });
@@ -6489,7 +6489,7 @@ ${BABY_FAMILY_CSS}
     };
     const rhythmChanged = this._writeHtmlV541(container, `<div id="babyRhythmV53">
       <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
-      <div class="stat-card"><div class="stat-label">${pl ? 'Zapisany sen dziś' : 'Logged sleep today'}</div><div class="stat-value">${hours(today?.sleepMinutes)} h</div><p>${pl ? 'Śr. zapisów z 7 minionych dni' : 'Avg. logs from 7 past days'}: ${hours(model.averages.sleepMinutes)} h</p></div></div>
+      <div class="stat-card"><div class="stat-label">${pl ? 'Zapisany sen dziś' : 'Logged sleep today'}</div><div class="stat-value">${today?.sleepMinutes == null ? (pl ? 'Nieznany' : 'Unknown') : hours(today.sleepMinutes) + ' h'}</div>${today?.sleepMinutes == null ? `<p>${pl ? 'Zapisany sen nie ma czasu trwania.' : 'A saved sleep has no duration.'}</p>` : ''}<p>${pl ? 'Śr. zapisów z 7 minionych dni' : 'Avg. logs from 7 past days'}: ${hours(model.averages.sleepMinutes)} h</p></div></div>
       <h3>${pl ? 'Rytm doby' : 'Daily rhythm'}</h3><p>${_esc(this._historyDayLabelV53(model.start))} – ${_esc(this._historyDayLabelV53(model.end))}</p>
       <div class="rhythm-axis rhythm-main-axis"><span style="left:0%">00:00</span><span style="left:25%">06:00</span><span style="left:50%">12:00</span><span style="left:75%">18:00</span><span style="left:100%">24:00</span></div>${tracks}
       <p class="rhythm-legend"><span data-rhythm-legend="sleep"><i class="sleep"></i>${pl ? 'Sen' : 'Sleep'}</span><span data-rhythm-legend="feeding"><i class="feeding"></i>${pl ? 'Karmienie' : 'Feeding'}</span></p>

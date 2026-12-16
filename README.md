@@ -387,6 +387,8 @@ device, or search **Settings → Entities** for the child's name.
 
 Sensors are computed from the integration Store on startup; they do not depend on `RestoreEntity`.
 
+Why a sensor shows **Unknown** (Nieznany): the last/since sensors have no saved record of that kind yet (save one and they update at once), "Sleep today" has a saved sleep without a duration, or the child is disabled in **Settings → Devices & services** (enable it again). The card explains the same cases in words: "No record" with a hint to add the first one, "Hidden" when the child's access rules hide a category (ask an administrator), "Unconfirmed" when saved records could not be read (check the connection; the card tries again) and how to add or enable a child when none is available.
+
 A record saved on a device whose clock runs more than five minutes ahead of Home Assistant is a future record: the "last" sensors, "since last feeding", the reminders and the Tile/Compact cards skip it until its time comes, then count it.
 
 ## Reminders
