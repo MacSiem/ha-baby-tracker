@@ -1,0 +1,1298 @@
+{
+ "commit": "c102b99",
+ "note": "Selectors removed from the card stylesheet in 5.4.4 (dead CSS). tests/v544-css-runtime-proof.test.cjs proves none matches a rendered element.",
+ "removed": [
+  {
+   "context": "",
+   "selector": ".header-icon"
+  },
+  {
+   "context": "",
+   "selector": ".header-badge"
+  },
+  {
+   "context": "",
+   "selector": ".stat-icon"
+  },
+  {
+   "context": "",
+   "selector": ".stat-num"
+  },
+  {
+   "context": "",
+   "selector": ".stat-sub"
+  },
+  {
+   "context": "",
+   "selector": ".section-header"
+  },
+  {
+   "context": "",
+   "selector": ".section-header::before"
+  },
+  {
+   "context": "",
+   "selector": ".section-title::before"
+  },
+  {
+   "context": "",
+   "selector": ".loading-bar"
+  },
+  {
+   "context": "",
+   "selector": ".info-note"
+  },
+  {
+   "context": "",
+   "selector": ".tip-box"
+  },
+  {
+   "context": "",
+   "selector": ".last-updated"
+  },
+  {
+   "context": "",
+   "selector": ".refresh-btn"
+  },
+  {
+   "context": "",
+   "selector": ".refresh-btn:hover"
+  },
+  {
+   "context": "",
+   "selector": ".toggle-btn"
+  },
+  {
+   "context": "",
+   "selector": ".toggle-btn:hover"
+  },
+  {
+   "context": "",
+   "selector": ".action-btn:hover"
+  },
+  {
+   "context": "",
+   "selector": ".badge-ok"
+  },
+  {
+   "context": "",
+   "selector": ".badge-success"
+  },
+  {
+   "context": "",
+   "selector": ".badge-er"
+  },
+  {
+   "context": "",
+   "selector": ".badge-error"
+  },
+  {
+   "context": "",
+   "selector": ".badge-warn"
+  },
+  {
+   "context": "",
+   "selector": ".badge-warning"
+  },
+  {
+   "context": "",
+   "selector": ".badge-info"
+  },
+  {
+   "context": "",
+   "selector": ".count-badge"
+  },
+  {
+   "context": "",
+   "selector": ".error-badge"
+  },
+  {
+   "context": "",
+   "selector": ".warn-badge"
+  },
+  {
+   "context": "",
+   "selector": ".info-badge"
+  },
+  {
+   "context": "",
+   "selector": ".ok-badge"
+  },
+  {
+   "context": "",
+   "selector": ".schedule-grid"
+  },
+  {
+   "context": "",
+   "selector": ".send-grid"
+  },
+  {
+   "context": "",
+   "selector": ".schedule-card"
+  },
+  {
+   "context": "",
+   "selector": ".send-card"
+  },
+  {
+   "context": "",
+   "selector": ".info-card"
+  },
+  {
+   "context": "",
+   "selector": ".schedule-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".send-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".info-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".log-entry"
+  },
+  {
+   "context": "",
+   "selector": ".error-entry"
+  },
+  {
+   "context": "",
+   "selector": ".warn-entry"
+  },
+  {
+   "context": "",
+   "selector": ".log-time"
+  },
+  {
+   "context": "",
+   "selector": ".log-domain"
+  },
+  {
+   "context": "",
+   "selector": ".error-domain"
+  },
+  {
+   "context": "",
+   "selector": ".warn-domain"
+  },
+  {
+   "context": "",
+   "selector": ".log-msg"
+  },
+  {
+   "context": "",
+   "selector": ".send-status"
+  },
+  {
+   "context": "",
+   "selector": ".send-status.sending"
+  },
+  {
+   "context": "",
+   "selector": ".send-status.success"
+  },
+  {
+   "context": "",
+   "selector": ".send-status.error"
+  },
+  {
+   "context": "@media (max-width: 768px)",
+   "selector": ".send-grid"
+  },
+  {
+   "context": "@media (max-width: 768px)",
+   "selector": ".schedule-grid"
+  },
+  {
+   "context": "@media (max-width: 768px)",
+   "selector": ".log-entry"
+  },
+  {
+   "context": "@media (max-width: 768px)",
+   "selector": ".log-domain"
+  },
+  {
+   "context": "@media (max-width: 768px)",
+   "selector": ".log-msg"
+  },
+  {
+   "context": "",
+   "selector": ".donate-section .donate-text"
+  },
+  {
+   "context": "",
+   "selector": ".donate-buttons"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn:hover"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn.coffee"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn.coffee:hover"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn.paypal"
+  },
+  {
+   "context": "",
+   "selector": ".donate-btn.paypal:hover"
+  },
+  {
+   "context": "@media (max-width: 600px)",
+   "selector": ".donate-buttons"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner::before"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner.prereq-error"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner.prereq-error::before"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner.prereq-info"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner.prereq-info::before"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner .prereq-icon"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner .prereq-text"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner .prereq-text strong"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner code"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner .prereq-cta"
+  },
+  {
+   "context": "",
+   "selector": ".prereq-banner .prereq-cta:hover"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .prereq-banner.prereq-error"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .prereq-banner.prereq-info"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .prereq-banner code"
+  },
+  {
+   "context": "@media (max-width: 600px)",
+   "selector": ".prereq-banner"
+  },
+  {
+   "context": "@media (max-width: 600px)",
+   "selector": ".prereq-banner .prereq-cta"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner::before"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-headline"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-steps"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-steps li"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-steps li::before"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-dismiss"
+  },
+  {
+   "context": "",
+   "selector": ".intro-banner .intro-dismiss:hover"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner .intro-headline"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner .intro-steps li"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner .intro-steps li::before"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner .intro-dismiss"
+  },
+  {
+   "context": "",
+   "selector": ":host(.bento-dark) .intro-banner .intro-dismiss:hover"
+  },
+  {
+   "context": "",
+   "selector": ".status-ok"
+  },
+  {
+   "context": "",
+   "selector": ".status-good"
+  },
+  {
+   "context": "",
+   "selector": ".status-error"
+  },
+  {
+   "context": "",
+   "selector": ".status-critical"
+  },
+  {
+   "context": "",
+   "selector": ".status-warning"
+  },
+  {
+   "context": "",
+   "selector": ".status-info"
+  },
+  {
+   "context": "",
+   "selector": ".btn-small"
+  },
+  {
+   "context": "",
+   "selector": ".timer-display"
+  },
+  {
+   "context": "",
+   "selector": ".timer-value"
+  },
+  {
+   "context": "",
+   "selector": ".timer-label"
+  },
+  {
+   "context": "",
+   "selector": ".growth-chart"
+  },
+  {
+   "context": "",
+   "selector": ".empty-state-icon"
+  },
+  {
+   "context": "",
+   "selector": ".tab-icon"
+  },
+  {
+   "context": "",
+   "selector": ".btn-small:hover"
+  },
+  {
+   "context": "",
+   "selector": ".add-form"
+  },
+  {
+   "context": "",
+   "selector": ".stat.ok .sv"
+  },
+  {
+   "context": "",
+   "selector": ".stat.err .sv"
+  },
+  {
+   "context": "",
+   "selector": ".stat-trend"
+  },
+  {
+   "context": "",
+   "selector": ".stat-trend.positive"
+  },
+  {
+   "context": "",
+   "selector": ".trend-up"
+  },
+  {
+   "context": "",
+   "selector": ".stat-trend.negative"
+  },
+  {
+   "context": "",
+   "selector": ".trend-down"
+  },
+  {
+   "context": "",
+   "selector": ".device-table th.sorted"
+  },
+  {
+   "context": "",
+   "selector": ".entity-table th.sorted"
+  },
+  {
+   "context": "",
+   "selector": ".table th.sorted"
+  },
+  {
+   "context": "",
+   "selector": "table th.sorted"
+  },
+  {
+   "context": "",
+   "selector": ".table-container"
+  },
+  {
+   "context": "",
+   "selector": ".sort-indicator"
+  },
+  {
+   "context": "",
+   "selector": ".severity-badge"
+  },
+  {
+   "context": "",
+   "selector": ".status-online"
+  },
+  {
+   "context": "",
+   "selector": ".status-home"
+  },
+  {
+   "context": "",
+   "selector": ".status-active"
+  },
+  {
+   "context": "",
+   "selector": ".status-healthy"
+  },
+  {
+   "context": "",
+   "selector": ".status-running"
+  },
+  {
+   "context": "",
+   "selector": ".status-complete"
+  },
+  {
+   "context": "",
+   "selector": ".status-completed"
+  },
+  {
+   "context": "",
+   "selector": ".status-success"
+  },
+  {
+   "context": "",
+   "selector": ".status-offline"
+  },
+  {
+   "context": "",
+   "selector": ".status-failed"
+  },
+  {
+   "context": "",
+   "selector": ".severity-critical"
+  },
+  {
+   "context": "",
+   "selector": ".badge-danger"
+  },
+  {
+   "context": "",
+   "selector": ".status-away"
+  },
+  {
+   "context": "",
+   "selector": ".severity-warning"
+  },
+  {
+   "context": "",
+   "selector": ".status-unavailable"
+  },
+  {
+   "context": "",
+   "selector": ".status-unknown"
+  },
+  {
+   "context": "",
+   "selector": ".status-idle"
+  },
+  {
+   "context": "",
+   "selector": ".status-inactive"
+  },
+  {
+   "context": "",
+   "selector": ".status-stopped"
+  },
+  {
+   "context": "",
+   "selector": ".badge-neutral"
+  },
+  {
+   "context": "",
+   "selector": ".status-zone"
+  },
+  {
+   "context": "",
+   "selector": ".severity-info"
+  },
+  {
+   "context": "",
+   "selector": ".alert-item"
+  },
+  {
+   "context": "",
+   "selector": ".alert-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".alert-critical"
+  },
+  {
+   "context": "",
+   "selector": ".alert-warning"
+  },
+  {
+   "context": "",
+   "selector": ".alert-info"
+  },
+  {
+   "context": "",
+   "selector": ".alert-text"
+  },
+  {
+   "context": "",
+   "selector": ".alert-type"
+  },
+  {
+   "context": "",
+   "selector": ".alert-time"
+  },
+  {
+   "context": "",
+   "selector": ".alert-actions"
+  },
+  {
+   "context": "",
+   "selector": ".alert-dismiss"
+  },
+  {
+   "context": "",
+   "selector": ".alert-dismiss:hover"
+  },
+  {
+   "context": "",
+   "selector": ".battery-card"
+  },
+  {
+   "context": "",
+   "selector": ".item-card"
+  },
+  {
+   "context": "",
+   "selector": ".entry-card"
+  },
+  {
+   "context": "",
+   "selector": ".battery-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".item-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".chore-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".entry-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".backup-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".chore-card.priority-high"
+  },
+  {
+   "context": "",
+   "selector": ".chore-card.priority-medium"
+  },
+  {
+   "context": "",
+   "selector": ".chore-card.priority-low"
+  },
+  {
+   "context": "",
+   "selector": ".chore-title"
+  },
+  {
+   "context": "",
+   "selector": ".entry-title"
+  },
+  {
+   "context": "",
+   "selector": ".item-title"
+  },
+  {
+   "context": "",
+   "selector": ".chore-meta"
+  },
+  {
+   "context": "",
+   "selector": ".entry-meta"
+  },
+  {
+   "context": "",
+   "selector": ".item-meta"
+  },
+  {
+   "context": "",
+   "selector": ".chore-assignee"
+  },
+  {
+   "context": "",
+   "selector": ".chore-actions"
+  },
+  {
+   "context": "",
+   "selector": ".item-actions"
+  },
+  {
+   "context": "",
+   "selector": ".entry-actions"
+  },
+  {
+   "context": "",
+   "selector": ".battery-bar"
+  },
+  {
+   "context": "",
+   "selector": ".progress-bar"
+  },
+  {
+   "context": "",
+   "selector": ".bandwidth-bar-bg"
+  },
+  {
+   "context": "",
+   "selector": ".battery-fill"
+  },
+  {
+   "context": "",
+   "selector": ".progress-fill"
+  },
+  {
+   "context": "",
+   "selector": ".bandwidth-bar-fill"
+  },
+  {
+   "context": "",
+   "selector": ".battery-fill.battery_critical"
+  },
+  {
+   "context": "",
+   "selector": ".battery-fill.battery_warning"
+  },
+  {
+   "context": "",
+   "selector": ".battery-label"
+  },
+  {
+   "context": "",
+   "selector": ".bandwidth-label"
+  },
+  {
+   "context": "",
+   "selector": ".page-size-selector"
+  },
+  {
+   "context": "",
+   "selector": ".pag-size"
+  },
+  {
+   "context": "",
+   "selector": ".col-main"
+  },
+  {
+   "context": "",
+   "selector": ".topbar-r"
+  },
+  {
+   "context": "",
+   "selector": ".pan-left"
+  },
+  {
+   "context": "",
+   "selector": ".pan-center"
+  },
+  {
+   "context": "",
+   "selector": ".pan-right"
+  },
+  {
+   "context": "",
+   "selector": ".cbar"
+  },
+  {
+   "context": "",
+   "selector": ".cg"
+  },
+  {
+   "context": "",
+   "selector": ".cg-r"
+  },
+  {
+   "context": "",
+   "selector": ".dd"
+  },
+  {
+   "context": "",
+   "selector": ".dd-menu"
+  },
+  {
+   "context": "",
+   "selector": ".dd.open .dd-menu"
+  },
+  {
+   "context": "",
+   "selector": ".dd-i"
+  },
+  {
+   "context": "",
+   "selector": ".dd-i:hover"
+  },
+  {
+   "context": "",
+   "selector": ".dd-div"
+  },
+  {
+   "context": "",
+   "selector": ".auto-item.error-item"
+  },
+  {
+   "context": "",
+   "selector": ".automation-item.error-item"
+  },
+  {
+   "context": "",
+   "selector": ".auto-name"
+  },
+  {
+   "context": "",
+   "selector": ".auto-meta"
+  },
+  {
+   "context": "",
+   "selector": ".auto-dot"
+  },
+  {
+   "context": "",
+   "selector": ".auto-dot.s-running"
+  },
+  {
+   "context": "",
+   "selector": ".auto-dot.s-stopped"
+  },
+  {
+   "context": "",
+   "selector": ".auto-dot.s-error"
+  },
+  {
+   "context": "",
+   "selector": ".auto-count"
+  },
+  {
+   "context": "",
+   "selector": ".tgroup"
+  },
+  {
+   "context": "",
+   "selector": ".tgroup-h"
+  },
+  {
+   "context": "",
+   "selector": ".tgroup-h:hover"
+  },
+  {
+   "context": "",
+   "selector": ".tg-tog"
+  },
+  {
+   "context": "",
+   "selector": ".tgroup.collapsed .tg-tog"
+  },
+  {
+   "context": "",
+   "selector": ".tgroup.collapsed .tgroup-items"
+  },
+  {
+   "context": "",
+   "selector": ".tg-name"
+  },
+  {
+   "context": "",
+   "selector": ".tg-cnt"
+  },
+  {
+   "context": "",
+   "selector": ".detail-row"
+  },
+  {
+   "context": "",
+   "selector": ".detail-row:last-child"
+  },
+  {
+   "context": "",
+   "selector": ".detail-label"
+  },
+  {
+   "context": "",
+   "selector": ".detail-value"
+  },
+  {
+   "context": "",
+   "selector": ".board"
+  },
+  {
+   "context": "",
+   "selector": ".column-header"
+  },
+  {
+   "context": "",
+   "selector": ".column-count"
+  },
+  {
+   "context": "",
+   "selector": ".week-grid"
+  },
+  {
+   "context": "",
+   "selector": ".week-header"
+  },
+  {
+   "context": "",
+   "selector": ".week-cell"
+  },
+  {
+   "context": "",
+   "selector": ".week-cell:hover"
+  },
+  {
+   "context": "",
+   "selector": ".chore-item"
+  },
+  {
+   "context": "",
+   "selector": ".leaderboard"
+  },
+  {
+   "context": "",
+   "selector": ".leaderboard-row"
+  },
+  {
+   "context": "",
+   "selector": ".leaderboard-row:last-child"
+  },
+  {
+   "context": "",
+   "selector": ".leaderboard-row:hover"
+  },
+  {
+   "context": "",
+   "selector": ".rank"
+  },
+  {
+   "context": "",
+   "selector": ".streak"
+  },
+  {
+   "context": "",
+   "selector": ".completion"
+  },
+  {
+   "context": "",
+   "selector": ".quick-actions"
+  },
+  {
+   "context": "",
+   "selector": ".quick-btn"
+  },
+  {
+   "context": "",
+   "selector": ".quick-btn:hover"
+  },
+  {
+   "context": "",
+   "selector": ".quick-btn.active"
+  },
+  {
+   "context": "",
+   "selector": ".timeline"
+  },
+  {
+   "context": "",
+   "selector": ".timeline-item"
+  },
+  {
+   "context": "",
+   "selector": ".timeline-time"
+  },
+  {
+   "context": "",
+   "selector": ".timeline-content"
+  },
+  {
+   "context": "",
+   "selector": ".canvas-container"
+  },
+  {
+   "context": "",
+   "selector": ".chart-container"
+  },
+  {
+   "context": "",
+   "selector": ".empty-ico"
+  },
+  {
+   "context": "",
+   "selector": ".empty-icon"
+  },
+  {
+   "context": "",
+   "selector": ".spinner"
+  },
+  {
+   "context": "",
+   "selector": ".control-group"
+  },
+  {
+   "context": "",
+   "selector": ".domain-group-header"
+  },
+  {
+   "context": "",
+   "selector": ".domain-group-header:first-child"
+  },
+  {
+   "context": "",
+   "selector": ".domain-group-count"
+  },
+  {
+   "context": "",
+   "selector": ".automation-name"
+  },
+  {
+   "context": "",
+   "selector": ".entity-name"
+  },
+  {
+   "context": "",
+   "selector": ".automation-id"
+  },
+  {
+   "context": "",
+   "selector": ".entity-id"
+  },
+  {
+   "context": "",
+   "selector": ".tab .error-badge"
+  },
+  {
+   "context": "",
+   "selector": ".health-score"
+  },
+  {
+   "context": "",
+   "selector": ".score"
+  },
+  {
+   "context": "",
+   "selector": ".emoji"
+  },
+  {
+   "context": "",
+   "selector": ".device-icon"
+  },
+  {
+   "context": "",
+   "selector": ".recommendation-card"
+  },
+  {
+   "context": "",
+   "selector": ".tip-card"
+  },
+  {
+   "context": "",
+   "selector": ".suggestion-card"
+  },
+  {
+   "context": "",
+   "selector": ".recommendation-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".tip-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".suggestion-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".export-options"
+  },
+  {
+   "context": "",
+   "selector": ".options-grid"
+  },
+  {
+   "context": "",
+   "selector": ".export-option"
+  },
+  {
+   "context": "",
+   "selector": ".option-card"
+  },
+  {
+   "context": "",
+   "selector": ".export-option:hover"
+  },
+  {
+   "context": "",
+   "selector": ".option-card:hover"
+  },
+  {
+   "context": "",
+   "selector": ".export-option.selected"
+  },
+  {
+   "context": "",
+   "selector": ".option-card.selected"
+  },
+  {
+   "context": "",
+   "selector": ".storage-bar"
+  },
+  {
+   "context": "",
+   "selector": ".usage-bar"
+  },
+  {
+   "context": "",
+   "selector": ".storage-fill"
+  },
+  {
+   "context": "",
+   "selector": ".usage-fill"
+  },
+  {
+   "context": "",
+   "selector": ".check-item"
+  },
+  {
+   "context": "",
+   "selector": ".security-item"
+  },
+  {
+   "context": "",
+   "selector": ".check-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".security-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".check-icon"
+  },
+  {
+   "context": "",
+   "selector": ".check-icon.pass"
+  },
+  {
+   "context": "",
+   "selector": ".check-icon.fail"
+  },
+  {
+   "context": "",
+   "selector": ".check-icon.warn"
+  },
+  {
+   "context": "",
+   "selector": ".check-text"
+  },
+  {
+   "context": "",
+   "selector": ".security-text"
+  },
+  {
+   "context": "",
+   "selector": ".check-title"
+  },
+  {
+   "context": "",
+   "selector": ".check-desc"
+  },
+  {
+   "context": "",
+   "selector": ".waveform"
+  },
+  {
+   "context": "",
+   "selector": ".analysis-result"
+  },
+  {
+   "context": "",
+   "selector": ".result-card"
+  },
+  {
+   "context": "",
+   "selector": ".confidence-bar"
+  },
+  {
+   "context": "",
+   "selector": ".confidence-fill"
+  },
+  {
+   "context": "",
+   "selector": ".sentence-item"
+  },
+  {
+   "context": "",
+   "selector": ".intent-item"
+  },
+  {
+   "context": "",
+   "selector": ".sentence-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".intent-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".sentence-text"
+  },
+  {
+   "context": "",
+   "selector": ".intent-badge"
+  },
+  {
+   "context": "",
+   "selector": ".backup-item"
+  },
+  {
+   "context": "",
+   "selector": ".backup-entry"
+  },
+  {
+   "context": "",
+   "selector": ".backup-item:hover"
+  },
+  {
+   "context": "",
+   "selector": ".backup-entry:hover"
+  },
+  {
+   "context": "",
+   "selector": ".backup-name"
+  },
+  {
+   "context": "",
+   "selector": ".backup-date"
+  },
+  {
+   "context": "",
+   "selector": ".backup-size"
+  },
+  {
+   "context": "",
+   "selector": ".report-section"
+  },
+  {
+   "context": "",
+   "selector": ".insight-card"
+  },
+  {
+   "context": "",
+   "selector": ".tip-banner .tip-dismiss"
+  },
+  {
+   "context": "",
+   "selector": ".tip-banner .tip-dismiss:hover"
+  },
+  {
+   "context": "@media (max-width: 480px)",
+   "selector": ".metric-val"
+  },
+  {
+   "context": "",
+   "selector": ".weekly-grid"
+  },
+  {
+   "context": "",
+   "selector": ".weekly-grid .stat-card"
+  },
+  {
+   "context": "",
+   "selector": ".weekly-grid .stat-value"
+  },
+  {
+   "context": "",
+   "selector": ".weekly-grid .stat-label"
+  },
+  {
+   "context": "",
+   "selector": ".baby-family-children"
+  }
+ ]
+}
