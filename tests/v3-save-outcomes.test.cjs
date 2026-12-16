@@ -68,7 +68,8 @@ for (const lang of ['pl', 'en']) {
       assert.ok(toast);
       assert.equal(toast.querySelector('[data-result-state]'), null);
       assert.doesNotMatch(toast.getAttribute('style'), /success|10B981|16,\s*185,\s*129/i);
-      assert.match(toast.textContent, lang === 'pl' ? /Ustawienia/ : /Settings/);
+      assert.match(toast.textContent, lang === 'pl' ? /Ustawienia → Urządzenia oraz usługi → Baby Tracker/ : /Settings → Devices & services → Baby Tracker/);
+      assert.doesNotMatch(toast.textContent, /Urządzenia i usługi/);
     } finally { dom.window.close(); }
   });
 

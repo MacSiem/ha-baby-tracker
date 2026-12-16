@@ -3421,7 +3421,7 @@ class HaBabyTracker extends HTMLElement {
 
   _backendChildManagementNotice() {
     this._showToast(this._lang === 'pl'
-      ? 'Dzieci integracji dodajesz, zmieniasz i usuwasz w Ustawienia → Urządzenia i usługi → Baby Tracker.'
+      ? 'Dzieci integracji dodajesz, zmieniasz i usuwasz w Ustawienia → Urządzenia oraz usługi → Baby Tracker.'
       : 'Add, rename or remove configured children in Settings → Devices & services → Baby Tracker.', 'info');
   }
 

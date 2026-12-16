@@ -321,7 +321,7 @@ browser copy is kept. See
   `type: module`.
 - Wyłączenie albo usunięcie ostatniego dziecka oddaje kartę wpisowi Dashboard,
   jeśli jest zainstalowany.
-- Komunikat w Naprawach o starej kopii karty z wersji 5.4.0–5.4.1 znika po
+- Komunikat w Ustawienia → System → Problemy o starej kopii karty z wersji 5.4.0–5.4.1 znika po
   aktualizacji.
 
 ### Przejście na integrację
@@ -784,7 +784,7 @@ Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ →
 - With no child left, Home Assistant does not load Baby Tracker after a restart. You can still confirm the notice in Repairs then; the diary itself is deleted the next time Baby Tracker starts (when you add a child), and expired diaries are also deleted then.
 - Removing the last child still removes the card resource and the sidebar panel the integration created, as before.
 
-**Usuwanie dziecka.** Usunięcie dziecka nie kasuje od razu jego dziennika. Wszystkie wpisy i zasady dostępu są przechowywane przez 30 dni. Gdy ponownie dodasz dziecko, Baby Tracker zapyta, czy przywrócić zachowany dziennik (opisany jako imię · liczba wpisów · data usunięcia, np. „Ola · 12 · 2026-12-16”), czy zacząć nowy, pusty. Każdy zachowany dziennik widać w **Ustawienia → Naprawy** (np. „Dziennik Ola jest zachowany do 2027-01-15”); po wybraniu go zobaczysz, jak go przywrócić, i możesz potwierdzić, aby **usunąć go od razu**. Po 30 dniach zachowana kopia jest usuwana na stałe, więc jeśli potrzebujesz danych dłużej, najpierw je wyeksportuj. Gdy nie ma już żadnego dziecka, po ponownym uruchomieniu Home Assistant nie wczytuje Baby Tracker: potwierdzenie w Naprawach zadziała, ale sam dziennik zostanie usunięty dopiero przy następnym uruchomieniu Baby Tracker (po dodaniu dziecka).
+**Usuwanie dziecka.** Usunięcie dziecka nie kasuje od razu jego dziennika. Wszystkie wpisy i zasady dostępu są przechowywane przez 30 dni. Gdy ponownie dodasz dziecko, Baby Tracker zapyta, czy przywrócić zachowany dziennik (opisany jako imię · liczba wpisów · data usunięcia, np. „Ola · 12 · 2026-12-16”), czy zacząć nowy, pusty. Każdy zachowany dziennik widać w **Ustawienia → System → Problemy** (np. „Dziennik Ola jest zachowany do 2027-01-15”); po wybraniu go zobaczysz, jak go przywrócić, i możesz potwierdzić, aby **usunąć go od razu**. Po 30 dniach zachowana kopia jest usuwana na stałe, więc jeśli potrzebujesz danych dłużej, najpierw je wyeksportuj. Gdy nie ma już żadnego dziecka, po ponownym uruchomieniu Home Assistant nie wczytuje Baby Tracker: potwierdzenie w Problemach zadziała, ale sam dziennik zostanie usunięty dopiero przy następnym uruchomieniu Baby Tracker (po dodaniu dziecka).
 
 ## FAQ
 

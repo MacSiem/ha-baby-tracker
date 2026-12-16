@@ -38,6 +38,14 @@ class StorageRepairTextTests(unittest.TestCase):
             used = set(re.findall(r"\{(\w+)\}", issue["title"] + issue["description"]))
             self.assertLessEqual(used, supplied, language)
 
+    def test_polish_texts_use_the_menu_names_of_polish_home_assistant(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("**Ustawienia → System → Problemy**", readme)
+        texts = [readme, (TRANSLATIONS / "pl.json").read_text(encoding="utf-8"),
+                 (ROOT / "custom_components/ha_baby_tracker/www/ha-baby-tracker.js").read_text(encoding="utf-8")]
+        for text in texts:
+            self.assertNotRegex(text, r"Napraw(y|ach)\b|Urządzenia i usługi")
+
 
 if __name__ == "__main__":
     unittest.main()
