@@ -59,7 +59,7 @@ def _create_issue(hass: HomeAssistant, diary_id: str, item: dict[str, Any]) -> N
         translation_key=ISSUE_RETAINED,
         translation_placeholders={
             "name": str(item.get("name") or "?"), "entries": str(int(item.get("entries") or 0)),
-            "until": until.isoformat(), "until_pl": until.strftime("%d.%m.%Y"),
+            "until": until.isoformat(),
         },
         data={"diary_id": diary_id},
     )

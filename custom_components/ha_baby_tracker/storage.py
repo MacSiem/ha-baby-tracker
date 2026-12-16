@@ -440,6 +440,8 @@ class BabyTrackerStorage:
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
                 return
             entry = self.hass.config_entries.async_get_entry(self.entry_id)
+            language = str(getattr(self.hass.config, "language", "") or "")
+            label_index = 1 if language.lower().startswith("pl") else 0
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
@@ -450,10 +452,11 @@ class BabyTrackerStorage:
                 translation_key=ISSUE_STORAGE_NEAR_LIMIT,
                 translation_placeholders={
                     "child": entry.title if entry else self.entry_id,
+                    # One placeholder set for every language (HA rejects
+                    # translations whose placeholders differ from en).
                     "categories": ", ".join(
-                        f"{CATEGORY_LABELS[category][0]} ({count})" for category, count in near),
-                    "categories_pl": ", ".join(
-                        f"{CATEGORY_LABELS[category][1]} ({count})" for category, count in near),
+                        f"{CATEGORY_LABELS[category][label_index]} ({count})"
+                        for category, count in near),
                     "limit": str(MAX_CATEGORY_ENTRIES),
                     "threshold": str(CAPACITY_WARNING_ENTRIES),
                 },

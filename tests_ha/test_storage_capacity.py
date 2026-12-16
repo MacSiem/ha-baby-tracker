@@ -60,7 +60,7 @@ async def test_reaching_ninety_percent_raises_export_reminder_and_clears_below(h
     assert issue.learn_more_url == EXPORT_HELP_URL
     assert issue.translation_placeholders["child"] == "Ola"
     assert issue.translation_placeholders["categories"] == f"diapers ({CAPACITY_WARNING_ENTRIES})"
-    assert issue.translation_placeholders["categories_pl"] == f"pieluchy ({CAPACITY_WARNING_ENTRIES})"
+    assert "categories_pl" not in issue.translation_placeholders
     assert issue.translation_placeholders["limit"] == "10000"
 
     assert await storage.async_delete_entry("diapers", saved["id"])
@@ -73,3 +73,13 @@ async def test_existing_near_full_store_raises_reminder_on_startup(hass, hass_st
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert _issue(hass, entry) is None
+
+
+async def test_categories_use_polish_labels_when_ha_language_is_polish(hass, hass_storage) -> None:
+    hass.config.language = "pl"
+    entry = await _setup(hass, hass_storage, CAPACITY_WARNING_ENTRIES - 1)
+    storage = hass.data[DOMAIN]["stores"][entry.entry_id]
+    await storage.async_add_entry("diapers", {"type": "dirty", "time": "09:00", "notes": "",
+                                              "timestamp": 1_800_000_000_000})
+    issue = _issue(hass, entry)
+    assert issue.translation_placeholders["categories"] == f"pieluchy ({CAPACITY_WARNING_ENTRIES})"

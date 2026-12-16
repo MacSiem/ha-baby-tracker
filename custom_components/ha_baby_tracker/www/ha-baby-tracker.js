@@ -3090,8 +3090,8 @@ class HaBabyTracker extends HTMLElement {
     this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();if(!records.length)return;
     const box=document.createElement('div'),button=document.createElement('button');
     box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
-    box.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
-    box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';
+    box.style.cssText='position:fixed;bottom:20px;left:16px;right:16px;margin:0 auto;width:fit-content;z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
+    box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
     const timer=window.setTimeout(()=>box.remove(),30000);
     button.addEventListener('click',async()=>{
       if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);
@@ -3640,7 +3640,8 @@ class HaBabyTracker extends HTMLElement {
 .rhythm-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .rhythm-kpis .stat-card { padding:12px; min-width:0; }
 .rhythm-kpis .stat-label { font-size:12px; text-transform:none; }
-.rhythm-kpis .stat-value { font-size:22px; font-weight:650; }
+.rhythm-kpis .stat-value { font-size:22px; font-weight:650; overflow-wrap:anywhere; }
+.rhythm-kpis .stat-value.is-empty { font-size:15px; font-weight:600; line-height:1.3; }
 .rhythm-kpis p { font-size:12px; margin:4px 0; }
 .rhythm-axis { position:relative; height:22px; margin:0 8px 0 76px; font-size:12px; color:var(--bento-text-secondary); }
 .rhythm-axis span { position:absolute; transform:translateX(-50%); }
@@ -6107,7 +6108,7 @@ ${BABY_FAMILY_CSS}
         <span>${_esc(new Intl.DateTimeFormat(this._formatV53().dateLanguage,{timeZone:'UTC',weekday:'short'}).format(new Date(day.day+'T12:00:00Z')))}</span></div>`).join('')}</div></section>`;
     };
     const rhythmChanged = this._writeHtmlV541(container, `<div id="babyRhythmV53">
-      <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
+      <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value${elapsed === null ? ' is-empty' : ''}">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
       <div class="stat-card"><div class="stat-label">${pl ? 'Zapisany sen dziś' : 'Logged sleep today'}</div><div class="stat-value">${today?.sleepMinutes == null ? (pl ? 'Nieznany' : 'Unknown') : hours(today.sleepMinutes) + ' h'}</div>${today?.sleepMinutes == null ? `<p>${pl ? 'Zapisany sen nie ma czasu trwania.' : 'A saved sleep has no duration.'}</p>` : ''}<p>${pl ? 'Śr. zapisów z 7 minionych dni' : 'Avg. logs from 7 past days'}: ${hours(model.averages.sleepMinutes)} h</p></div></div>
       <h3>${pl ? 'Rytm doby' : 'Daily rhythm'}</h3><p>${_esc(this._historyDayLabelV53(model.start))} – ${_esc(this._historyDayLabelV53(model.end))}</p>
       <div class="rhythm-axis rhythm-main-axis"><span style="left:0%">00:00</span><span style="left:25%">06:00</span><span style="left:50%">12:00</span><span style="left:75%">18:00</span><span style="left:100%">24:00</span></div>${tracks}

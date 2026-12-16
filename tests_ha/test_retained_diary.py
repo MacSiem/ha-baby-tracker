@@ -182,7 +182,8 @@ async def test_removal_shows_a_persistent_fixable_notice(hass: HomeAssistant) ->
     assert issue.translation_placeholders["name"] == "Ola"
     assert issue.translation_placeholders["entries"] == "2"
     assert issue.data == {"diary_id": diary_id}
-    assert issue.translation_placeholders["until_pl"].count(".") == 2
+    assert set(issue.translation_placeholders) == {"name", "entries", "until"}
+    assert issue.translation_placeholders["until"].count("-") == 2
 
 
 async def test_restore_clears_the_notice(hass: HomeAssistant) -> None:

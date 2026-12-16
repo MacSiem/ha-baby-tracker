@@ -324,11 +324,11 @@
   "issues": {
     "storage_near_limit": {
       "title": "{child}: dziennik Baby Tracker jest prawie pełny",
-      "description": "**Dlaczego to widzisz:** {child} ma dużo wpisów w kategoriach: {categories_pl}. Baby Tracker przechowuje do {limit} wpisów w każdej kategorii, a to powiadomienie pojawia się od {threshold}.\n\n**Co się stanie, jeśli nic nie zrobisz:** nic się nie zepsuje. Gdy kategoria przekroczy {limit}, przy następnym zapisie jej najstarsze wpisy zostaną usunięte automatycznie, więc przepadną.\n\n**Co zrobić:** zachowaj stare wpisy jako archiwum. Otwórz kartę lub panel Baby Tracker, wybierz **Eksport danych (JSON)**, sprawdź plik i zapisz go w bezpiecznym miejscu. Jeśli najstarsze wpisy nie są już potrzebne, możesz też usunąć je w Historii. To powiadomienie zniknie samo, gdy każda kategoria będzie miała mniej niż {threshold} wpisów."
+      "description": "**Dlaczego to widzisz:** {child} ma dużo wpisów w kategoriach: {categories}. Baby Tracker przechowuje do {limit} wpisów w każdej kategorii, a to powiadomienie pojawia się od {threshold}.\n\n**Co się stanie, jeśli nic nie zrobisz:** nic się nie zepsuje. Gdy kategoria przekroczy {limit}, przy następnym zapisie jej najstarsze wpisy zostaną usunięte automatycznie, więc przepadną.\n\n**Co zrobić:** zachowaj stare wpisy jako archiwum. Otwórz kartę lub panel Baby Tracker, wybierz **Eksport danych (JSON)**, sprawdź plik i zapisz go w bezpiecznym miejscu. Jeśli najstarsze wpisy nie są już potrzebne, możesz też usunąć je w Historii. To powiadomienie zniknie samo, gdy każda kategoria będzie miała mniej niż {threshold} wpisów."
     },
     "retained_diary": {
-      "title": "Dziennik {name} jest zachowany do {until_pl}",
-      "description": "{name} usunięto z Baby Tracker, ale dziennik ({entries} wpisów) jest zachowany do {until_pl}, na wypadek gdyby usunięto go przez pomyłkę.\n\n**Aby go przywrócić:** dodaj dziecko ponownie w **Ustawienia → Urządzenia oraz usługi → Baby Tracker** i wybierz ten dziennik.\n\n**Aby usunąć go teraz:** wybierz **Zatwierdź**/**Napraw** i potwierdź. W przeciwnym razie zostanie usunięty na stałe {until_pl}.",
+      "title": "Dziennik {name} jest zachowany do {until}",
+      "description": "{name} usunięto z Baby Tracker, ale dziennik ({entries} wpisów) jest zachowany do {until}, na wypadek gdyby usunięto go przez pomyłkę.\n\n**Aby go przywrócić:** dodaj dziecko ponownie w **Ustawienia → Urządzenia oraz usługi → Baby Tracker** i wybierz ten dziennik.\n\n**Aby usunąć go teraz:** wybierz **Zatwierdź**/**Napraw** i potwierdź. W przeciwnym razie zostanie usunięty na stałe {until}.",
       "fix_flow": {
         "step": {
           "confirm": {

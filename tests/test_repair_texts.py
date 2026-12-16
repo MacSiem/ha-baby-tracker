@@ -25,9 +25,10 @@ class StorageRepairTextTests(unittest.TestCase):
         for marker in ("**Dlaczego to widzisz:**", "**Co się stanie, jeśli nic nie zrobisz:**",
                        "**Co zrobić:**", "**Eksport danych (JSON)**"):
             self.assertIn(marker, pl["description"])
-        # Each language names the categories in its own words.
+        # HA drops a translation whose placeholders differ from en, so both
+        # languages use the same {categories} (labelled in the HA language).
         self.assertIn("{categories}", en["description"])
-        self.assertIn("{categories_pl}", pl["description"])
+        self.assertIn("{categories}", pl["description"])
 
     def test_every_placeholder_is_supplied_by_the_backend(self) -> None:
         supplied = set(re.findall(r'"(\w+)": ', STORAGE[STORAGE.index("translation_placeholders={"):
