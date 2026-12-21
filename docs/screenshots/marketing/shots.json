@@ -1,0 +1,57 @@
+{
+ "_note": "Run with TZ=Europe/Amsterdam so the browser zone matches the mocked HA time zone.",
+ "root": "/private/tmp/claude-501/s/313991504018/scratchpad/shots/render/ha-baby-tracker-v5.4.4",
+ "out": "/Volumes/Samsung_SSD/dev/repos/ha-baby-tracker-shots-20261221/docs/screenshots/marketing",
+ "dpr": 2,
+ "forbid": [
+  "QA ",
+  "QA_",
+  "Synthetic",
+  "Demo ",
+  "Lorem",
+  "Baby 1",
+  "Unconfirmed",
+  "could not be loaded",
+  "No permission"
+ ],
+ "shots": [
+  {
+   "file": "01-history-light.png",
+   "url": "/docs/screenshots/marketing/harness.html?theme=light&tab=history",
+   "width": 480,
+   "selector": "ha-baby-tracker",
+   "wait": 2500,
+   "actions": [
+    {
+     "eval": "(()=>{const s=document.querySelector('ha-baby-tracker').shadowRoot.getElementById('weeklyPeriod');s.value='-1';s.dispatchEvent(new Event('change',{bubbles:true}));})()",
+     "after": 800
+    }
+   ],
+   "maxHeight": 1262
+  },
+  {
+   "file": "02-growth-light.png",
+   "url": "/docs/screenshots/marketing/harness.html?theme=light&tab=growth&width=560",
+   "width": 560,
+   "selector": "ha-baby-tracker",
+   "wait": 2500,
+   "maxHeight": 1215
+  },
+  {
+   "file": "03-sleep-dark.png",
+   "url": "/docs/screenshots/marketing/harness.html?theme=dark&tab=sleep",
+   "width": 480,
+   "selector": "ha-baby-tracker",
+   "wait": 2500,
+   "maxHeight": 1182
+  },
+  {
+   "file": "04-lactation-light.png",
+   "url": "/docs/screenshots/marketing/harness.html?theme=light&tab=lactation&width=560",
+   "width": 560,
+   "selector": "ha-baby-tracker",
+   "wait": 2500,
+   "maxHeight": 1233
+  }
+ ]
+}

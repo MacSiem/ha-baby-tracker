@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby Tracker</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, sans-serif; background: #f4f5f7; color: #222; }
+  body.dark { background: #111318; color: #eee; }
+  ha-baby-tracker { display: block; margin: 0 auto; --card-background-color: #fff; --primary-background-color: #f4f5f7;
+    --primary-text-color: #1c1e26; --secondary-text-color: #5f6368; --divider-color: #e3e5e8; }
+  body.dark ha-baby-tracker { --card-background-color: #1c1e26; --primary-background-color: #111318;
+    --primary-text-color: #e8eaed; --secondary-text-color: #9aa0a6; --divider-color: #2c2f38; }
+</style>
+</head>
+<body>
+<ha-baby-tracker id="card"></ha-baby-tracker>
+<script>
+  // Minimal stand-in for Home Assistant's <ha-card> (a block container; the card styles it itself).
+  customElements.define('ha-card', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block}</style><slot></slot>'; }
+  });
+  // Hide one-time intro / support / migration notices before the card reads them.
+  for (const k of ['ha-baby-tracker-integration-info-closed', 'ha-baby-tracker-integration-notified']) localStorage.setItem(k, '99.99');
+  localStorage.setItem('ha-baby-tracker-support-dismissed', '1');
+  localStorage.setItem('ha-baby-tracker-v5-migration-prompted', '1');
+</script>
+<script src="../../../custom_components/ha_baby_tracker/www/ha-baby-tracker.js"></script>
+<script>
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+  const width = Number(params.get('width') || 480);
+  document.body.className = theme;
+  document.getElementById('card').style.width = width + 'px';
+  const now = Date.now();
+  const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+  const hhmm = t => new Date(t).toTimeString().slice(0, 5);
+  const isoDay = t => new Date(t).toLocaleDateString('sv-SE');
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  const dayStart = d => midnight.getTime() - d * DAY;               // local midnight d days ago
+  const at = (d, h, m = 0) => dayStart(d) + h * HOUR + m * MIN;      // local time on day d
+  // Deterministic jitter so every render shows the same home.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const jit = n => Math.round((rnd() - 0.5) * 2 * n);
+  let n = 0; const id = p => `${p}-${++n}`;
+
+  // Emma, born ~6.5 months ago.
+  const dob = new Date(now - 198 * DAY).toLocaleDateString('sv-SE');
+  const s = { feeding: [], lactation: [], diapers: [], sleep: [], growth: [], bf_sessions: [], running_timers: { sleep: null, bf: null } };
+
+  const feedPlan = [ // hour, type, amount, notes
+    [6, 40, 'breast', '18 min', ''], [8, 30, 'solid', '60 g', 'Oatmeal with banana'], [10, 15, 'bottle', '150 ml', 'Expressed milk'],
+    [13, 0, 'breast', '15 min', ''], [15, 30, 'solid', '80 g', 'Carrot & sweet potato'], [17, 45, 'bottle', '160 ml', 'Formula'],
+    [19, 10, 'breast', '20 min', 'Before bedtime'], [23, 20, 'breast', '12 min', 'Dream feed'],
+  ];
+  const diaperPlan = [[6, 55, 'wet'], [9, 20, 'dirty'], [11, 40, 'wet'], [14, 10, 'wet'], [16, 50, 'both'], [19, 0, 'wet'], [23, 35, 'wet']];
+  for (let d = 13; d >= 0; d--) {
+    for (const [h, m, type, amount, notes] of feedPlan) {
+      const t = at(d, h, m + jit(12));
+      if (t > now - 10 * MIN) continue;
+      const amt = type === 'bottle' ? `${Number(amount.split(' ')[0]) + jit(2) * 10} ml` : type === 'breast' ? `${Number(amount.split(' ')[0]) + jit(3)} min` : amount;
+      const entry = { id: id('feed'), timestamp: t, time: hhmm(t), type, amount: amt, notes };
+      const dur = parseInt(amt);
+      if (type === 'breast' && h < 18) {
+        // Daytime breastfeeds are run with the card's Left/Right timer (stored as timer sessions).
+        const sec = dur * 60 + jit(40);
+        s.bf_sessions.push({ id: id('bf'), timestamp: t + sec * 1000, startTime: t, endTime: t + sec * 1000, date: isoDay(t), duration: sec, side: ['left', 'right'][(h + d) % 2] });
+        continue;
+      }
+      s.feeding.push(entry);
+      if (type === 'breast') {
+        // Manual breastfeed entries are linked to the lactation log, as the card does.
+        const linkedId = 'link_' + t; entry.linkedId = linkedId;
+        s.lactation.push({ id: id('lact'), ts: t, time: hhmm(t), date: isoDay(t), type: 'breastfeed', side: 'both', duration: dur, amount: 0, notes: 'Auto from feeding' + (notes ? ' — ' + notes : ''), linkedId });
+      }
+    }
+    for (const [h, m, type] of diaperPlan) {
+      const t = at(d, h, m + jit(15));
+      if (t > now - 5 * MIN) continue;
+      s.diapers.push({ id: id('diaper'), timestamp: t, time: hhmm(t), type, notes: '' });
+    }
+    // Pumping session mid-morning, logged by the lactation tab.
+    const pt = at(d, 9, 45 + jit(10));
+    if (pt < now) s.lactation.push({ id: id('lact'), ts: pt, time: hhmm(pt), date: isoDay(pt), type: 'pump', side: 'both', duration: 15 + jit(3), amount: 120 + jit(3) * 10, notes: '' });
+    const pe = at(d, 21, 30 + jit(10));
+    if (pe < now) s.lactation.push({ id: id('lact'), ts: pe, time: hhmm(pe), date: isoDay(pe), type: 'pump', side: ['left', 'right'][d % 2], duration: 10 + jit(2), amount: 80 + jit(2) * 10, notes: d % 3 ? '' : 'Frozen for daycare' });
+    // Sleep: night (previous evening 19:45 -> 06:30) and three naps.
+    const naps = [[d, 9, 15, 75], [d, 12, 45, 95], [d, 16, 30, 40]];
+    const nightStart = at(d + 1, 19, 45 + jit(15)), nightEnd = at(d, 6, 30 + jit(15));
+    const sleeps = [[nightStart, nightEnd, 'Woke once at 3:10']];
+    for (const [dd, h, m, len] of naps) { const st = at(dd, h, m + jit(10)); sleeps.push([st, st + (len + jit(15)) * MIN, '']); }
+    for (const [st, en, notes] of sleeps) {
+      if (en > now) continue;
+      s.sleep.push({ id: id('sleep'), timestamp: en, startTime: st, endTime: en, duration: Math.round((en - st) / MIN), date: isoDay(en), notes });
+    }
+  }
+  // Growth: monthly check-ups along the WHO girls 50th-60th percentile.
+  const growth = [[0, 3.3, 49.6, 34.0], [1, 4.3, 53.9, 36.6], [2, 5.2, 57.4, 38.4], [3, 5.9, 60.1, 39.6], [4, 6.5, 62.4, 40.7], [5, 7.0, 64.3, 41.6], [6, 7.5, 66.1, 42.3]];
+  for (const [mo, kg, cm, head] of growth) {
+    const t = now - (198 - mo * 30.4) * DAY;
+    const date = isoDay(t);
+    s.growth.push({ id: id('growth'), timestamp: t, type: 'weight', value: kg, date });
+    s.growth.push({ id: id('growth'), timestamp: t + 1, type: 'height', value: cm, date });
+    s.growth.push({ id: id('growth'), timestamp: t + 2, type: 'headCirc', value: head, date });
+  }
+  if (params.get('nap') !== '0') s.running_timers.sleep = { startTime: now - 37 * MIN };
+  for (const k of ['feeding', 'diapers', 'sleep', 'bf_sessions']) s[k].sort((a, b) => a.timestamp - b.timestamp);
+  s.lactation.sort((a, b) => b.ts - a.ts);
+
+  const stores = { 'entry-emma': s };
+  let listener;
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const hass = {
+    language: 'en', locale: { language: 'en', time_format: '24' }, user: { is_admin: true, is_active: true, name: 'Anna' },
+    states: {}, services: {}, themes: { darkMode: theme === 'dark' }, connected: true,
+    connection: { subscribeMessage: async cb => { listener = cb; return () => { listener = null; }; } },
+    callService: async () => ({}),
+    config: { time_zone: 'Europe/Amsterdam', state: 'RUNNING', version: '2026.12.2', components: ['ha_baby_tracker'] },
+    callWS: async msg => {
+      if (msg.type === 'get_config') return { state: 'RUNNING', version: '2026.12.2', time_zone: 'Europe/Amsterdam', components: ['ha_baby_tracker', 'frontend', 'websocket_api'] };
+      if (msg.type === 'ha_baby_tracker/subscribe') return () => {};
+      if (msg.type === 'ha_baby_tracker/list_children') return { version: '5.4.4', children: [{ name: 'Emma', entry_id: 'entry-emma', date_of_birth: dob }] };
+      const state = stores[msg.entry_id];
+      if (!state) throw new Error('Unknown child');
+      if (msg.type === 'ha_baby_tracker/get_data') return clone({ entry_id: msg.entry_id, category: msg.category, data: state[msg.category], running_timers: state.running_timers });
+      if (msg.type === 'ha_baby_tracker/get_export') return clone({ entry_id: msg.entry_id, data: state });
+      console.warn('unmocked WS', JSON.stringify(msg));
+      return { entry_id: msg.entry_id };
+    },
+  };
+  const card = document.getElementById('card');
+  card.setConfig({ type: 'custom:ha-baby-tracker', default_tab: params.get('tab') || 'feeding' });
+  card.hass = hass;
+  await card._ensureBackend?.();
+  if (params.get('tab')) card.selectedTab = params.get('tab');
+  card.renderCard();
+  document.title = 'Baby Tracker ready';
+})();
+</script>
+</body>
+</html>
