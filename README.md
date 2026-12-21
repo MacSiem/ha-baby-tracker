@@ -2,6 +2,16 @@
 
 ![Baby Tracker — feeding, sleep and diapers](banner.png)
 
+
+<!-- marketing-gallery -->
+<p align="center">
+  <a href="docs/screenshots/marketing/showcase-01.jpg"><img src="docs/screenshots/marketing/showcase-01-800.jpg" alt="The week at a glance" width="400"></a>
+  <a href="docs/screenshots/marketing/showcase-02.jpg"><img src="docs/screenshots/marketing/showcase-02-800.jpg" alt="Growth on track" width="400"></a><br>
+  <a href="docs/screenshots/marketing/showcase-03.jpg"><img src="docs/screenshots/marketing/showcase-03-800.jpg" alt="Sleep, timed" width="400"></a>
+  <a href="docs/screenshots/marketing/showcase-04.jpg"><img src="docs/screenshots/marketing/showcase-04-800.jpg" alt="Feeding and pumping" width="400"></a>
+</p>
+<!-- /marketing-gallery -->
+
 Track feedings, lactation, diapers, sleep, and growth for each child in Home Assistant.
 
 This is an independent, unofficial community integration. It is not affiliated
