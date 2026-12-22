@@ -38,7 +38,7 @@ jobs:
           dependencies = [requirement for requirement in requires("pytest-homeassistant-custom-component")
                           if not requirement.lower().startswith("homeassistant==")]
           subprocess.check_call([sys.executable, "-m", "pip", "install",
-                                 "homeassistant==${{ matrix.core }}", *dependencies])
+                                 "homeassistant==${{ matrix.core }}", "habluetooth<10", *dependencies])
           PYDEPS
           python - <<'PYVER'
           from homeassistant.const import __version__
