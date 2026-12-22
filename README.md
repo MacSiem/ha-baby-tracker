@@ -191,11 +191,11 @@ repository:
 
 ### HACS custom repository
 
-1. Open HACS -> Integrations -> menu -> Custom repositories.
+1. Open HACS → ⋮ (top right) → **Custom repositories**.
 2. Add `https://github.com/MacSiem/ha-baby-tracker` with category `Integration`.
 3. Install **Baby Tracker**.
 4. Restart Home Assistant.
-5. Go to Settings -> Devices & services -> Add integration -> **Baby Tracker**.
+5. Go to **Settings → Devices & services → Add integration → Baby Tracker**.
 6. Create one integration entry per child. The child name is required; date of birth is optional.
    Two children cannot share the same name (letters in any script are fine, case is ignored).
    To rename a child or correct the date of birth later, choose **Reconfigure** on the entry;
@@ -386,7 +386,7 @@ an English Home Assistant; on a Polish one the same sensor is, for example,
 `sensor.baby_1_since_last_feeding`. Changing the language later does not
 change existing IDs, and you can rename them yourself. To find the real IDs,
 open **Settings → Devices & services → Baby Tracker**, select the child's
-device, or search **Settings → Entities** for the child's name.
+device, or search **Settings → Devices & services → Entities** for the child's name.
 
 | Entity (example ID, English Home Assistant) | Type | What it shows |
 |---|---|---|
