@@ -443,7 +443,7 @@ Stopping a timer saves a record, so it fires `category: sleep` or
 Every action can target a child by exact `child` name, by the child's config
 `entry_id`, or by the child device (`device_id`, also as a device target).
 `entry_id` is the config entry ID shown in the URL when you open the child's
-entry in **Settings → Devices & Services**; it is stable even if you rename the
+entry in **Settings → Devices & services**; it is stable even if you rename the
 child. If exactly one child is configured, all targeting fields can be omitted.
 
 Actions use the same rules as the card. Called from the UI, they act as the
@@ -771,7 +771,7 @@ This is not a raw Store backup or an automatic restore file.
 - Storage writes are atomic and the files use Home Assistant's private Store option. The integration reads the saved state back before reporting success.
 - Per-child household access rules independently control feature visibility, reading and execution. Defaults allow household record access; administrators can restrict features to administrators or named active accounts. Explicit named-user rules also apply to administrators. Sidebar visibility is a separate feature and does not grant record or export access.
 - Removing a child config entry keeps that child's diary for 30 days and then deletes it; see [Removing a child](#removing-a-child).
-- Limit: each child keeps at most 10 000 records per category (feeding, lactation, diapers, sleep, growth, breastfeeding sessions). From 9 000 records in a category, **Settings → Repairs** shows a reminder to export. Above 10 000, the oldest records of that category are removed on the next save, so export regularly if you keep long histories.
+- Limit: each child keeps at most 10 000 records per category (feeding, lactation, diapers, sleep, growth, breastfeeding sessions). From 9 000 records in a category, **Settings → System → Repairs** shows a reminder to export. Above 10 000, the oldest records of that category are removed on the next save, so export regularly if you keep long histories.
 - With a Dashboard (HACS plugin) download and the integration installed together, the card loads from exactly one of them (the newer copy) without a repair or a banner; see [Nothing to do when you update](#nothing-to-do-when-you-update). A copy at another path (for example a v4 `ha-baby-tracker.js` under `/local`) is left to you.
 - The bundled card still has localStorage fallback when the backend is absent. Users sharing the same browser profile and Home Assistant origin also share that local data.
 - The integration does not send child records to an external service and uses no telemetry, analytics or CDN-hosted scripts. Its commands communicate with your Home Assistant instance.
@@ -789,7 +789,7 @@ Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ →
 
 - All records and the child's access rules are kept as a private copy in Home Assistant's storage, with the child's name, the number of records and the removal date. A child with no records leaves nothing to keep.
 - When you add a child again, Baby Tracker asks whether to restore a kept diary, shown as name · records · date the child was removed (for example "Ola · 12 · 2026-12-16"), or to start a new empty diary. Restoring brings back every record; the child gets new entities that work like before (check automations that used the old entity IDs).
-- Each kept diary is shown in **Settings → Repairs**, for example "Diary of Ola is kept until 2027-01-15". Select it to see how to restore it, or confirm to **delete it now**. The notice stays after a restart and goes away when the diary is restored, deleted or expires.
+- Each kept diary is shown in **Settings → System → Repairs**, for example "Diary of Ola is kept until 2027-01-15". Select it to see how to restore it, or confirm to **delete it now**. The notice stays after a restart and goes away when the diary is restored, deleted or expires.
 - A kept diary is deleted for good 30 days after the removal (checked whenever Baby Tracker starts). Export the data first if you need it longer.
 - With no child left, Home Assistant does not load Baby Tracker after a restart. You can still confirm the notice in Repairs then; the diary itself is deleted the next time Baby Tracker starts (when you add a child), and expired diaries are also deleted then.
 - Removing the last child still removes the card resource and the sidebar panel the integration created, as before.
