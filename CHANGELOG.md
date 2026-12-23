@@ -24,7 +24,7 @@
 - In Polish, the support link and its close button are now in Polish (Opcjonalne wsparcie dla HA Tools), and the Settings tab and the help no longer mix in English words (Sekcja komend głosowych i pomoc są teraz w całości po polsku). The card says "pulpit" instead of "dashboard", as Home Assistant does.
 - The voice command steps name the current Home Assistant page in both languages: **Settings → Tools → Assist** (Ustawienia → Narzędzia → Asystent), and the older **Developer tools → Assist** in brackets.
 - Styles from the shared HA Tools design system that no part of the card uses were removed, so the card file stays under 450 KB.
-- Nothing else changes: entities, actions, saved diaries and the look of the card stay the same.
+- Nothing else changes: entities, actions and saved diaries stay the same, and apart from the new messages so does the look of the card.
 
 ## 5.4.4 (2026-12-16)
 
