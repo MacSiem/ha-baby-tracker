@@ -327,3 +327,73 @@ test('a timer or an Undo cut off by a lost connection is said, also on the repla
   }finally{t.close();}
  }
 });
+
+// Undo of a linked pair (feeding and lactation) whose answers get lost: at: which delete, how: after or before it was done.
+const lossy=(server,lose=[])=>{const o={deletes:[]};server.write=r=>{
+ assert.match(r.type,/delete_entry$/);const cut=lose[o.deletes.length];o.deletes.push(r.record_id);if(cut==='before')throw 3;
+ const i=server.kept.a.findIndex(x=>x.category===r.category&&x.entry.id===r.record_id);if(i>=0)server.kept.a.splice(i,1);if(cut==='after')throw 3;return {deleted:i>=0};};return o;};
+const fillFeeding=card=>{card.selectedTab='feeding';card.renderCard();for(const [id,value] of Object.entries(FORMS.feeding.fill))at(card,id).value=value;};
+const floating=card=>card.shadowRoot.querySelector('[data-baby-undo-v544]');
+const LOSSES={'first half, done':['after'],'first half, not done':['before'],'second half, done':[null,'after'],'second half, not done':[null,'before'],'both halves':['after','after'],'three times':['before','before','before']};
+
+test('Undo of a pair can be repeated until both halves are gone: notice and floating Undo',async()=>{
+ for(const [name,lose] of Object.entries(LOSSES))for(const kind of ['notice','floating','floating, replaced card','floating, another view']){
+  const cell=name+' / '+kind,t=page();try{let s,card;
+   if(kind==='notice'){s=await corrected(t,'feeding');s.sent[0].resolve();await wait();}
+   else{s=await start(t,[{}]);s.server.normal=true;fillFeeding(s.f.card);at(s.f.card,'addFeedingBtn').click();await wait();}
+   const {f,server}=s,o=lossy(server,lose);card=f.card;assert.equal(server.kept.a.length,2,cell);
+   const button=()=>(kind==='notice'?noteOf(card,'feeding'):floating(card))?.querySelector('button');
+   for(let i=0;i<lose.length;i++){
+    if(lose[i]===null)continue;
+    button().click();await wait();assert.ok(button(),cell+': still offered');assert.equal(button().disabled,false,cell);
+    assert.match(card.shadowRoot.textContent,/Undo was not confirmed\. Try again\./,cell);
+    await f.advance(120000);assert.ok(button(),cell+': without a time limit');
+    if(kind==='floating, replaced card'){card.remove();await wait();card=await again(t,f,{});assert.ok(button(),cell+': new card');}
+    if(kind==='floating, another view'){f.w.history.pushState(null,'','/lovelace/two');card.remove();await wait();f.w.history.pushState(null,'','/');card=await again(t,f,{});assert.ok(button(),cell+': back');}
+   }
+   button().click();await wait();assert.equal(server.kept.a.length,0,cell+': '+server.kept.a.map(x=>x.category));
+   assert.equal(button()||null,null,cell+': done');assert.match(card.shadowRoot.textContent,/Entry undone\./,cell);assert.equal((card.feedingData.get('a')||[]).length+(card.lactationData.get('a')||[]).length,0,cell);
+  }finally{t.close();}
+ }
+});
+
+test('Undo on two identical cards at once removes the pair and shows no error on either',async()=>{
+ for(const both of ['at once','one after another']){
+  const t=page();try{const {f,server,sent}=await corrected(t,'feeding');sent[0].resolve();await wait();const o=lossy(server),second=await again(t,f,{}),cards=[f.card,second];
+  server.kept.a.push({category:'feeding',entry:{id:'other',type:'bottle',time:'06:00',timestamp:f.w.Date.now()-9000000}});
+  const buttons=cards.map(c=>noteOf(c,'feeding').querySelector('button'));buttons[0].click();if(both==='at once')buttons[1].click();await wait();
+  assert.deepEqual(server.kept.a.map(x=>x.entry.id),['other'],both);for(const c of cards){assert.doesNotMatch(c.shadowRoot.textContent,/not confirmed/,both);assert.equal(noteOf(c,'feeding'),null,both);}
+  }finally{t.close();}
+ }
+});
+
+test('a quick Undo whose answer was lost can be repeated',async()=>{
+ for(const variant of ['compact','tile'])for(const lose of ['after','before']){
+  const t=page();try{const {f,server}=await start(t,[{variant}]);server.normal=true;press(f.card,variant);await wait();lossy(server,[lose]);
+  told(f.card).undo.click();await wait();assert.match(told(f.card).text,/Undo was not confirmed/);assert.ok(told(f.card).undo,variant+lose);
+  told(f.card).undo.click();await wait();assert.equal(told(f.card).text,'Entry undone.');assert.equal(server.kept.a.length,0);
+  }finally{t.close();}
+ }
+});
+
+test('Undo does not remove an entry that the card knows was changed since',async()=>{
+ for(const kind of ['notice','floating','compact']){
+  const t=page();try{let s;
+  if(kind==='notice'){s=await corrected(t,'feeding');s.sent[0].resolve();await wait();}
+  else{s=await start(t,[VIEWS[kind]||{}]);s.server.normal=true;if(kind==='floating'){fillFeeding(s.f.card);at(s.f.card,'addFeedingBtn').click();}else press(s.f.card,kind);await wait();}
+  const {f,server}=s,o=lossy(server),count=server.kept.a.length,last=server.kept.a.at(-1);last.entry.notes='changed elsewhere';
+  for(const tell of [...server.live])tell({data:{entry_id:'a',category:last.category}});await wait();
+  (kind==='notice'?noteOf(f.card,'feeding').querySelector('button'):kind==='floating'?floating(f.card).querySelector('button'):told(f.card).undo).click();await wait();
+  assert.equal(server.kept.a.length,count,kind);assert.deepEqual(o.deletes,[],kind);assert.match(f.card.shadowRoot.textContent,/The entry was changed in the meantime, so it was not undone\./,kind);
+  }finally{t.close();}
+ }
+});
+
+test('a message is shown for 30 seconds in all, however often the card is replaced',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS)){
+  const t=page();try{const {f,server}=await start(t,[cfg]);server.normal=true;press(f.card,view);await wait();let card=f.card;
+  for(let i=0;i<2;i++){await f.advance(12000);card.remove();await wait();card=await again(t,f,cfg);assert.ok(told(card).undo,view);}
+  await f.advance(5000);assert.ok(told(card).undo,view+': 29 s');await f.advance(1500);assert.equal(told(card).undo||null,null,view+': over 30 s');
+  }finally{t.close();}
+ }
+});

@@ -809,6 +809,7 @@ A lost connection, a restart or a disk error can hide whether Home Assistant sav
 - **You changed the form meanwhile.** Nothing in it is cleared or changed. If the first entry was saved, the form says "The previous entry was saved. Undo it if you want to save the corrected one." with **Undo** for that entry. The notice stays until you save the form, undo the entry or select **Close**. Without Undo the corrected form is saved as a second entry.
 - **You changed the child or left the view.** What you typed stays for up to 15 minutes, until the page is reloaded.
 - **Somebody else changed the entry meanwhile.** The card says "The entry was changed in the meantime. The next save will add a new one." and keeps your form.
+- **Undo was not confirmed.** **Undo** stays and you can select it again (on Compact and Tile cards for 30 seconds). For a feeding with its lactation record it removes both, also when only one was removed before. An entry that was changed since, for example with `update_entry`, is not removed once the card has read the change.
 
 For your own WebSocket calls: `add_entry` and `add_entries` accept an `id` in the entry. The same `id` with the same content returns the saved record (`add_entries` marks it `existing`) without a second record or event. The same `id` with other content is refused with `id_in_use`; change a record with `update_entry`. Without an `id` every call adds a new record, as before.
 
@@ -821,6 +822,7 @@ For your own WebSocket calls: `add_entry` and `add_entries` accept an `id` in th
 - **Formularz został w tym czasie zmieniony.** Nic w nim nie znika ani się nie zmienia. Jeśli pierwszy wpis się zapisał, formularz pokazuje: „Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.” z przyciskiem **Cofnij** dla tego wpisu. Komunikat zostaje, dopóki nie zapiszesz formularza, nie cofniesz wpisu albo nie wybierzesz **Zamknij**. Bez cofnięcia poprawiony formularz zapisze się jako drugi wpis.
 - **Zmieniasz dziecko lub schodzisz z widoku.** Wpisane dane zostają do 15 minut, dopóki nie przeładujesz strony.
 - **Ktoś inny zmienił w tym czasie wpis.** Karta pokazuje: „Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.” i zostawia Twój formularz.
+- **Cofnięcie nie zostało potwierdzone.** Przycisk **Cofnij** zostaje i możesz wybrać go ponownie (na kartach Compact i Tile przez 30 sekund). Przy karmieniu z wpisem laktacji usuwa oba wpisy, także gdy wcześniej usunął się tylko jeden. Wpis zmieniony w międzyczasie, na przykład przez `update_entry`, nie zostanie usunięty, jeśli karta odczytała już tę zmianę.
 
 ### A diary file that cannot be read
 

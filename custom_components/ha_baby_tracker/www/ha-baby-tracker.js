@@ -420,13 +420,8 @@ const _titleCase = (s) => {
 const haToolsPersistence = { _cache: {}, _hass: null, setHass(h) { this._hass = h; }, async save(k, d) { try { localStorage.setItem('ha-baby-tracker-' + k, JSON.stringify(d)); } catch(e) { console.debug('[ha-baby-tracker] caught:', e); } }, async load(k) { try { const r = localStorage.getItem('ha-baby-tracker-' + k); return r ? JSON.parse(r) : null; } catch(e) { return null; } }, loadSync(k) { try { const r = localStorage.getItem('ha-baby-tracker-' + k); return r ? JSON.parse(r) : null; } catch(e) { return null; } } };
 
 
-/* ===== HA Tools split — inline shared infrastructure ===== */
 // Bento Design System CSS (inline copy — keeps tool standalone)
 const HA_BABY_TRACKER_BENTO_CSS = `
-/* ═══════════════════════════════════════════════
-   HA Tools — Bento Design System v2.0 (Premium)
-   ═══════════════════════════════════════════════ */
-/* keyboard a11y */
 :focus-visible { outline: 2px solid var(--bento-primary, #6366f1); outline-offset: 2px; border-radius: 3px; }
 :host {
   /* Brand palette — diamond top, gradient-friendly */
@@ -448,7 +443,6 @@ const HA_BABY_TRACKER_BENTO_CSS = `
 
 
 
-  /* Theme */
   --bento-bg:     var(--primary-background-color, #fafaf9);
   --bento-bg-2:   var(--card-background-color, #f5f5f4);
   --bento-card:   var(--card-background-color, #ffffff);
@@ -458,28 +452,23 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   --bento-text:           var(--primary-text-color,   #0c0a09);
   --bento-text-secondary: var(--secondary-text-color, #57534e);
   --bento-text-muted:     var(--disabled-text-color,  #a8a29e);
-  /* Radii */
   --bento-radius-xs: 8px;
   --bento-radius-sm: 12px;
   --bento-radius-md: 18px;
 
   --bento-radius-pill: 999px;
-  /* Shadows — modern, layered */
   --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
   --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.03);
   --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.10), 0 12px 24px -8px rgba(0,0,0,0.05);
 
-  /* Gradients */
   --bento-grad-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
 
 
 
 
-  /* Motion */
   --bento-trans-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --bento-trans:      0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Typography */
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
   font-feature-settings: "cv11" 1, "ss01" 1;
   letter-spacing: -0.01em;
@@ -544,7 +533,6 @@ pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--b
 @keyframes bentoPulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
 @keyframes bentoSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes bentoStaggerIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-/* Apply stagger to grids of stat-cards */
 .stats-grid > * { animation: bentoStaggerIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .stats-grid > *:nth-child(1)  { animation-delay: 0.02s; }
 .stats-grid > *:nth-child(2)  { animation-delay: 0.06s; }
@@ -573,7 +561,6 @@ pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--b
   .stat-value { font-size: 18px; }
 }
 `;
-/* ============================================================ */
 
 const FAMILY_NAV='.tabs',FAMILY_ATTR='data-tab',FAMILY_ACTIVE='active';
 
@@ -2177,20 +2164,13 @@ class HaBabyTracker extends HTMLElement {
     const button=this.shadowRoot.querySelector('[data-baby-undo]');
     if(button&&this.shadowRoot.activeElement===button)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
     if(button)button.hidden=true;
-    if(!this._timerAuthorityMatchesV3(undo.context)||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.');return false;}
+    const ours=this._sameReaderV545(undo.context);
+    if(!ours||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.',ours?undo:null);return false;}
     this._quickWriteV54=true;
     try {
-      const result=await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:undo.entryId,category:undo.category,record_id:undo.id}));
-      if(!this._timerAuthorityMatchesV3(undo.context))return false;
-      if(!result||result.deleted!==true)throw new Error('Delete was not confirmed');
-      const map=this[undo.category+'Data'];if(map?.has(undo.entryId))map.set(undo.entryId,map.get(undo.entryId).filter(item=>item.id!==undo.id));
-      this._updateSmallFactsV53();
-      this._showQuickToastV54(pl?'Cofnięto wpis.':'Entry undone.');
-      return true;
-    } catch (e) {
-      if(this._sameReaderV545(undo.context))this._showQuickToastV54(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w dzienniku.':'Undo was not confirmed. Check the entry in the diary.');
-      this._refusedV545(e);
-      return false;
+      const done=await this._undoSavedV545([{category:undo.category,entry:undo.entry||{id:undo.id}}],undo.entryId);
+      if(this._sameReaderV545(undo.context))this._showQuickToastV54(this._undoTextV545(done),done===false?undo:null);
+      return !!done;
     } finally {
       this._quickWriteV54=false;
     }
@@ -2219,7 +2199,7 @@ class HaBabyTracker extends HTMLElement {
     return runningNow!==stopping;
   }
 
-  _showQuickToastV54(message,undo=null) {
+  _showQuickToastV54(message,undo=null,left=30000) {
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
     const text=box.querySelector('[data-baby-toast-text]'),button=box.querySelector('[data-baby-undo]');
     window.clearTimeout(this._quickToastTimerV54);
@@ -2227,8 +2207,8 @@ class HaBabyTracker extends HTMLElement {
     this._quickUndoV54=undo;button.hidden=!undo;
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
-    this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),30000);
-    this._saidV545(card=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()}));
+    this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),left);
+    this._saidV545((card,left)=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()},left));
   }
 
   _hideQuickToastV54() {
@@ -3090,8 +3070,9 @@ class HaBabyTracker extends HTMLElement {
 
   _sayAgainV545() {
     const key = this._draftKeyV545(), last = BABY_SAID.get(key), mine = last?.card === this;
-    if (!last || Date.now() - last.at >= (mine ? last.ms : 30000) || !mine && BABY_CARDS.has(last.card)) return;
-    last.say(this);
+    const left = last && (mine ? last.ms : Math.max(last.ms, 30000)) - Date.now() + last.at;
+    if (!(left > 0) || !mine && BABY_CARDS.has(last.card)) return;
+    last.say(this, left);
     BABY_SAID.set(key, { ...last, card: this, path: location.pathname });
   }
 
@@ -3110,11 +3091,13 @@ class HaBabyTracker extends HTMLElement {
       undo.type = close.type = 'button';undo.textContent = pl ? 'Cofnij' : 'Undo';close.textContent = pl ? 'Zamknij' : 'Close';
       const text = document.createElement('span');text.style.flex = '1 1 200px';
       text.textContent = pl ? 'Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.' : 'The previous entry was saved. Undo it if you want to save the corrected one.';
-      const end = () => { if (BABY_NOTES.get(form + key) === note) BABY_NOTES.delete(form + key); box.remove(); };
+      const end = () => { if (BABY_NOTES.get(form + key) === note) BABY_NOTES.delete(form + key); box.remove(); for (const card of BABY_CARDS) card._showNotesV545(); };
       close.onclick = end;
       undo.onclick = async () => {
         undo.disabled = true;
-        if (await this._undoSavedV545(note.records, note.baby, this._timerAuthorityV3())) end();
+        const done = await this._undoSavedV545(note.records, note.baby);
+        this._undoneV545(done);
+        if (done !== false) end();
         undo.disabled = false;
       };
       box.append(text, undo, close);
@@ -3360,7 +3343,7 @@ class HaBabyTracker extends HTMLElement {
       this._updateSmallFactsV53();
       const label = { wet: pl ? 'mokra' : 'wet', dirty: pl ? 'brudna' : 'dirty', both: pl ? 'mokra i brudna' : 'wet and dirty' }[quick];
       this._showQuickToastV54((pl ? 'Zapisano: pielucha ' : 'Saved: diaper ') + label + (timestamp ? ' · ' + this._formatV53().clock(timestamp) : ''),
-        { entryId: baby, category: 'diapers', id, context: this._timerAuthorityV3() });
+        { entryId: baby, category: 'diapers', id, entry: saved[0].entry, context: this._timerAuthorityV3() });
       return;
     }
     if (!edited) this._clearFormV545(form);
@@ -3369,35 +3352,55 @@ class HaBabyTracker extends HTMLElement {
     if (backend && !BABY_NOTES.has(form + this._draftKeyV545())) this._offerUndoV544(saved, baby, this._timerAuthorityV3());
   }
 
-  // A saved form can be undone for 30 s; one tap sends one delete per record.
-  _offerUndoV544(saved, baby, context) {
-    const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id);
+  // A saved form can be undone for 30 s; after a failure until all of it is gone.
+  _offerUndoV544(saved, baby, context, left = 30000) {
+    const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id),failed=left>30000,key=this._draftKeyV545();
     this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();if(!records.length)return;
     const box=document.createElement('div'),button=document.createElement('button');
     box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
     box.style.cssText='position:fixed;bottom:20px;left:16px;right:16px;margin:0 auto;width:fit-content;z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
-    box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
-    this._saidV545(card=>card._offerUndoV544(saved,baby,card._timerAuthorityV3()));
-    const timer=window.setTimeout(()=>box.remove(),30000);
+    box.append(failed?pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.':pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
+    const say=(card,left)=>card._offerUndoV544(records,baby,card._timerAuthorityV3(),left);
+    this._saidV545(say);
+    const timer=failed||window.setTimeout(()=>box.remove(),left);
     button.addEventListener('click',async()=>{
-      if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);this._unsayV545();
-      await this._undoSavedV545(records,baby,context);box.remove();
+      if(button.disabled||!this._sameReaderV545(context))return;button.disabled=true;window.clearTimeout(timer);this._unsayV545();
+      const done=await this._undoSavedV545(records,baby);box.remove();
+      if(done!==false)return this._undoneV545(done);
+      BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say});
+      [this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key)?._sayAgainV545();
     });
     this.shadowRoot.append(box);
   }
 
-  async _undoSavedV545(records,baby,context) {
-    const pl=this._lang==='pl';let ok=true;
-    for(const item of [...records]){
-      const {category,entry}=item;
-      if(!(ok=ok&&this._timerAuthorityMatchesV3(context)))break;
-      try{ok=(await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id})))?.deleted===true;}catch(e){ok=false;this._refusedV545(e);}
-      if(ok)records.splice(records.indexOf(item),1);
-      const map=this[category+'Data'];if(ok&&map?.has(baby))map.set(baby,map.get(baby).filter(item=>item.id!==entry.id));
-    }
-    this.updateAllDisplays();
-    this._showToast(ok?(pl?'Cofnięto wpis.':'Entry undone.'):(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w Historii.':'Undo was not confirmed. Check the entry in History.'),ok?'info':'error');
-    return ok;
+  // true: all records are gone, also when another card or an unheard try removed them.
+  // null: somebody changed one since, nothing is removed. false: not confirmed.
+  async _undoSavedV545(records,baby) {
+    const hass=this._hass,list=category=>this[category+'Data']?.get(baby)||[];
+    if(records.some(({category,entry})=>{
+      const now=list(category).find(item=>item.id===entry.id);
+      return now&&Object.keys(entry).some(k=>JSON.stringify(entry[k])!==JSON.stringify(now[k]));
+    }))return null;
+    try{
+      for(const item of [...records]){
+        const {category,entry}=item,reply=await _babyReply(hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id}));
+        if(typeof reply?.deleted!=='boolean')throw new Error('Delete was not confirmed');
+        if(records.includes(item))records.splice(records.indexOf(item),1);
+        if(list(category).length)this[category+'Data'].set(baby,list(category).filter(row=>row.id!==entry.id));
+      }
+      return true;
+    }catch(e){this._refusedV545(e);return false;}
+    finally{this.updateAllDisplays();}
+  }
+
+  _undoTextV545(done) {
+    const pl=this._lang==='pl';
+    return done?pl?'Cofnięto wpis.':'Entry undone.':done===null?pl?'Wpis został w międzyczasie zmieniony, więc go nie cofnięto.':'The entry was changed in the meantime, so it was not undone.'
+      :pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.';
+  }
+
+  _undoneV545(done) {
+    this._showToast(this._undoTextV545(done),done===false?'error':'info');
   }
 
   _timerAuthorityV3() {
@@ -3415,7 +3418,7 @@ class HaBabyTracker extends HTMLElement {
   // The same child and user; a lost connection must not silence its own message.
   _sameReaderV545(context) {
     const now = this._timerAuthorityV3();
-    return now[1] === context[1] && now[3] === context[3];
+    return now[1] === context?.[1] && now[3] === context[3];
   }
 
   async _changeBackendTimer(kind, action, side) {
@@ -3981,7 +3984,6 @@ class HaBabyTracker extends HTMLElement {
 #history-tab { min-width:0; max-width:100%; }
 .history-active-timers { margin:12px 0; padding:12px; border:1px solid var(--bento-primary,#3b82f6); border-radius:12px; background:rgba(59,130,246,.08); color:var(--bento-text); white-space:pre-line; overflow-wrap:break-word; font-variant-numeric:tabular-nums; }
 .history-active-timers[hidden] { display:none; }
-/* === HA Tools split — premium banners (donate / intro / prereq) === */
 /* Donation footer — diamond top */
 .donate-section {  margin: 24px 0 4px; padding: 20px 24px; position: relative; overflow: hidden;  background: linear-gradient(135deg, rgba(99,102,241,0.06), rgba(236,72,153,0.06));  border: 1px solid rgba(99,102,241,0.18); border-radius: var(--bento-radius-md, 18px);  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;  font-family: 'Inter', -apple-system, sans-serif;}
 .donate-section:not([data-source="own-card"])::before {  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;  background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);}
@@ -4130,7 +4132,6 @@ canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); bord
 .tip-banner li { margin-bottom: 3px; }
 .tip-banner.hidden { display: none; }
 :host(.bento-dark) { --bento-bg: var(--primary-background-color, #1a1a2e); --bento-card: var(--card-background-color, #16213e); --bento-text: var(--primary-text-color, #e2e8f0); --bento-text-secondary: var(--secondary-text-color, #94a3b8); --bento-border: var(--divider-color, #334155); --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4); }
-        /* === MOBILE FIX === */
         @media (max-width: 768px) {
           .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 2px; }
           .tab { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
@@ -6614,7 +6615,7 @@ ${BABY_FAMILY_CSS}
   disconnectedCallback() {
     BABY_CARDS.delete(this);
     // Another view was opened: what was read here does not come back.
-    for (const [key, said] of BABY_SAID) if (said.card === this && said.path !== location.pathname) {
+    for (const [key, said] of BABY_SAID) if (said.card === this && said.path !== location.pathname && said.ms <= 30000) {
       BABY_SAID.delete(key);
       this._hideQuickToastV54();
       this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();
