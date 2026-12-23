@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -22,8 +23,8 @@ class ReviewRequirementTests(unittest.TestCase):
 
         for expression in (
             "${_esc(title)}",
-            "${_esc(this._recentClockV53(f))}",
-            "${_esc(this._recentClockV53(d))}",
+            "${_esc(this._recentWhenV545(f))}",
+            "${_esc(this._recentWhenV545(d))}",
             "${_esc(this._recentDayV53(s))}",
             "${_esc(this._formatV53().calendarDate(row.day) || undated)}",
             "${_esc(this._recordTypeLabel(g.type))}",
@@ -31,13 +32,26 @@ class ReviewRequirementTests(unittest.TestCase):
             "${_esc(valueText(row))}",
             "${_esc(e.duration)}",
             "${_esc(e.amount)}",
-            "${_esc(this._recentClockV53(e))}",
-            "${_esc(this._recentDayV53(e))}",
+            "${_esc(this._recentWhenV545(e))}",
         ):
             with self.subTest(expression=expression):
                 self.assertTrue(expression in source, f"Missing escaped HTML sink: {expression}")
 
         self.assertIn("${_esc(this._generatedYaml || '')}", source)
+
+    def test_every_recent_entry_time_is_escaped_wherever_it_is_shown(self) -> None:
+        source = CARD_PATH.read_text(encoding="utf-8")
+        # The one call outside HTML: _recentWhenV545 builds its text from the clock.
+        helper = re.search(r"\n  _recentWhenV545\(entry\) \{\n.*?\n  \}\n", source, re.S)
+        self.assertIsNotNone(helper)
+        shown = source.replace(helper.group(0), "\n" * helper.group(0).count("\n"))
+
+        calls = list(re.finditer(r"this\._recent(?:WhenV545|ClockV53|DayV53)\(", shown))
+        self.assertGreaterEqual(len(calls), 5)
+        for call in calls:
+            line = shown.count("\n", 0, call.start()) + 1
+            with self.subTest(call=call.group(0), line=line):
+                self.assertTrue(shown[: call.start()].endswith("${_esc("), "Entry time shown without _esc")
 
     def test_frontend_stat_is_off_event_loop(self) -> None:
         source = (ROOT / "custom_components/ha_baby_tracker/frontend.py").read_text(encoding="utf-8")
