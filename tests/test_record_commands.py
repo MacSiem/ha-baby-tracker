@@ -18,7 +18,7 @@ class RecordCommandTests(unittest.TestCase):
             spec.loader.exec_module(model)
             source = ROOT / "custom_components/ha_baby_tracker/storage.py"
             tree = ast.parse(source.read_text())
-            cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
+            cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "BabyTrackerStorage")
             method = next(n for n in cls.body if isinstance(n, ast.AsyncFunctionDef)
                           and n.name == "async_update_entry")
             ns = {"Any": object, "deepcopy": deepcopy,

@@ -163,6 +163,7 @@ test('browser-only writes stay local without reporting a server synchronization 
 test('a linked feeding form becomes visible only after both records are acknowledged', async () => {
   const { card, dom } = fixture();
   try {
+    dom.window.document.body.append(card);
     card.shadowRoot.innerHTML = '<input id="feedingType" value="breast"><input id="feedingTime" value="12:00"><input id="feedingAmount" value="10 min"><input id="feedingNotes" value="">';
     let acknowledge;
     const calls = [];

@@ -428,3 +428,40 @@ async def test_a_removed_child_keeps_the_unknown_data_and_a_failed_copy_stops_th
     await hass.config_entries.async_remove(ENTRY)
     await hass.async_block_till_done()
     assert kept(disk, body) and not disk.file().exists()
+
+
+async def test_repeated_failed_saves_leave_one_copy_of_one_file(hass, disk, hass_ws_client, caplog):
+    await disk.start()
+    body = disk.write("good", data={"diapers": [OLD], "vaccines": [1]}).read_text()
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    client = await hass_ws_client(hass)
+    copies = lambda: [item for item in disk.path.iterdir() if ".before." in item.name]  # noqa: E731
+    with patch("custom_components.ha_baby_tracker.safe_store.SafeStore.async_save", side_effect=OSError("full")):
+        for _ in range(3):
+            assert not (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+        await hass.config_entries.async_reload(ENTRY)
+        assert not (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    [copy] = copies()
+    assert copy.read_text() == body and caplog.text.count("An unchanged copy was kept") == 1
+    # Another file is another copy.
+    disk.file().unlink()
+    disk.write("good", data={"diapers": [OLD], "vaccines": [2]})
+    assert (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    assert len(copies()) == 2
+
+
+def _half(path, target):
+    """What a full disk leaves behind."""
+    with open(target, "w", encoding="utf-8") as file:
+        file.write("half")
+    raise OSError("full")
+
+
+async def test_a_half_written_copy_is_not_left_behind(hass, disk, hass_ws_client):
+    await disk.start()
+    disk.write("good", data={"diapers": [OLD], "vaccines": [1]})
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    client = await hass_ws_client(hass)
+    with patch("custom_components.ha_baby_tracker.safe_store.shutil.copy2", side_effect=_half):
+        assert not (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    assert not [item for item in disk.path.iterdir() if ".before." in item.name]

@@ -112,7 +112,8 @@ def copy_entry_with_id(entry: dict[str, Any]) -> dict[str, Any]:
     timestamp sensors always see new entries.
     """
     clean = validate_entry_payload(entry)
-    clean.setdefault("id", uuid4().hex)
+    if clean.get("id") in (None, ""):
+        clean["id"] = uuid4().hex
     if not clean.get("timestamp"):
         clean["timestamp"] = int(
             datetime.now(tz=timezone.utc).timestamp() * 1000

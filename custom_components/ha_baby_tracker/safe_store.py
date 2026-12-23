@@ -8,6 +8,8 @@ loss, so here both are errors, or the file is read.
 """
 from __future__ import annotations
 
+import filecmp
+import glob
 import json
 import logging
 import os
@@ -39,12 +41,19 @@ class StoreReplacedError(ValueError):
     """Another file was put here after the last read; it was not written over."""
 
 
-def _copy_aside(path: str) -> str:
-    """Copy the file next to itself, never over an earlier copy."""
+def _copy_aside(path: str) -> str | None:
+    """Copy the file next to itself, never over an earlier copy; None: this very file already has one."""
+    own = Path(path)
+    if any(filecmp.cmp(path, copy, shallow=False) for copy in own.parent.glob(f"{glob.escape(own.name)}.before.*")):
+        return None
     stamp = datetime.now(tz=timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     target = f"{path}.before.{stamp}"
-    shutil.copy2(path, target)
-    os.chmod(target, 0o600)
+    try:
+        shutil.copy2(path, target)
+        os.chmod(target, 0o600)
+    except OSError:
+        Path(target).unlink(missing_ok=True)  # a full disk must not collect half copies
+        raise
     return target
 
 
@@ -111,6 +120,8 @@ class SafeStore(Store):
             self._copy_first = False  # deleted since it was read; there is nothing to keep
             return
         self._copy_first = False
+        if target is None:
+            return  # an earlier save of this same file failed after it was copied
         _LOGGER.warning("The %s file holds data that this version of Baby Tracker does not know and does not"
                         " write back. An unchanged copy was kept as %s", self._what, target)
 

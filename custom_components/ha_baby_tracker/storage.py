@@ -84,6 +84,10 @@ def storage_issue_id(entry_id: str) -> str:
     return f"{ISSUE_STORAGE_NEAR_LIMIT}_{entry_id}"
 
 
+class EntryIdInUseError(ValueError):
+    """Another record already has this id; nothing was saved."""
+
+
 class BabyTrackerStorage:
     """Thin async wrapper around Home Assistant Store for one child entry."""
 
@@ -152,7 +156,14 @@ class BabyTrackerStorage:
     async def async_add_entries(
         self, entries: list[dict[str, Any]], *, before_save=None
     ) -> list[dict[str, Any]]:
-        """Save one form and its optional linked record in a single transaction."""
+        """Save one form and its optional linked record in a single transaction.
+
+        A caller that names an ``id`` can repeat a save whose reply was lost: a
+        record that is already there is returned with ``existing`` and not added
+        again. The same id with other content is refused, so a corrected text is
+        neither dropped nor written over the saved record. A record deleted in the
+        meantime is added again, because the user asked to save it once more.
+        """
         if not 1 <= len(entries) <= 3:
             raise ValueError("one to three entries are required")
         clean = [
@@ -162,18 +173,27 @@ class BabyTrackerStorage:
         ]
         async with self._lock:
             data = deepcopy(await self._ensure_loaded_locked())
-            for item in clean:
+            for item, asked in zip(clean, entries):
                 category, entry = item["category"], item["entry"]
+                stored = next((row for row in data[category] if isinstance(row, dict)
+                               and row.get("id") == entry["id"]), None) if asked["entry"].get("id") else None
+                if stored is not None:
+                    if any(key not in stored or stored[key] != value for key, value in asked["entry"].items()):
+                        raise EntryIdInUseError("another record already has this id; use update_entry to change it")
+                    item.update(entry=deepcopy(stored), existing=True)
+                    continue
                 if category == CATEGORY_LACTATION:
                     data[category].insert(0, entry)
                 else:
                     data[category].append(entry)
                 self._apply_cap_locked(data, category)
+            added = [(item["category"], str(item["entry"]["id"])) for item in clean if not item.get("existing")]
+            if not added:
+                return clean
             if before_save is not None:
                 await before_save()
             await self._async_save_locked(data)
-            self._remember_save_locked(
-                [(item["category"], str(item["entry"]["id"])) for item in clean])
+            self._remember_save_locked(added)
             return deepcopy(clean)
 
     async def async_update_entry(

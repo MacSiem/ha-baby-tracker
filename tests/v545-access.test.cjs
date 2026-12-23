@@ -116,11 +116,11 @@ test('a real change of access is applied at once and keeps what was typed for th
  f.server.features.export={visible:true,read:false,execute:false};await f.notice();
  assert.equal(f.card.babies[0].capabilities.features.export.read,false);assert.equal(f.field().value,'typed');assert.equal(f.field('feedingTime').value,'07:07');
  // An untouched form gets the current time, not the one from before the change.
- f.field().value='';f.field('feedingTime').value=time;f.field('feedingTime')._initialV545=time;f.card._keepDraftV545();assert.equal(f.card._draftV545,null);
+ f.field().value='';f.field('feedingTime').value=time;f.field('feedingTime')._initialV545=time;f.card._keepDraftV545();f.field('feedingTime').value='01:01';f.card._restoreDraftV545();assert.equal(f.field('feedingTime').value,'01:01');
  // Nothing typed for one child appears for another child or user.
  f.field().value='private';f.server.kids=['b'];await f.notice();assert.equal(f.card.getCurrentBaby(),'b');assert.equal(f.field().value,'');
  f.field().value='private too';
- f.card.hass={...f.hass,user:{id:'other',is_admin:false,is_active:true}};await wait();assert.equal(f.card._draftV545,null);
+ f.card.hass={...f.hass,user:{id:'other',is_admin:false,is_active:true}};await wait();assert.equal(f.field().value,'');
 });
 
 test('a notice during a check, or during the first load, is not lost',async t=>{
@@ -145,7 +145,7 @@ test('a form that is being filled in survives leaving the view and coming back',
  f.card.remove();f.server.kids=[];await wait();f.w.document.body.append(f.card);await wait();await f.advance(20000);assert.deepEqual(f.kids(),[]);
  f.server.kids=['a'];await f.notice();assert.equal(f.field().value,'typed');
  // A form that was saved or cleared stays empty.
- f.card.clearFeedingForm();f.card.remove();await wait();f.w.document.body.append(f.card);await wait();assert.equal(f.field().value,'');
+ f.card._clearFormV545('feeding');f.card.remove();await wait();f.w.document.body.append(f.card);await wait();assert.equal(f.field().value,'');
 });
 
 test('records are hidden before the check is answered, and when only the check finds the child missing',async t=>{

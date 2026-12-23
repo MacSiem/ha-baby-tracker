@@ -798,6 +798,26 @@ Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ →
 
 **Usuwanie dziecka.** Usunięcie dziecka nie kasuje od razu jego dziennika. Wszystkie wpisy i zasady dostępu są przechowywane przez 30 dni. Gdy ponownie dodasz dziecko, Baby Tracker zapyta, czy przywrócić zachowany dziennik (opisany jako imię · liczba wpisów · data usunięcia, np. „Ola · 12 · 2026-12-16”), czy zacząć nowy, pusty. Każdy zachowany dziennik widać w **Ustawienia → System → Problemy** (np. „Dziennik Ola jest zachowany do 2027-01-15”); po wybraniu go zobaczysz, jak go przywrócić, i możesz potwierdzić, aby **usunąć go od razu**. Po 30 dniach zachowana kopia jest usuwana na stałe, więc jeśli potrzebujesz danych dłużej, najpierw je wyeksportuj. Gdy nie ma już żadnego dziecka, po ponownym uruchomieniu Home Assistant nie wczytuje Baby Tracker: potwierdzenie w Problemach zadziała, ale sam dziennik zostanie usunięty dopiero przy następnym uruchomieniu Baby Tracker (po dodaniu dziecka).
 
+### When a save is not confirmed
+
+A lost connection, a restart or a disk error can hide whether Home Assistant saved an entry. The card then says "Save was not confirmed", keeps what you typed and reads the diary again as soon as it can.
+
+- **It was saved after all.** The record appears, the form is cleared and **Undo** is offered.
+- **It was not saved.** Save again with the same button. The repeat carries the same record ID, so the entry is stored once even if the first save did arrive. On Compact and Tile cards this works for five minutes, in the full card for 15 minutes.
+- **No answer.** After 30 seconds the card stops waiting and you can save again.
+- **You kept typing, changed the child or left the view.** Only the text that was saved is cleared. Text typed meanwhile, for another child or in another form stays for up to 15 minutes, until the page is reloaded.
+- **You changed the text after an unconfirmed save.** It is saved as a new entry. If the first one was saved too, you see both and can undo the first.
+
+For your own WebSocket calls: `add_entry` and `add_entries` accept an `id` in the entry. The same `id` with the same content returns the saved record (`add_entries` marks it `existing`) without a second record or event. The same `id` with other content is refused with `id_in_use`; change a record with `update_entry`. Without an `id` every call adds a new record, as before.
+
+**Gdy zapis nie jest potwierdzony.** Utrata połączenia, ponowne uruchomienie lub błąd dysku mogą ukryć, czy Home Assistant zapisał wpis. Karta pokazuje wtedy „Nie potwierdzono zapisu”, zostawia wpisany tekst i czyta dziennik ponownie, gdy tylko może.
+
+- **Wpis jednak się zapisał.** Pojawia się na liście, formularz się czyści i możesz wybrać **Cofnij**.
+- **Wpis się nie zapisał.** Zapisz jeszcze raz tym samym przyciskiem. Powtórka ma ten sam identyfikator, więc wpis zapisze się raz, nawet jeśli pierwszy zapis dotarł. Na kartach Compact i Tile działa to przez pięć minut, w pełnej karcie przez 15 minut.
+- **Brak odpowiedzi.** Po 30 sekundach karta przestaje czekać i możesz zapisać ponownie.
+- **Piszesz dalej, zmieniasz dziecko lub schodzisz z widoku.** Znika tylko tekst, który został zapisany. Tekst dopisany w tym czasie, przy innym dziecku lub w innym formularzu zostaje do 15 minut, dopóki nie przeładujesz strony.
+- **Zmieniasz tekst po niepotwierdzonym zapisie.** Zapisze się jako nowy wpis. Jeśli pierwszy też się zapisał, zobaczysz oba i możesz cofnąć pierwszy.
+
 ### A diary file that cannot be read
 
 Each child's diary is the file `.storage/ha_baby_tracker.<ID>` in the Home Assistant configuration folder, its access rules are in the same name with `.access`, and diaries kept after removing a child are in `ha_baby_tracker.retained`. When a child's file cannot be read, the card and **Settings → Devices & services → Baby Tracker** say so. The child stays unavailable and nothing is written over the file.
@@ -806,7 +826,7 @@ Each child's diary is the file `.storage/ha_baby_tracker.<ID>` in the Home Assis
 - **No permission, disk error or a file from a newer version.** Correct the permissions, check the disk, or update Baby Tracker. Baby Tracker tries again by itself; **Reload** tries at once.
 - **Putting back a copy from a backup** works while Home Assistant runs; no restart is needed. Baby Tracker checks the file right before each save and refuses to save over a file that was replaced since it was read. Only a copy that lands during the save itself (a fraction of a second) can still be overwritten; to rule that out, stop Home Assistant first. Records saved after that backup are not in it.
 - **Unreadable access rules** (`.access`). If you remove such a child, its diary is kept for 30 days like any other. After you restore it, only administrators see it until an administrator saves new access rules.
-- **Data this version does not know.** If a file holds unknown fields or access rules that are not valid, which the next save would drop, Baby Tracker first copies the file once to `….before.<time>` next to it and writes the name of the copy to the log. The log never contains diary content.
+- **Data this version does not know.** If a file holds unknown fields or access rules that are not valid, which the next save would drop, Baby Tracker first copies the file to `….before.<time>` next to it and writes the name of the copy to the log. There is one copy of one file, also when the save then fails and is repeated. The log never contains diary content.
 - **Who sees the message.** Administrators, and household members whose access rules for that child can be read and allow them to see it. The child's name is shown to administrators only.
 - **Without access to the files** you can remove the child and add it again. An unreadable diary file stays on disk, and the new child starts with an empty diary.
 
@@ -816,7 +836,7 @@ Each child's diary is the file `.storage/ha_baby_tracker.<ID>` in the Home Assis
 - **Brak uprawnień, błąd dysku lub plik z nowszej wersji.** Popraw uprawnienia, sprawdź dysk albo zaktualizuj Baby Tracker. Baby Tracker sam spróbuje ponownie; **Wczytaj ponownie** robi to od razu.
 - **Kopię zapasową** możesz wstawić przy działającym Home Assistant, bez ponownego uruchamiania. Baby Tracker sprawdza plik tuż przed każdym zapisem i odmawia zapisu, gdy plik podmieniono po odczycie. Nadpisana może zostać tylko kopia wstawiona w trakcie samego zapisu (ułamek sekundy); aby to wykluczyć, najpierw zatrzymaj Home Assistant. W kopii nie ma wpisów zapisanych po jej utworzeniu.
 - **Nieczytelne zasady dostępu** (`.access`). Gdy usuniesz takie dziecko, jego dziennik jest przechowywany przez 30 dni jak każdy inny. Po przywróceniu widzą go tylko administratorzy, dopóki administrator nie zapisze nowych zasad dostępu.
-- **Dane, których ta wersja nie zna.** Gdy plik zawiera nieznane pola lub nieprawidłowe zasady dostępu, które zniknęłyby przy następnym zapisie, Baby Tracker najpierw raz kopiuje plik do `….before.<czas>` obok niego i zapisuje nazwę kopii w logu. W logu nie ma treści dziennika.
+- **Dane, których ta wersja nie zna.** Gdy plik zawiera nieznane pola lub nieprawidłowe zasady dostępu, które zniknęłyby przy następnym zapisie, Baby Tracker najpierw kopiuje plik do `….before.<czas>` obok niego i zapisuje nazwę kopii w logu. Jeden plik ma jedną kopię, także gdy zapis się nie uda i zostanie powtórzony. W logu nie ma treści dziennika.
 - **Kto widzi komunikat.** Administratorzy oraz domownicy, którym czytelne zasady dostępu pozwalają widzieć to dziecko. Imię dziecka widzą tylko administratorzy.
 - **Bez dostępu do plików** możesz usunąć dziecko i dodać je ponownie. Nieczytelny plik dziennika zostaje na dysku, a nowe dziecko zaczyna z pustym dziennikiem.
 

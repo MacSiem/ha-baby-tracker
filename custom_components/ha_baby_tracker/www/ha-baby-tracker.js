@@ -694,11 +694,36 @@ function _rememberBabyManualFields(card) {
       end:field.selectionEnd,direction:field.selectionDirection,scrollTop:field.scrollTop}];
   });
 }
-// Home Assistant rebuilds the dashboard after a restart; the new card takes
-// over what was typed. Only in this page's memory.
+// What was typed and not saved, by child, user and card. Home Assistant rebuilds
+// the dashboard after a restart; the new card takes it over. Only in this page's memory.
 const BABY_DRAFTS = new Map();
-// Saves under way by the same key: a rebuilt card waits for the result.
-const BABY_SAVES = new Map();
+const BABY_CARDS = new Set();
+// Every save under way or not confirmed, in one place. The record ids belong to
+// what the user wants to save, not to one attempt: a repeat sends the same ids and
+// Home Assistant returns the record it already has. A reply (also a late one) or a
+// read that shows the record ends the save, whichever card is on the screen then.
+const BABY_WRITES = new Set();
+const BABY_CLEARED = {
+  feeding: { feedingType: 'breast', feedingAmount: '', feedingNotes: '', feedingTime: '' },
+  lactation: { lactationDuration: '', lactationAmount: '', lactationNotes: '' },
+  diapers: { diapersType: 'wet', diapersNotes: '', diapersTime: '' },
+  sleep: { sleepFromTime: '', sleepToTime: '' },
+  growth: { growthValue: '', growthDate: '' },
+};
+const _babyId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+// A reply that never comes must not block the card.
+function _babyReply(promise) {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = window.setTimeout(() => no(new Error('No reply')), 30000); })])
+    .finally(() => window.clearTimeout(timer));
+}
+const _babyWriteCard = write => [write.card, ...BABY_CARDS].find(card => BABY_CARDS.has(card) && card._draftKeyV545(write.quick) === write.key);
+function _babySaved(write, saved) {
+  if (!BABY_WRITES.delete(write)) return;
+  const draft = BABY_DRAFTS.get(write.key);
+  if (draft) draft.fields = draft.fields.filter(({ id, value }) => write.fields[id] !== value);
+  _babyWriteCard(write)?._entrySavedV545(write, saved);
+}
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
     const field=card.shadowRoot.getElementById(saved.id);if(!field||field.disabled)continue;
@@ -2139,31 +2164,11 @@ class HaBabyTracker extends HTMLElement {
   }
 
   async _quickDiaperV54(type) {
-    const pl=this._lang==='pl';this._closeQuickPanelV54(true);
+    this._closeQuickPanelV54(true);
     if(!this._quickAvailableV54()||!this._featureAllowedV53('diapers','execute')||this._quickWriteV54)return false;
     if(!this._quickOnlineV54()){this._backendConnectionNotice();return false;}
-    const hass=this._hass,entryId=this._currentBackendEntryId(),context=this._timerAuthorityV3(),now=new Date();
-    const entry={type,time:this._quickClockV54(now),notes:'',timestamp:now.getTime()};
-    this._quickWriteV54=true;
-    try {
-      const result=await hass.callWS({type:'ha_baby_tracker/add_entry',entry_id:entryId,category:'diapers',entry});
-      if(!this._timerAuthorityMatchesV3(context))return false;
-      if(!result||result.entry_id!==entryId||!result.entry||typeof result.entry.id!=='string'||!result.entry.id)throw new Error('Missing save acknowledgement');
-      const saved=result.entry;
-      if(saved.redacted!==true&&this._featureAllowedV53('diapers','read')){
-        const records=(this.diapersData.get(entryId)||[]).filter(item=>item.id!==saved.id);records.push(saved);this.diapersData.set(entryId,records);
-      }
-      this._updateSmallFactsV53();
-      const label={wet:pl?'mokra':'wet',dirty:pl?'brudna':'dirty',both:pl?'mokra i brudna':'wet and dirty'}[type];
-      this._showQuickToastV54((pl?'Zapisano: pielucha ':'Saved: diaper ')+label+' · '+this._formatV53().clock(saved.timestamp||entry.timestamp),{entryId,category:'diapers',id:saved.id,context});
-      return true;
-    } catch (e) {
-      if(this._timerAuthorityMatchesV3(context))this._showQuickToastV54(pl?'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.':'Save was not confirmed. Check the connection and try again.');
-      this._refusedV545(e);
-      return false;
-    } finally {
-      this._quickWriteV54=false;
-    }
+    const now=new Date();
+    return this._saveEntries([{category:'diapers',entry:{type,time:this._quickClockV54(now),notes:'',timestamp:now.getTime()}}],type);
   }
 
   async _undoQuickV54() {
@@ -2176,7 +2181,7 @@ class HaBabyTracker extends HTMLElement {
     if(!this._timerAuthorityMatchesV3(undo.context)||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.');return false;}
     this._quickWriteV54=true;
     try {
-      const result=await this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:undo.entryId,category:undo.category,record_id:undo.id});
+      const result=await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:undo.entryId,category:undo.category,record_id:undo.id}));
       if(!this._timerAuthorityMatchesV3(undo.context))return false;
       if(!result||result.deleted!==true)throw new Error('Delete was not confirmed');
       const map=this[undo.category+'Data'];if(map?.has(undo.entryId))map.set(undo.entryId,map.get(undo.entryId).filter(item=>item.id!==undo.id));
@@ -2293,9 +2298,7 @@ class HaBabyTracker extends HTMLElement {
       this._timerAuthorityEpochV3++;
       if (this._hass && this._hass.connection !== hass?.connection) this._dropSubscriptionV545();
       this._heldV545.clear();
-      this._draftV545 = null;
       if (this._hass && (this._backendAvailable || this._backendDetecting)) this._invalidateBackendAccessV53();
-      this._draftV545 = null;
     }
     // Theme luminance reads computed CSS. Only a new HA themes object (or a
     // first connection, see connectedCallback) can change it; ordinary state
@@ -3009,7 +3012,9 @@ class HaBabyTracker extends HTMLElement {
 
   // A refused read hides the records before anything else is asked. The form
   // stays: the child may only be reloading.
+  // Any other failure may have been saved: a read tells.
   _refusedV545(error, read = false) {
+    if (!read && error?.code !== 'unauthorized') this._queueBackendReadRecoveryV3();
     if (!this._backendAvailable || !['unauthorized', 'invalid_payload'].includes(error?.code)) return;
     if (read) this._hideRecordsV545();
     this._accessNoticeV545(error.code === 'unauthorized');
@@ -3031,55 +3036,35 @@ class HaBabyTracker extends HTMLElement {
     else if (access === 'same') this._settleReadsV545();
   }
 
-  // What was typed survives a redraw after a change of access, for the same
-  // child and user only.
-  _keepDraftV545() {
-    const entry = this._currentBackendEntryId(), user = this._hass?.user?.id;
-    if (!entry || !user) return;
+  _draftKeyV545(quick) {
+    return JSON.stringify([this._currentBackendEntryId(), this._hass?.user?.id, quick ? 'quick' : this.config]);
+  }
+
+  // What was typed survives a change of access, of the child and of the view, for
+  // the same child and user only. A card that leaves hands its text over.
+  _keepDraftV545(leave) {
+    const key = this._draftKeyV545(), sent = [...BABY_WRITES].filter(write => write.key === key);
+    if (!this._currentBackendEntryId() || !this._hass?.user?.id) return;
     const fields = _rememberBabyManualFields(this).filter(({ id, value, focused }) => {
       const field = this.shadowRoot.getElementById(id);
-      const initial = field._initialV545 ?? (field.tagName === 'SELECT' ? field.options[0]?.value : field.defaultValue);
-      return !field.disabled && (focused || value !== (initial ?? ''));
+      const initial = field._initialV545 ?? (field.tagName === 'SELECT' ? field.options[0]?.value : field.defaultValue) ?? '';
+      const typed = !field.disabled && (focused || value !== initial || sent.some(write => write.fields[id] === value));
+      if (typed && leave) field.value = initial;
+      return typed;
     });
-    if (fields.length) this._draftV545 = { entry, user, fields };
-  }
-
-  _draftKeyV545({ entry, user } = { entry: this._currentBackendEntryId(), user: this._hass?.user?.id }) {
-    return JSON.stringify([entry, user, this.config]);
-  }
-
-  // The saved form's text must not come back; other forms keep theirs.
-  _dropSavedDraftV545(key, form) {
-    const last = BABY_DRAFTS.get(key);
-    for (const draft of [this._draftV545, last?.draft]) if (draft) draft.fields = draft.fields.filter(({ id }) => !id.startsWith(form));
-    if (!this._draftV545?.fields.length) this._draftV545 = null;
-    if (!last?.draft.fields.length) BABY_DRAFTS.delete(key);
+    if (fields.length) BABY_DRAFTS.set(key, { at: Date.now(), tab: this.selectedTab, fields });
   }
 
   _adoptDraftV545() {
-    const key = this._draftKeyV545(), last = BABY_DRAFTS.get(key), saving = !this._entryWritePending && BABY_SAVES.get(key);
-    if (saving) {
-      saving.then(ok => {
-        if (!this.isConnected || key !== this._draftKeyV545()) return;
-        this._keepDraftV545();
-        this._adoptDraftV545();
-        this._lastHtml = '';
-        this.renderCard();
-        if (!ok) this._showSaveError();
-      });
-      return;
-    }
-    if (this._draftV545 || !last || Date.now() - last.at > 900000) return;
-    this._draftV545 = last.draft;
-    if (this._visibleTabV53(last.tab)) this.selectedTab = last.tab;
+    const last = BABY_DRAFTS.get(this._draftKeyV545());
+    if (last && Date.now() - last.at < 900000 && this._visibleTabV53(last.tab)) this.selectedTab = last.tab;
   }
 
   _restoreDraftV545() {
-    const draft = this._draftV545;
-    if (!draft || this._backendAccessPendingV53 || draft.entry !== this._currentBackendEntryId() || draft.user !== this._hass?.user?.id) return;
-    this._draftV545 = null;
-    BABY_DRAFTS.delete(this._draftKeyV545(draft));
-    _restoreBabyManualFields(this, draft.fields);
+    const key = this._draftKeyV545(), draft = BABY_DRAFTS.get(key);
+    if (this._backendAccessPendingV53 || !draft?.fields.some(({ id }) => this.shadowRoot.getElementById(id))) return;
+    BABY_DRAFTS.delete(key);
+    if (Date.now() - draft.at < 900000) _restoreBabyManualFields(this, draft.fields);
   }
 
   _currentBackendEntryId() {
@@ -3182,6 +3167,10 @@ class HaBabyTracker extends HTMLElement {
       this._backendConfirmedV541 = entryId + '|' + this._timerAuthorityEpochV3;
       if (runningTimers) this._applyBackendTimers(runningTimers);
       this._redrawV545();
+      for (const write of [...BABY_WRITES]) {
+        const { category, entry } = write.entries[0];
+        if (results.some(result => result.category === category && result.data?.some?.(row => row?.id === entry.id))) _babySaved(write, write.entries);
+      }
     } catch (e) {
       if (request === this._backendLoadSequence && this._timerAuthorityMatchesV3(context)) {
         this._backendConfirmedV541 = null;
@@ -3231,7 +3220,7 @@ class HaBabyTracker extends HTMLElement {
       : 'The connection to Home Assistant was not confirmed. Check the connection and try again.', 'unconfirmed');
   }
 
-  _showSaveError() {
+  _showSaveError(quick) {
     if (this._backendDetectionFailed || this._backendDetecting) return this._backendConnectionNotice();
     if (!this._backendAvailable) {
       this._showToast(this._lang === 'pl'
@@ -3239,70 +3228,84 @@ class HaBabyTracker extends HTMLElement {
         : 'Could not save in this browser. Check available storage and storage settings, then try again.', 'error');
       return;
     }
-    this._showToast(this._lang === 'pl'
+    const text = this._lang === 'pl'
       ? 'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.'
-      : 'Save was not confirmed. Check the connection and try again.', 'unconfirmed');
+      : 'Save was not confirmed. Check the connection and try again.';
+    if (quick) this._showQuickToastV54(text); else this._showToast(text, 'unconfirmed');
   }
 
-  async _saveEntries(entries) {
-    if(this.preview===true)return false;
-    const baby = this.getCurrentBaby();
-    if (this._entryWritePending || (this._backendAvailable && (!baby
-      || entries.some(item => !this._featureAllowedV53(item.category, 'execute'))))) return false;
-    const context = this._timerAuthorityV3(), key = this._draftKeyV545();
-    if (BABY_SAVES.has(key)) {
-      this._showToast(this._lang === 'pl' ? 'Poprzedni wpis jest jeszcze zapisywany.' : 'The previous entry is still being saved.', 'info');
-      return false;
+  async _saveEntries(entries, quick) {
+    const baby = this.getCurrentBaby(), backend = this._backendAvailable;
+    if (this.preview === true || (backend && (!baby || entries.some(item => !this._featureAllowedV53(item.category, 'execute'))))) return false;
+    const form = quick ? 'quick' : entries[0].category, key = this._draftKeyV545(quick), fields = {}, now = Date.now();
+    if (!quick) for (const id of BABY_MANUAL_FIELDS) if (id.startsWith(form)) fields[id] = this.shadowRoot.getElementById(id)?.value;
+    let write = { form, key, quick, fields, entries, baby, intent: quick || JSON.stringify(fields) };
+    if (!backend) {
+      const before = entries.map(({ category }) => [this[category + 'Data'], this[category + 'Data'].get(baby)]);
+      try {
+        this._entrySavedV545(write, entries);
+        return true;
+      } catch (e) {
+        for (const [map, records] of before) { if (records) map.set(baby, records); else map.delete(baby); }
+        this._showSaveError();
+        return false;
+      }
     }
-    this._entryWritePending = true;
-    let confirmed = false, settle;
-    if (this._backendAvailable) BABY_SAVES.set(key, new Promise(resolve => { settle = resolve; }));
-    const previous = new Map();
+    for (const last of BABY_WRITES) {
+      if (!last.pending && now - last.at > (last.quick ? 300000 : 900000)) BABY_WRITES.delete(last);
+      else if (last.key === key && last.form === form) {
+        if (last.pending) {
+          const text = this._lang === 'pl' ? 'Poprzedni wpis jest jeszcze zapisywany.' : 'The previous entry is still being saved.';
+          if (quick) this._showQuickToastV54(text); else this._showToast(text, 'info');
+          return false;
+        }
+        if (last.intent === write.intent) write = last;
+      }
+    }
+    if (!write.at) for (const { entry } of entries) entry.id = _babyId();
+    BABY_WRITES.add(write);
+    const attempt = write.pending = {};
+    write.at = now;
+    write.card = this;
     try {
-      let saved = entries;
-      if (this._backendAvailable) {
-        const result = await this.hass.callWS({
-          type: 'ha_baby_tracker/add_entries',
-          entry_id: this._currentBackendEntryId(),
-          entries,
-        });
-        saved = result?.entries;
-        confirmed = Array.isArray(saved) && saved.length === entries.length;
-        if (confirmed) this._dropSavedDraftV545(key, entries[0].category);
-        if (!this._timerAuthorityMatchesV3(context)) {
-          // Left the view meanwhile: the records are read again on return.
-          this._queueBackendReadRecoveryV3();
-          return confirmed && key === this._draftKeyV545();
-        }
-        if (!confirmed) throw new Error('Missing save acknowledgement');
-      }
-      for (const { category, entry } of saved) {
-        if (this._backendAvailable && (!this._featureAllowedV53(category, 'read') || entry?.redacted === true)) continue;
-        const map = this[category + 'Data'];
-        if (!previous.has(map)) previous.set(map, { existed: map.has(baby), records: map.get(baby) });
-        const existing = map.get(baby) || [];
-        const records = existing.filter(item => !entry.id || item.id !== entry.id);
-        if (category === 'lactation') records.unshift(entry);
-        else records.push(entry);
-        map.set(baby, records);
-      }
-      if (!this._saveData()) throw new Error('Local save was not confirmed');
-      if (this._backendAvailable) this._offerUndoV544(saved, baby, context);
-      return true;
+      return await _babyReply((async () => {
+        const saved = (await this.hass.callWS({ type: 'ha_baby_tracker/add_entries', entry_id: baby, entries: write.entries }))?.entries;
+        if (!Array.isArray(saved) || saved.length !== entries.length) throw new Error('Missing save acknowledgement');
+        _babySaved(write, saved);
+        return true;
+      })());
     } catch (e) {
-      if (!this._backendAvailable) {
-        for (const [map, before] of previous) {
-          if (before.existed) map.set(baby, before.records);
-          else map.delete(baby);
-        }
-      }
-      this._showSaveError();
-      this._refusedV545(e);
+      if (!BABY_WRITES.has(write)) return true; // a read has shown the record meanwhile
+      if (write.pending === attempt) write.pending = null;
+      // The id belongs to a record that somebody changed since: the next save is a new record.
+      if (e?.code === 'id_in_use') BABY_WRITES.delete(write);
+      const card = _babyWriteCard(write) || this;
+      card._showSaveError(quick);
+      card._refusedV545(e);
       return false;
-    } finally {
-      this._entryWritePending = false;
-      if (settle) { BABY_SAVES.delete(key); settle(confirmed); }
     }
+  }
+
+  _entrySavedV545({ form, fields, quick, baby }, saved) {
+    const pl = this._lang === 'pl', backend = this._backendAvailable;
+    for (const { category, entry } of saved) {
+      if (backend && (!this._featureAllowedV53(category, 'read') || entry?.redacted === true)) continue;
+      const map = this[category + 'Data'], records = map.get(baby) || [];
+      if (entry.id && records.some(item => item.id === entry.id)) continue;
+      map.set(baby, category === 'lactation' ? [entry, ...records] : [...records, entry]);
+    }
+    if (!this._saveData()) throw new Error('Local save was not confirmed');
+    if (quick) {
+      const { id, timestamp } = saved[0].entry;
+      this._updateSmallFactsV53();
+      const label = { wet: pl ? 'mokra' : 'wet', dirty: pl ? 'brudna' : 'dirty', both: pl ? 'mokra i brudna' : 'wet and dirty' }[quick];
+      this._showQuickToastV54((pl ? 'Zapisano: pielucha ' : 'Saved: diaper ') + label + (timestamp ? ' · ' + this._formatV53().clock(timestamp) : ''),
+        { entryId: baby, category: 'diapers', id, context: this._timerAuthorityV3() });
+      return;
+    }
+    this._clearFormV545(form, fields);
+    this.updateAllDisplays();
+    if (backend) this._offerUndoV544(saved, baby, this._timerAuthorityV3());
   }
 
   // A saved form can be undone for 30 s; one tap sends one delete per record.
@@ -3319,7 +3322,7 @@ class HaBabyTracker extends HTMLElement {
       let ok=true;
       for(const {category,entry} of records){
         if(!(ok=ok&&this._timerAuthorityMatchesV3(context)))break;
-        try{ok=(await this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id}))?.deleted===true;}catch(e){ok=false;this._refusedV545(e);}
+        try{ok=(await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id})))?.deleted===true;}catch(e){ok=false;this._refusedV545(e);}
         const map=this[category+'Data'];if(ok&&map?.has(baby))map.set(baby,map.get(baby).filter(item=>item.id!==entry.id));
       }
       box.remove();this.updateAllDisplays();
@@ -3355,10 +3358,10 @@ class HaBabyTracker extends HTMLElement {
     if (this._timerWrites.has(pendingKey)) return false;
     this._timerWrites.add(pendingKey);
     try {
-      const result = await hass.callWS({
+      const result = await _babyReply(hass.callWS({
         type: 'ha_baby_tracker/timer_' + action, entry_id: entryId, kind,
         ...(side ? { side } : {}),
-      });
+      }));
       // A successful old write must not change another child's/current account's UI
       // or continue an automatic stop-then-start side switch in that new context.
       if (!this._timerAuthorityMatchesV3(context)) return false;
@@ -3713,6 +3716,7 @@ class HaBabyTracker extends HTMLElement {
     this._bfSessions = [];
     this._backendLoadSequence = (this._backendLoadSequence || 0) + 1;
     this._historyLoadFailed = false;
+    this._keepDraftV545();
     this.selectedBaby = index;
     this._historyState = null;
     this._loadData();
@@ -4718,7 +4722,7 @@ ${BABY_FAMILY_CSS}
     this._attachHistoryListeners();
 
     shadowRoot.getElementById('addFeedingBtn')?.addEventListener('click', () => this.addFeeding());
-    shadowRoot.getElementById('clearFeedingBtn')?.addEventListener('click', () => this.clearFeedingForm());
+    shadowRoot.getElementById('clearFeedingBtn')?.addEventListener('click', () => this._clearFormV545('feeding'));
 
     // Breastfeeding timers
     shadowRoot.querySelectorAll('.bf-breast-btn').forEach(btn => {
@@ -4726,9 +4730,9 @@ ${BABY_FAMILY_CSS}
     });
 
     shadowRoot.getElementById('addLactationBtn')?.addEventListener('click', () => this.addLactation());
-    shadowRoot.getElementById('clearLactationBtn')?.addEventListener('click', () => this.clearLactationForm());
+    shadowRoot.getElementById('clearLactationBtn')?.addEventListener('click', () => this._clearFormV545('lactation'));
     shadowRoot.getElementById('addDiapersBtn')?.addEventListener('click', () => this.addDiapers());
-    shadowRoot.getElementById('clearDiapersBtn')?.addEventListener('click', () => this.clearDiapersForm());
+    shadowRoot.getElementById('clearDiapersBtn')?.addEventListener('click', () => this._clearFormV545('diapers'));
     shadowRoot.getElementById('startSleepBtn')?.addEventListener('click', () => this.startSleepTimer());
     shadowRoot.getElementById('stopSleepBtn')?.addEventListener('click', () => this.stopSleepTimer());
     shadowRoot.getElementById('addSleepBtn')?.addEventListener('click', () => this.addManualSleep());
@@ -4746,7 +4750,7 @@ ${BABY_FAMILY_CSS}
       this.updateGrowthChart();
     }));
     shadowRoot.getElementById('addGrowthBtn')?.addEventListener('click', () => this.addGrowth());
-    shadowRoot.getElementById('clearGrowthBtn')?.addEventListener('click', () => this.clearGrowthForm());
+    shadowRoot.getElementById('clearGrowthBtn')?.addEventListener('click', () => this._clearFormV545('growth'));
     shadowRoot.getElementById('exportBtn')?.addEventListener('click', () => this.exportData());
 
     // Config tab listeners
@@ -5222,10 +5226,9 @@ ${BABY_FAMILY_CSS}
     const sft = this.shadowRoot.getElementById('sleepFromTime');
     const stt = this.shadowRoot.getElementById('sleepToTime');
 
-    if (ft) ft.value = timeString;
-    if (dt) dt.value = timeString;
-    if (sd) sd.value = dateString;
-    if (gd) this._setCalendarInputV53(gd,dateString);
+    const untouched = field => field && (!field.value || field.value === field._initialV545);
+    for (const [field, value] of [[ft, timeString], [dt, timeString], [sd, dateString]]) if (untouched(field)) field._initialV545 = field.value = value;
+    if (untouched(gd)) { this._setCalendarInputV53(gd,dateString); gd._initialV545 = gd.value; }
     if (sft && !sft.value) sft._initialV545 = sft.value = dateTimeString;
     if (stt && !stt.value) {
       const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
@@ -5237,7 +5240,6 @@ ${BABY_FAMILY_CSS}
       }
       stt._initialV545 = stt.value = endInput;
     }
-    for (const field of [ft, dt, sd, gd]) if (field) field._initialV545 = field.value;
   }
 
   getCurrentBaby() {
@@ -5256,7 +5258,6 @@ ${BABY_FAMILY_CSS}
       return;
     }
 
-    const baby = this.getCurrentBaby();
     const ts = Date.now();
     const feeding = { type, time, amount, notes, timestamp: ts };
 
@@ -5283,19 +5284,16 @@ ${BABY_FAMILY_CSS}
       entries.push({ category: 'lactation', entry: lactEntry });
     }
 
-    if (!await this._saveEntries(entries) || baby !== this.getCurrentBaby()) return;
-
-    this.clearFeedingForm();
-    this.updateAllDisplays();
+    return this._saveEntries(entries);
   }
 
-  _clearFormV545(values) {
-    for (const id in values) { const field = this.shadowRoot.getElementById(id); if (field) field.value = values[id]; }
-  }
-
-  clearFeedingForm() {
-    this._clearFormV545({ feedingType: 'breast', feedingAmount: '', feedingNotes: '' });
-    this.setDefaultTimes();
+  // After a save only what was sent is cleared; text typed meanwhile stays.
+  _clearFormV545(form, sent) {
+    for (const [id, value] of Object.entries(BABY_CLEARED[form] || {})) {
+      const field = this.shadowRoot.getElementById(id);
+      if (field && (!sent || sent[id] === field.value)) field.value = value;
+    }
+    if (form !== 'sleep') this.setDefaultTimes();
   }
 
   async addDiapers() {
@@ -5308,17 +5306,8 @@ ${BABY_FAMILY_CSS}
       return;
     }
 
-    const baby = this.getCurrentBaby();
     const diaper = { type, time, notes, timestamp: Date.now() };
-    if (!await this._saveEntries([{ category: 'diapers', entry: diaper }]) || baby !== this.getCurrentBaby()) return;
-
-    this.clearDiapersForm();
-    this.updateAllDisplays();
-  }
-
-  clearDiapersForm() {
-    this._clearFormV545({ diapersType: 'wet', diapersNotes: '' });
-    this.setDefaultTimes();
+    return this._saveEntries([{ category: 'diapers', entry: diaper }]);
   }
 
   async startSleepTimer() {
@@ -5396,7 +5385,6 @@ ${BABY_FAMILY_CSS}
       return;
     }
 
-    const baby = this.getCurrentBaby();
     const durationMinutes = Math.round((endTime - startTime) / 60000);
     const sleep = {
       startTime,
@@ -5405,10 +5393,7 @@ ${BABY_FAMILY_CSS}
       date: new Date(startTime).toISOString().split('T')[0],
       timestamp: Date.now()
     };
-    if (!await this._saveEntries([{ category: 'sleep', entry: sleep }]) || baby !== this.getCurrentBaby()) return;
-
-    this._clearFormV545({ sleepFromTime: '', sleepToTime: '' });
-    this.updateAllDisplays();
+    return this._saveEntries([{ category: 'sleep', entry: sleep }]);
   }
 
   async addGrowth() {
@@ -5421,17 +5406,8 @@ ${BABY_FAMILY_CSS}
       return;
     }
 
-    const baby = this.getCurrentBaby();
     const growth = { type, value, date, timestamp: Date.now() };
-    if (!await this._saveEntries([{ category: 'growth', entry: growth }]) || baby !== this.getCurrentBaby()) return;
-
-    this.clearGrowthForm();
-    this.updateAllDisplays();
-  }
-
-  clearGrowthForm() {
-    this._clearFormV545({ growthValue: '' });
-    this.setDefaultTimes();
+    return this._saveEntries([{ category: 'growth', entry: growth }]);
   }
 
   updateSleepTimerDisplay() {
@@ -6471,8 +6447,6 @@ ${BABY_FAMILY_CSS}
     const amount = parseInt(this.shadowRoot.getElementById('lactationAmount')?.value) || 0;
     const notes = this.shadowRoot.getElementById('lactationNotes')?.value || '';
 
-    const currentBaby = this.getCurrentBaby();
-    if (!this.lactationData.has(currentBaby)) this.lactationData.set(currentBaby, []);
 
     const ts = Date.now();
     const entry = { type, time, side, duration, amount, notes, date: new Date().toISOString().slice(0,10), ts };
@@ -6483,7 +6457,6 @@ ${BABY_FAMILY_CSS}
     if (type === 'breastfeed') {
       const linkId = 'link_' + ts;
       entry.linkedId = linkId;
-      if (!this.feedingData.has(currentBaby)) this.feedingData.set(currentBaby, []);
       const feedEntry = {
         type: 'breast',
         time,
@@ -6495,11 +6468,7 @@ ${BABY_FAMILY_CSS}
       entries.push({ category: 'feeding', entry: feedEntry });
     }
 
-    if (!await this._saveEntries(entries) || currentBaby !== this.getCurrentBaby()) return;
-    this.clearLactationForm();
-    this.updateLactationDisplay();
-    this.updateHistoryDisplay();
-    if (type === 'breastfeed') this.updateAllDisplays();
+    return this._saveEntries(entries);
   }
 
   _showToast(message, type = 'error') {
@@ -6551,10 +6520,6 @@ ${BABY_FAMILY_CSS}
     setTimeout(dismiss, 3500);
   }
 
-  clearLactationForm() {
-    this._clearFormV545({ lactationDuration: '', lactationAmount: '', lactationNotes: '' });
-  }
-
   updateLactationDisplay() {
     const currentBaby = this.getCurrentBaby();
     const entries = this.lactationData.get(currentBaby) || [];
@@ -6589,6 +6554,9 @@ ${BABY_FAMILY_CSS}
   }
 
   connectedCallback() {
+    BABY_CARDS.add(this);
+    this._restoreDraftV545();
+    if (this.babies) this._babyFamilyRenderedContext = _babyFamilyContext(this);
     if (this._hass) this._applyThemeV54(this._hass);
     this._restartTimerDisplaysV54();
     this._startMinuteTickV54();
@@ -6606,8 +6574,8 @@ ${BABY_FAMILY_CSS}
   }
 
   disconnectedCallback() {
-    this._keepDraftV545();
-    if (this._draftV545) BABY_DRAFTS.set(this._draftKeyV545(this._draftV545), { at: Date.now(), tab: this.selectedTab, draft: this._draftV545 });
+    BABY_CARDS.delete(this);
+    this._keepDraftV545(true);
     this._dashboardPlacementV53?.sourceDisconnected();
     this._placementUnsubscribeV53?.();this._placementUnsubscribeV53=null;
     this._placementGuardV53?.suspend();

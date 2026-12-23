@@ -264,7 +264,8 @@ def _redact_result(result):
         return [_redact_result(item) for item in result]
     if isinstance(result, dict):
         if 'category' in result and 'entry' in result:
-            return {'category': result['category'], 'entry': _redact_result(result['entry']) if result['entry'] is not None else None}
+            return {'category': result['category'], 'entry': _redact_result(result['entry']) if result['entry'] is not None else None,
+                    **({'existing': True} if result.get('existing') else {})}
         if 'id' in result:
             return {'id': result['id'], 'redacted': True}
     return {'redacted': True}

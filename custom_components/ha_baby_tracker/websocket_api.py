@@ -23,7 +23,7 @@ from .const import (
     signal_child_updated,
 )
 from .model import CATEGORIES, TIMER_BF, TIMER_SLEEP, summarize_migration_plan, validate_entry_payload
-from .storage import BabyTrackerStorage, plan_local_migration
+from .storage import BabyTrackerStorage, EntryIdInUseError, plan_local_migration
 from .commands import Actor, BabyCommands, may_read_child, notify_update
 from .feature_access import effective_feature_capabilities
 
@@ -287,15 +287,20 @@ async def _ws_add_entry(
     try:
         entry_id = _resolve_entry_id(hass, msg)
         category = msg["category"]
-        entry = await _commands(hass, entry_id).add_entry(_actor(connection), category, msg["entry"])
+        [item] = await _commands(hass, entry_id).add_entries(
+            _actor(connection), [{"category": category, "entry": msg["entry"]}])
     except PermissionError:
         connection.send_error(msg["id"], "unauthorized", "Baby access unavailable")
+        return
+    except EntryIdInUseError as err:
+        connection.send_error(msg["id"], "id_in_use", str(err))
         return
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_payload", str(err))
         return
-    _notify_entry_added(hass, entry_id, category)
-    connection.send_result(msg["id"], {"entry_id": entry_id, "entry": entry})
+    if not item.get("existing"):
+        _notify_entry_added(hass, entry_id, category)
+    connection.send_result(msg["id"], {"entry_id": entry_id, "entry": item["entry"]})
 
 
 @websocket_api.websocket_command(
@@ -322,10 +327,13 @@ async def _ws_add_entries(
     except PermissionError:
         connection.send_error(msg["id"], "unauthorized", "Baby access unavailable")
         return
+    except EntryIdInUseError as err:
+        connection.send_error(msg["id"], "id_in_use", str(err))
+        return
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_payload", str(err))
         return
-    for category in {item["category"] for item in entries}:
+    for category in {item["category"] for item in entries if not item.get("existing")}:
         _notify_entry_added(hass, entry_id, category)
     connection.send_result(msg["id"], {"entry_id": entry_id, "entries": entries})
 
