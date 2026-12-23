@@ -3367,7 +3367,7 @@ class HaBabyTracker extends HTMLElement {
       [this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key)?._sayAgainV545();
     });
     if(failed){
-      const close=document.createElement('button');close.type='button';close.textContent=pl?'Zamknij':'Close';
+      const close=document.createElement('button');close.type='button';close.textContent=pl?'Zamknij':'Close';close.style.cssText=button.style.cssText;
       close.onclick=()=>{this._unsayV545();box.remove();};box.append(close);
     }
     this.shadowRoot.append(box);

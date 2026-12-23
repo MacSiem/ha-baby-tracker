@@ -409,6 +409,7 @@ test('the bar of an Undo that is always refused can be closed and does not come 
  }
  assert.ok(own[0]!==true&&own[0],'the first tap clears the timer of its bar');assert.equal(own[1],0,'the failed bar has none; true would clear timer 1 of the page');
  const [undo,close]=floating(card).querySelectorAll('button');assert.equal(undo.textContent,'Undo');assert.equal(close.textContent,'Close');
+ for(const button of [undo,close])assert.deepEqual([button.style.whiteSpace,button.style.flexShrink],['nowrap','0'],button.textContent+' stays on one line');
  close.click();assert.equal(floating(card),null);card._lastHtml='';card.renderCard();assert.equal(floating(card),null,'a redraw');
  card.remove();await wait();card=await again(t,f,{});assert.equal(floating(card),null,'a new card');assert.equal(server.kept.a.length,2);
  fillFeeding(card);at(card,'addFeedingBtn').click();await wait();assert.match(floating(card).textContent,/Entry saved/);
