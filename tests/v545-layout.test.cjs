@@ -78,3 +78,40 @@ test('the selected tab stands out in the dark theme and the dashboard controls d
  for(const dark of ['#1c1c1c','#111111','#16213e'])assert.ok(ratio(frame[1],dark)>=3,dark);
  const rule=/\[data-baby-dashboard-footer\] button\{[^}]*\}/.exec(css);assert.ok(rule);assert.match(rule[0],/background:var\(--card-background-color/);assert.doesNotMatch(rule[0],/secondary-background/);
 });
+
+test('without a new day the minute tick reads no record again, but time since feeding moves on',async t=>{
+ const f=await start(t,{store:{diapers:[diaper('1',23,'08:00')],feeding:[{...diaper('2',23,'08:00'),type:'bottle',amount:'120'}]}}),card=f.card,Card=Object.getPrototypeOf(card);
+ let tick;f.w.clearInterval(card._minuteTickV54);card._minuteTickV54=null;const every=f.w.setInterval;f.w.setInterval=(fn,ms)=>{if(ms===60000)tick=fn;return every.call(f.w,()=>{},ms);};card._startMinuteTickV54();f.w.setInterval=every;
+ const since=()=>card.shadowRoot.querySelector('.rhythm-kpis .stat-value').textContent,calls={};
+ for(const name of ['updateAllDisplays','_rhythmModelV53','updateHistoryDisplay','_recentEntriesV53']){calls[name]=0;const own=Card[name];card[name]=function(...args){calls[name]++;return own.apply(this,args);};}
+ for(const minutes of [1,2,61]){f.w.Date.now=()=>NOW+minutes*60000;tick();assert.equal(since(),`${2+Math.floor(minutes/60)} h ${minutes%60} min`);}
+ assert.deepEqual(calls,{updateAllDisplays:0,_rhythmModelV53:0,updateHistoryDisplay:0,_recentEntriesV53:0});
+ // Undo of a newer feeding brings back the very text that was drawn first: it must not stay at what the tick wrote.
+ f.w.Date.now=()=>NOW;card.updateWeeklyStats();assert.equal(since(),'2 h 0 min');
+ f.w.Date.now=()=>NOW+14*3600000;tick();assert.equal(calls.updateAllDisplays,1,'a new day reads them once');tick();assert.equal(calls.updateAllDisplays,1);
+});
+
+test('day and clock of a recent entry are in the same time zone, the one of the profile',async t=>{
+ const night=Date.parse('2026-12-22T23:30:00Z'),evening=Date.parse('2026-12-22T22:30:00Z'); // Warsaw 00:30 on 23 and 23:30 on 22; New York 18:30 and 17:30 on 22
+ const row=(id,timestamp)=>({id,type:'wet',time:'',timestamp}),store={diapers:[row('1',night),row('2',evening)],feeding:[{...row('3',night),type:'bottle',amount:'1'}],lactation:[{...row('4',night),type:'pump',side:'left',amount:5}]};
+ const f=await open(t,{before:server=>Object.assign(server.store,store)}),real=f.w.Intl.DateTimeFormat.prototype.resolvedOptions;
+ const own=real.call(new f.w.Intl.DateTimeFormat()).timeZone;f.w.Intl.DateTimeFormat.prototype.resolvedOptions=function(){const o=real.call(this);return {...o,timeZone:o.timeZone===own?'Europe/Warsaw':o.timeZone};};
+ t.after(()=>{f.w.Intl.DateTimeFormat.prototype.resolvedOptions=real;});
+ f.card.hass={...f.hass,config:{...f.hass.config,time_zone:'America/New_York'},locale:{language:'en',time_format:'24',time_zone:'local'}};await wait();
+ assert.equal(f.card._formatV53().timeZone,'Europe/Warsaw');assert.equal(f.card._historyZone(),'America/New_York');f.card.updateAllDisplays();
+ const list=f.card.shadowRoot.getElementById('lactationList').textContent;
+ assert.deepEqual(lines(f,'diapersLis'),['00:30','23:30 · '+f.card._historyDayLabelV53('2026-12-22')]);assert.deepEqual(lines(f,'feedingList'),['00:30']);assert.match(list,/00:30/);assert.doesNotMatch(list,/2026/);
+ // now New York's evening of 22 December is yesterday in Warsaw as well
+ f.w.Date.now=()=>Date.parse('2026-12-24T01:00:00Z');f.card.updateAllDisplays();assert.equal(lines(f,'diapersLis')[0],'00:30 · '+f.card._historyDayLabelV53('2026-12-23'));
+});
+
+test('milk typed with its unit does not get a second one',async t=>{
+ const milk=(id,amount,clock)=>({id,type:'pump',side:'left',amount,time:clock,timestamp:at(23,clock)}),rows=[milk('1','80 ml','09:00'),milk('2','80','08:00'),milk('3',80,'07:00')];
+ const f=await start(t,{store:{lactation:rows}}),list=f.card.shadowRoot.getElementById('lactationList').textContent;
+ assert.doesNotMatch(list,/ml\s*ml/);assert.equal(list.match(/80 ml/g).length,3);
+ for(const entry of rows){const words=[].concat(f.card._historyDetails({category:'lactation',type:'pump',entry})).join(' ');assert.match(words,/80 ml/);assert.doesNotMatch(words,/ml ml/);}
+});
+
+test('the changelog says where Close is',()=>{
+ assert.match(require('node:fs').readFileSync('CHANGELOG.md','utf8'),/In the full card the message with Undo now has \*\*Close\*\*/);
+});

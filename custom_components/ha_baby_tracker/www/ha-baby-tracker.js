@@ -510,7 +510,6 @@ const HA_BABY_TRACKER_BENTO_CSS = `
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -6px var(--bento-primary-glow); }
 .btn-primary:active { transform: translateY(0); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
-.tag { padding: 4px 12px; border-radius: var(--bento-radius-pill); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; }
 th { background: var(--bento-bg-2); color: var(--bento-text-secondary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--bento-border); }
 th:first-child { border-top-left-radius: var(--bento-radius-sm); }
@@ -2405,12 +2404,35 @@ class HaBabyTracker extends HTMLElement {
     this._minuteTickV54 = setInterval(() => {
       if (!this.isConnected || !this._hass || !this.config) return;
       if (this._variantV53() !== 'full') this._updateSmallFactsV53();
-      else if (!this._bentoEditing()) { this.renderCard(); this.updateAllDisplays(); }
+      else if (!this._bentoEditing()) {
+        this.renderCard();
+        // The records are read again only for a new day.
+        if (this._dayV545 !== this._daysV545()) this.updateAllDisplays();
+        else this._tickSinceFeedingV545();
+      }
     }, 60000);
   }
 
   get hass() {
     return this._hass;
+  }
+
+  _daysV545() {
+    return [this._historyZone(), this._formatV53().timeZone].map(zone => this._entryLocalDay({timestamp:Date.now()}, zone)).join();
+  }
+
+  _sinceFeedingV545(now) {
+    const at = this._latestFeedingV545;
+    if (at === null || !Number.isFinite(at) || at > now + BABY_CLOCK_SKEW_MS) return null;
+    const minutes = Math.max(0, Math.floor((now - at) / 60000));
+    return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  }
+
+  _tickSinceFeedingV545() {
+    const box = this.shadowRoot.getElementById('weeklyStats'), node = box?.querySelector('[data-since-feeding]'), text = this._sinceFeedingV545(Date.now());
+    if (!node || text === null || node.textContent === text) return;
+    node.textContent = text;
+    box._babyHtmlV541 = null; // the next full update writes it anew
   }
 
   _bentoEditing() {
@@ -3998,7 +4020,6 @@ class HaBabyTracker extends HTMLElement {
 @keyframes bentoFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 button, .btn { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; border-radius: var(--bento-radius-xs); transition: var(--bento-transition); cursor: pointer; }
 button.active, .btn.active, .btn-primary { background: var(--bento-primary) !important; color: white !important; border-color: var(--bento-primary) !important; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
-.tag { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.5px; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-family: 'Inter', sans-serif; }
 th { background: var(--bento-bg); color: var(--bento-text-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--bento-border); }
 td { padding: 12px 14px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; }
@@ -4088,13 +4109,12 @@ textarea { min-height: 80px; resize: vertical; }
 .stat-card:hover { border-color: var(--bento-primary); box-shadow: var(--bento-shadow-md); transform: translateY(-1px); }
 .stat-value { font-size: 24px; font-weight: 700; color: var(--bento-primary); line-height: 1.2; }
 .stat-label { font-size: 12px; color: var(--bento-text-secondary); font-weight: 500; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
-.table { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px; }
-.table th, table th { text-align: left; padding: 12px 16px; border-bottom: 2px solid var(--bento-border); font-weight: 600; color: var(--bento-text-secondary); background: var(--bento-bg); cursor: pointer; user-select: none; white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; transition: var(--bento-transition); font-family: 'Inter', sans-serif; }
-.table th:first-child, table th:first-child { border-radius: var(--bento-radius-xs) 0 0 0; }
-.table th:last-child, table th:last-child { border-radius: 0 var(--bento-radius-xs) 0 0; }
-.table th:hover, table th:hover { background: rgba(59, 130, 246, 0.06); color: var(--bento-primary); }
-.table td, table td { padding: 12px 16px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; font-family: 'Inter', sans-serif; }
-.table tbody tr:hover, table tr:hover { background: rgba(59, 130, 246, 0.03); }
+table th { text-align: left; padding: 12px 16px; border-bottom: 2px solid var(--bento-border); font-weight: 600; color: var(--bento-text-secondary); background: var(--bento-bg); cursor: pointer; user-select: none; white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; transition: var(--bento-transition); font-family: 'Inter', sans-serif; }
+table th:first-child { border-radius: var(--bento-radius-xs) 0 0 0; }
+table th:last-child { border-radius: 0 var(--bento-radius-xs) 0 0; }
+table th:hover { background: rgba(59, 130, 246, 0.06); color: var(--bento-primary); }
+table td { padding: 12px 16px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; font-family: 'Inter', sans-serif; }
+table tr:hover { background: rgba(59, 130, 246, 0.03); }
 .section { margin-bottom: 24px; }
 .section h3 { font-size: 16px; font-weight: 600; color: var(--bento-text); margin-bottom: 12px; letter-spacing: -0.01em; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
@@ -5014,10 +5034,10 @@ ${BABY_FAMILY_CSS}
     return this._historyClockV53({ instant: this._historyInstant(entry), sources: [{ entry }] }) || (this._lang === 'pl' ? 'bez godziny' : 'no time');
   }
 
-  // The day stands beside the clock unless the entry is from today.
+  // The day stands beside the clock unless the entry is from today, both in the time zone of the clock.
   _recentWhenV545(entry) {
-    const zone = this._recordZoneV545(), today = this._entryLocalDay({timestamp:Date.now()}, zone.name);
-    return this._recentClockV53(entry) + (this._recordTimeV545(entry, zone).day === today ? '' : ` · ${this._recentDayV53(entry)}`);
+    const zone = this._historyInstant(entry) === null ? this._historyZone() : this._formatV53().timeZone, day = this._entryLocalDay(entry, zone);
+    return this._recentClockV53(entry) + (day === this._entryLocalDay({timestamp:Date.now()}, zone) ? '' : ` · ${this._historyDayLabelV53(this._validCalendarDay(day))}`);
   }
 
   _recentDayV53(entry, measurement = false) {
@@ -5096,7 +5116,7 @@ ${BABY_FAMILY_CSS}
     return { rows: rows.slice((state.page - 1) * 15, state.page * 15), total: rows.length, pages, page: state.page, undated, invalid, all };
   }
 
-  _feedingUnitV545(entry) { return _asText(entry.type) === 'bottle' && this._knownNumber(entry.amount) !== null ? ' ml' : ''; }
+  _milkUnitV545(entry, category) { return (category === 'lactation' || category === 'feeding' && _asText(entry.type) === 'bottle') && this._knownNumber(entry.amount) !== null ? ' ml' : ''; }
 
   _historyDetails(source) {
     const { category, entry } = source;
@@ -5110,7 +5130,7 @@ ${BABY_FAMILY_CSS}
     if (Object.hasOwn(entry, 'duration')) parts.push(`${this._knownNumber(entry.duration) === null ? (pl ? 'Brak czasu' : 'Missing duration') : this._displayNumber(this._knownNumber(entry.duration))} ${category === 'bf_sessions' ? 's' : 'min'}`);
     if (Object.hasOwn(entry, 'amount')) {
       const amount = _asText(entry.amount);
-      parts.push(amount === '' ? (pl ? 'Brak ilości' : 'Missing amount') : amount + (category === 'lactation' ? ' ml' : category === 'feeding' ? this._feedingUnitV545(entry) : ''));
+      parts.push(amount === '' ? (pl ? 'Brak ilości' : 'Missing amount') : amount + this._milkUnitV545(entry, category));
     }
     if (category === 'growth') parts.push(`${this._knownNumber(entry.value) === null ? (pl ? 'Brak wartości' : 'Missing value') : this._displayNumber(this._knownNumber(entry.value))} ${source.type === 'weight' ? 'kg' : ['height', 'headCirc'].includes(source.type) ? 'cm' : ''}`);
     if (category === 'sleep' && Object.hasOwn(entry, 'endTime')) {
@@ -5621,6 +5641,7 @@ ${BABY_FAMILY_CSS}
 
   updateAllDisplays() {
     if(this._variantV53()!=='full'){this._updateSmallFactsV53();return;}
+    this._dayV545 = this._daysV545();
     this.updateFeedingList();
     this.updateLactationDisplay();
     this.updateDiapersList();
@@ -5654,7 +5675,7 @@ ${BABY_FAMILY_CSS}
         <div class="list-item-content">
           <div class="list-item-time">${_esc(this._recentWhenV545(f))}</div>
           <div class="list-item-title">${Object.hasOwn(icons, _asText(f.type)) ? icons[_asText(f.type)] : '•'} ${_esc(this._recordTypeLabel(f.type))}${_esc(f.linkedId) ? ' \uD83D\uDD17' : ''}</div>
-          <div class="list-item-subtitle">${_esc(f.amount)}${this._feedingUnitV545(f)}${f.notes ? ' • ' + _esc(f.notes) : ''}</div>
+          <div class="list-item-subtitle">${_esc(f.amount)}${this._milkUnitV545(f, 'feeding')}${f.notes ? ' • ' + _esc(f.notes) : ''}</div>
         </div>
       </div>
     `).join(''));
@@ -5871,9 +5892,8 @@ ${BABY_FAMILY_CSS}
     try { model = this._rhythmModelV53(Number(now)); current = this._weeklyOffset ? this._rhythmModelV53(Number(now),0) : model; }
     catch (_) { this._writeHtmlV541(container, `<p role="status">${pl ? 'Nie można obliczyć rytmu zapisanych wpisów. Sprawdź strefę czasu w Home Assistant.' : 'Saved record rhythm is unavailable. Check the Home Assistant time zone.'}</p>`); return; }
     const today = current.days.find(day => day.isToday);
-    const latest = current.latestFeedingAt;
-    const elapsed = latest !== null && Number.isFinite(latest) && latest <= now + BABY_CLOCK_SKEW_MS ? Math.max(0, Math.floor((now-latest)/60000)) : null;
-    const elapsedText = elapsed === null ? (pl ? 'Brak zapisanego karmienia' : 'No feeding saved yet') : `${Math.floor(elapsed/60)} h ${elapsed%60} min`;
+    this._latestFeedingV545 = current.latestFeedingAt;
+    const elapsed = this._sinceFeedingV545(now), elapsedText = elapsed ?? (pl ? 'Brak zapisanego karmienia' : 'No feeding saved yet');
     const hours = minutes => minutes === null || minutes === undefined ? '—' : this._displayNumber(minutes/60);
     const dayLabel = day => this._formatV53().calendarDate(day,true);
     const ui = this._formatV53(), clock = at => this._historyClockV53({ instant:at, sources:[{entry:{}}] }, { repeated:true, ui });
@@ -5903,7 +5923,7 @@ ${BABY_FAMILY_CSS}
         <span>${_esc(_babyFormatter('DateTimeFormat', this._formatV53().dateLanguage,{timeZone:'UTC',weekday:'short'}).format(new Date(day.day+'T12:00:00Z')))}</span></div>`).join('')}</div></section>`;
     };
     const rhythmChanged = this._writeHtmlV541(container, `<div id="babyRhythmV53">
-      <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value${elapsed === null ? ' is-empty' : ''}">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
+      <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div data-since-feeding class="stat-value${elapsed === null ? ' is-empty' : ''}">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
       <div class="stat-card"><div class="stat-label">${pl ? 'Zapisany sen dziś' : 'Logged sleep today'}</div><div class="stat-value">${today?.sleepMinutes == null ? (pl ? 'Nieznany' : 'Unknown') : hours(today.sleepMinutes) + ' h'}</div>${today?.sleepMinutes == null ? `<p>${pl ? 'Zapisany sen nie ma czasu trwania.' : 'A saved sleep has no duration.'}</p>` : ''}<p>${pl ? 'Śr. zapisów z 7 minionych dni' : 'Avg. logs from 7 past days'}: ${hours(model.averages.sleepMinutes)} h</p></div></div>
       <h3>${pl ? 'Rytm doby' : 'Daily rhythm'}</h3><p>${_esc(this._historyDayLabelV53(model.start))} – ${_esc(this._historyDayLabelV53(model.end))}</p>
       <div class="rhythm-axis rhythm-main-axis"><span style="left:0%">00:00</span><span style="left:25%">06:00</span><span style="left:50%">12:00</span><span style="left:75%">18:00</span><span style="left:100%">24:00</span></div>${tracks}
@@ -6586,7 +6606,7 @@ ${BABY_FAMILY_CSS}
         <div>
           <strong>${_esc(Object.hasOwn(typeLabels, e.type) ? typeLabels[e.type] : e.type)}</strong>${_esc(e.linkedId) ? ' \uD83D\uDD17' : ''} — ${_esc(Object.hasOwn(sideLabels, e.side) ? sideLabels[e.side] : e.side)}
           ${e.duration ? ` \u2022 ${_esc(e.duration)} min` : ''}
-          ${e.amount ? ` \u2022 ${_esc(e.amount)} ml` : ''}
+          ${e.amount ? ` \u2022 ${_esc(e.amount)}${this._milkUnitV545(e, 'lactation')}` : ''}
           <div style="font-size:12px;color:var(--bento-text-secondary,#64748b)">${_esc(e.notes || '')}</div>
         </div>
         <div style="font-size:12px;color:var(--bento-text-secondary,#64748b);white-space:nowrap">${_esc(this._recentWhenV545(e))}</div>
