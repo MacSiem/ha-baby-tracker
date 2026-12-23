@@ -223,7 +223,7 @@ const VIEWS={compact:{variant:'compact'},tile:{variant:'tile'},full:{}};
 const told=card=>{
  const root=card.shadowRoot,small=root.querySelector('[data-baby-toast-text]'),box=root.querySelector('[data-baby-undo-v544]');
  const undo=small?root.querySelector('[data-baby-undo]:not([hidden])'):box?.querySelector('button');
- return {text:small?small.textContent:box?.textContent||[...root.querySelectorAll('[role=alert]')].map(x=>x.textContent).join('|'),undo};
+ return {text:small?.textContent||box?.textContent||[...root.querySelectorAll('[role=alert]')].map(x=>x.textContent).join('|'),undo};
 };
 const again=async(t,f,cfg)=>{const card=f.w.document.createElement('ha-baby-tracker');f.w.document.body.append(card);card.setConfig({show_help:false,show_support:false,...cfg});card.hass=f.hass;t.after(()=>card.remove());await wait();return card;};
 const press=(card,view)=>view==='full'?at(card,'addDiapersBtn').click():card._quickDiaperV54('wet');
@@ -308,6 +308,22 @@ test('a message stays with its child and does not come back from another view',a
   // An answer that arrived meanwhile is news and is shown once.
   server.normal=false;press(card,view);await wait();const last=sent.at(-1);last.reply=last.add();go('/lovelace/two');card.remove();await wait();last.resolve();await wait();
   go('/lovelace/one');card=await again(t,f,cfg);assert.ok(told(card).undo,view+': news');go('/lovelace/two');card.remove();await wait();go('/lovelace/one');card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,view+': only once');
+  }finally{t.close();}
+ }
+});
+
+test('a timer or an Undo cut off by a lost connection is said, also on the replacing card, not to another child or user',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS))for(const what of ['timer','undo'])for(const place of ['stays','replaced','switched child','another user']){
+  if(what==='undo'&&view==='full')continue;
+  const cell=[view,what,place].join(' / '),t=page();try{const {f,server}=await start(t,[cfg]);server.normal=true;let card=f.card,cut;const ask=f.hass.callWS;
+  if(what==='undo'){press(card,view);await wait();}
+  f.hass.callWS=r=>/timer_|delete_/.test(r.type)?new Promise((_,no)=>{cut=()=>no(3);}):ask(r);
+  if(what==='undo')told(card).undo.click();else if(view==='full')card.toggleBreastfeedingTimer('left');else card._quickBreastV54('left');
+  await wait();assert.ok(cut,cell);
+  if(place==='switched child')card._selectBaby(1);if(place==='another user')card.hass={...f.hass,user:{id:'other',is_admin:false,is_active:true}};
+  f.hass.connection.socket.readyState=2;cut();await wait();f.drop();f.reconnect();
+  if(place==='replaced'){card.remove();await wait();card=await again(t,f,cfg);}await wait();
+  if(place==='stays'||place==='replaced')assert.match(told(card).text,/not confirmed/,cell);else assert.doesNotMatch(told(card).text,/not confirmed/,cell);
   }finally{t.close();}
  }
 });

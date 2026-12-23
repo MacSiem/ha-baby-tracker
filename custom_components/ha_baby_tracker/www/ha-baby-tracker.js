@@ -2188,7 +2188,7 @@ class HaBabyTracker extends HTMLElement {
       this._showQuickToastV54(pl?'Cofnięto wpis.':'Entry undone.');
       return true;
     } catch (e) {
-      if(this._timerAuthorityMatchesV3(undo.context))this._showQuickToastV54(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w dzienniku.':'Undo was not confirmed. Check the entry in the diary.');
+      if(this._sameReaderV545(undo.context))this._showQuickToastV54(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w dzienniku.':'Undo was not confirmed. Check the entry in the diary.');
       this._refusedV545(e);
       return false;
     } finally {
@@ -3412,6 +3412,12 @@ class HaBabyTracker extends HTMLElement {
     return this._timerAuthorityV3().every((value, index) => value === context[index]);
   }
 
+  // The same child and user; a lost connection must not silence its own message.
+  _sameReaderV545(context) {
+    const now = this._timerAuthorityV3();
+    return now[1] === context[1] && now[3] === context[3];
+  }
+
   async _changeBackendTimer(kind, action, side) {
     if (!this._featureAllowedV53(kind === 'bf' ? 'feeding' : 'sleep', 'execute')) return false;
     const entryId = this._currentBackendEntryId();
@@ -3473,7 +3479,7 @@ class HaBabyTracker extends HTMLElement {
       this.updateAllDisplays(); this.updateSleepTimerDisplay(); this.updateBreastfeedingDisplay();
       return true;
     } catch (e) {
-      if (this._timerAuthorityMatchesV3(context)) { this._showSaveError(); this._refusedV545(e); }
+      if (this._sameReaderV545(context)) { this._showSaveError(); this._refusedV545(e); }
       return false;
     } finally {
       this._timerWrites.delete(pendingKey);
