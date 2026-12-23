@@ -6,11 +6,12 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const {open,wait}=require('./helpers/live-card.cjs');
 
 const FORMS={
- feeding:{button:'addFeedingBtn',fill:{feedingAmount:'15 min',feedingNotes:'sent'},text:'feedingNotes',more:'sent and more',records:2},
- lactation:{button:'addLactationBtn',fill:{lactationType:'breastfeed',lactationDuration:'12',lactationNotes:'sent'},text:'lactationNotes',more:'sent and more',records:2},
- diapers:{button:'addDiapersBtn',fill:{diapersType:'dirty',diapersNotes:'sent'},text:'diapersNotes',more:'sent and more',records:1},
- sleep:{button:'addSleepBtn',fill:{sleepFromTime:'2026-12-23T01:00',sleepToTime:'2026-12-23T03:00'},text:'sleepToTime',more:'2026-12-23T04:00',records:1},
- growth:{button:'addGrowthBtn',fill:{growthValue:'4.5'},text:'growthValue',more:'4.6',records:1},
+ feeding:{button:'addFeedingBtn',fill:{feedingType:'breast',feedingTime:'07:15',feedingAmount:'15 min',feedingNotes:'sent'},text:'feedingNotes',more:'sent and more',records:2,kept:{type:'breast',time:'07:15',amount:'15 min',notes:'sent and more'}},
+ bottle:{tab:'feeding',button:'addFeedingBtn',fill:{feedingType:'bottle',feedingTime:'07:15',feedingAmount:'120'},text:'feedingAmount',more:'150',records:1,kept:{type:'bottle',time:'07:15',amount:'150'}},
+ lactation:{button:'addLactationBtn',fill:{lactationType:'breastfeed',lactationTime:'07:15',lactationSide:'left',lactationDuration:'12',lactationNotes:'sent'},text:'lactationNotes',more:'sent and more',records:2,kept:{type:'breastfeed',time:'07:15',side:'left',duration:12,notes:'sent and more'}},
+ diapers:{button:'addDiapersBtn',fill:{diapersType:'dirty',diapersTime:'07:15',diapersNotes:'sent'},text:'diapersNotes',more:'sent and more',records:1,kept:{type:'dirty',time:'07:15',notes:'sent and more'}},
+ sleep:{button:'addSleepBtn',fill:{sleepFromTime:'2026-12-23T01:00',sleepToTime:'2026-12-23T03:00'},text:'sleepToTime',more:'2026-12-23T04:00',records:1,kept:{duration:180}},
+ growth:{button:'addGrowthBtn',fill:{growthType:'height',growthValue:'54.5',growthDate:'2026-12-20'},text:'growthValue',more:'55',records:1,kept:{type:'height',value:55,date:'2026-12-20'}},
 };
 const error=code=>Object.assign(Error(String(code)),{code});
 // saved: whether Home Assistant stored it; then how the card hears about it.
@@ -54,8 +55,8 @@ const at=(card,id)=>card.shadowRoot.getElementById(id);
 
 for(const [name,form] of Object.entries(FORMS))test(`${name}: every end of a save in every place`,async()=>{
  for(const [how,end] of Object.entries(ENDS))for(const place of PLACES){
-  const cell=`${name} / ${how} / ${place}`,t=page(),{f,server,sent}=await start(t);let card=f.card;const other=f.cards[1];
-  card.selectedTab=name;card.renderCard();for(const [id,value] of Object.entries(form.fill))at(card,id).value=value;
+  const cell=`${name} / ${how} / ${place}`,t=page();try{const {f,server,sent}=await start(t);let card=f.card;const other=f.cards[1];
+  card.selectedTab=form.tab||name;card.renderCard();for(const [id,value] of Object.entries(form.fill))at(card,id).value=value;
   at(card,form.button).click();at(card,form.button).click();await wait();assert.equal(sent.length,1,cell+': one request for two taps');
   const [first]=sent;if(end.saved)first.reply=first.add();if(end.read===false)server.blind=true;
   if(place==='leaves and returns'||place==='rebuilt card'){card.remove();await wait();}
@@ -74,7 +75,11 @@ for(const [name,form] of Object.entries(FORMS))test(`${name}: every end of a sav
   if(place==='another user')card.hass=f.hass;
   server.blind=false;await wait();await f.advance(6000);
   const text=()=>at(card,form.text).value,count=()=>server.kept.a.length;
-  if(place==='typed meanwhile')assert.equal(text(),form.more,cell+': the new text stays');
+  const note=()=>card.shadowRoot.querySelector('[data-baby-note]');
+  if(place==='typed meanwhile'){
+   for(const [id,value] of Object.entries({...form.fill,[form.text]:form.more}))assert.equal(at(card,id).value,value,cell+': the whole entry stays, '+id);
+   assert.equal(!!note(),end.saved,cell+': says that the first one was saved');
+  }
   else if(end.saved)assert.notEqual(text(),form.fill[form.text],cell+': a saved text is not offered again');
   else assert.equal(text(),form.fill[form.text],cell+': the text is still there');
   if(place==='second card')assert.equal(at(other,form.text).value,form.more,cell+': the other card keeps its text');
@@ -82,20 +87,23 @@ for(const [name,form] of Object.entries(FORMS))test(`${name}: every end of a sav
   // The next tap works, however the first one ended.
   server.normal=true;
   if(place==='typed meanwhile'||!end.saved){
-   // Fields that were sent and not changed are empty now; the user fills them in again.
-   for(const [id,value] of Object.entries(form.fill))if(id!==form.text)at(card,id).value=value;
    at(card,form.button).click();await wait();
    assert.equal(count(),(place==='typed meanwhile'&&end.saved?2:1)*form.records,cell+': saved once');
    assert.notEqual(text(),form.fill[form.text],cell+': cleared after the save');
+   if(place==='typed meanwhile'){
+    const last=server.kept.a.filter(x=>x.category===(form.tab||name)).at(-1).entry;
+    for(const [k,v] of Object.entries(form.kept))assert.equal(last[k],v,cell+': saved as typed, '+k);
+    assert.equal(note(),null,cell+': the notice ends with the save');assert.notEqual(text(),form.more,cell);
+   }
   }
   const ids=server.kept.a.map(x=>x.category+x.entry.id);assert.equal(new Set(ids).size,ids.length,cell);assert.equal(server.kept.b.length,0,cell);
-  t.close();
+  }finally{t.close();}
  }
 });
 
 for(const variant of ['compact','tile'])test(`${variant}: every end of a quick save in every place`,async()=>{
  for(const [how,end] of Object.entries(ENDS))for(const place of ['stays','leaves and returns','second card','switched child']){
-  const cell=`${variant} / ${how} / ${place}`,t=page(),{f,server,sent}=await start(t,[{variant},{variant:variant==='tile'?'compact':'tile'}]);let card=f.card;
+  const cell=`${variant} / ${how} / ${place}`,t=page();try{const {f,server,sent}=await start(t,[{variant},{variant:variant==='tile'?'compact':'tile'}]);let card=f.card;
   card._quickDiaperV54('wet');card._quickDiaperV54('wet');await wait();assert.equal(sent.length,1,cell+': one request for two taps');
   const [first]=sent;if(end.saved)first.reply=first.add();if(end.read===false)server.blind=true;
   if(place==='leaves and returns'){card.remove();await wait();}
@@ -108,7 +116,7 @@ for(const variant of ['compact','tile'])test(`${variant}: every end of a quick s
   assert.equal(server.kept.a.length,end.saved?1:0,cell);assert.equal((card.diapersData.get('a')||[]).length,end.saved?1:0,cell+': facts');
   server.normal=true;
   if(!end.saved){card._quickDiaperV54('wet');await wait();assert.equal(server.kept.a.length,1,cell+': saved once');}
-  t.close();
+  }finally{t.close();}
  }
 });
 
@@ -130,6 +138,7 @@ test('a record changed by somebody else is not written over and the text stays; 
  at(f.card,'diapersNotes').value='sent';await save();sent[0].add();sent[0].reject(3);await wait();
  server.kept.a[0].entry.notes='changed elsewhere';server.normal=true;await save();
  assert.equal(server.kept.a.length,1);assert.equal(at(f.card,'diapersNotes').value,'sent');
+ assert.match(f.card.shadowRoot.textContent,/The entry was changed in the meantime\. The next save will add a new one\./);assert.doesNotMatch([...f.card.shadowRoot.querySelectorAll('[role=alert]')].at(-1)?.textContent||'',/in the meantime/);
  await save();assert.deepEqual(server.kept.a.map(x=>x.entry.notes),['changed elsewhere','sent']);assert.equal(at(f.card,'diapersNotes').value,'');
  server.normal=false;at(f.card,'diapersNotes').value='again';await save();sent.at(-1).add();sent.at(-1).reject(3);await wait();
  server.kept.a.pop();server.normal=true;await save();assert.equal(server.kept.a.at(-1).entry.notes,'again');assert.equal(server.kept.a.length,3);
@@ -151,4 +160,60 @@ test('timers and undo without a reply are free again after 30 seconds',async t=>
  await f.advance(31000);f.card._changeBackendTimer('sleep','start');await wait();assert.equal(calls,2);
  const undo=()=>{f.card._quickUndoV54={entryId:'a',category:'diapers',id:'x',context:f.card._timerAuthorityV3()};return f.card._undoQuickV54();};
  undo();await f.advance(31000);undo();await wait();assert.equal(calls,4);
+});
+
+const NOTE={en:'The previous entry was saved. Undo it if you want to save the corrected one.',pl:'Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.'};
+const noteOf=(card,form='diapers')=>card.shadowRoot.querySelector(`[data-baby-note="${form}"]`);
+const rebuilt=async(t,f)=>{const card=f.w.document.createElement('ha-baby-tracker');f.w.document.body.append(card);card.setConfig({show_help:false,show_support:false});card.hass=f.hass;t.after(()=>card.remove());await wait();return card;};
+async function corrected(t,name='diapers'){
+ const s=await start(t,[{}]),{f,server,sent}=s,form=FORMS[name];
+ f.card.selectedTab=name;f.card.renderCard();for(const [id,value] of Object.entries(form.fill))at(f.card,id).value=value;
+ at(f.card,form.button).click();await wait();sent[0].reply=sent[0].add();at(f.card,form.text).value=form.more;server.normal=true;return {...s,form};
+}
+
+test('the notice about a saved entry stays until it is used and undoes that entry',async t=>{
+ const {f,server,sent,form}=await corrected(t,'feeding');let card=f.card,deletes=[],fail=true;
+ server.write=r=>{deletes.push(r.record_id);if(fail)throw error('no');const i=server.kept.a.findIndex(x=>x.entry.id===r.record_id);return {deleted:i>=0&&!!server.kept.a.splice(i,1)};};
+ sent[0].reject(3);await wait();await f.advance(6000);
+ assert.equal(noteOf(card,'feeding').querySelector('span').textContent,NOTE.en);assert.equal(noteOf(card,'feeding').querySelector('button').textContent,'Undo');
+ await f.advance(120000);assert.ok(noteOf(card,'feeding'),'no time limit');
+ card.renderCard();assert.ok(noteOf(card,'feeding'),'a redraw');
+ card.selectedTab='diapers';card.renderCard();at(card,'addDiapersBtn').click();await wait();assert.ok(noteOf(card,'feeding'),'a save of another form');server.kept.a=server.kept.a.filter(x=>x.category!=='diapers');
+ card._selectBaby(1);await wait();assert.equal(noteOf(card,'feeding'),null,'not at another child');card._selectBaby(0);await wait();assert.ok(noteOf(card,'feeding'),'back at the child');
+ card.hass={...f.hass,user:{id:'other',is_admin:false,is_active:true}};await wait();assert.equal(noteOf(card,'feeding'),null,'not for another user');card.hass=f.hass;await wait();assert.ok(noteOf(card,'feeding'));
+ card.remove();await wait();card=await rebuilt(t,f);assert.ok(noteOf(card,'feeding'),'a rebuilt card');assert.equal(at(card,form.text).value,form.more);assert.equal(at(card,'feedingAmount').value,'15 min');
+ noteOf(card,'feeding').querySelector('button').click();await wait();assert.ok(noteOf(card,'feeding'),'a failed undo can be repeated');assert.equal(server.kept.a.length,2);
+ fail=false;deletes=[];noteOf(card,'feeding').querySelector('button').click();await wait();
+ assert.equal(noteOf(card,'feeding'),null);assert.equal(server.kept.a.length,0);assert.deepEqual(deletes.sort(),[...sent[0].r.entries].map(x=>x.entry.id).sort());assert.equal(at(card,form.text).value,form.more);
+ at(card,form.button).click();await wait();assert.equal(server.kept.a.length,2);assert.equal(server.kept.a.find(x=>x.category==='feeding').entry.notes,form.more);
+});
+
+test('the notice can be closed, is in Polish too and is not shown on an empty form',async t=>{
+ const {f,sent,form}=await corrected(t);f.card.hass=Object.assign(f.hass,{language:'pl',locale:{language:'pl'}});f.card._lang='pl';sent[0].resolve();await wait();
+ const box=noteOf(f.card);assert.equal(box.querySelector('span').textContent,NOTE.pl);assert.deepEqual([...box.querySelectorAll('button')].map(b=>b.textContent),['Cofnij','Zamknij']);
+ box.querySelectorAll('button')[1].click();assert.equal(noteOf(f.card),null);f.card.renderCard();assert.equal(noteOf(f.card),null);assert.equal(at(f.card,form.text).value,form.more);
+ const again=await corrected(t);again.server.blind=true;again.f.card.remove();await wait();const card=await rebuilt(t,again.f);at(card,'clearDiapersBtn').click();again.sent[0].resolve();await wait();
+ assert.equal(noteOf(card),null);assert.ok(card.shadowRoot.querySelector('[data-baby-undo-v544]'));
+});
+
+test('a text corrected before another child was opened is kept whole, with the notice',async t=>{
+ const {f,sent,form}=await corrected(t);f.card._selectBaby(1);await wait();sent[0].resolve();await wait();assert.equal(noteOf(f.card),null);assert.equal(at(f.card,form.text).value,'');
+ f.card._selectBaby(0);await wait();for(const [id,value] of Object.entries({...form.fill,[form.text]:form.more}))assert.equal(at(f.card,id).value,value,id);
+ assert.ok(noteOf(f.card));
+});
+
+test('a repeat minutes later sends the same time, also when the card was redrawn',async t=>{
+ const {f,server,sent}=await start(t,[{}]);server.features.diapers.read=false;await f.notice();
+ const RealDate=f.w.Date;let minutes=0;f.w.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[RealDate.now()+minutes*60000]));}};f.w.Date.now=RealDate.now;
+ at(f.card,'diapersTime').value='';f.card.setDefaultTimes();const time=at(f.card,'diapersTime').value;assert.ok(time);at(f.card,'addDiapersBtn').click();await wait();sent[0].add();sent[0].reject(3);await wait();
+ f.card.config={...f.card.config};f.card._lastHtml=null;f.card.renderCard();minutes=5;f.card.setDefaultTimes();
+ assert.equal(at(f.card,'diapersTime').value,time);server.normal=true;at(f.card,'addDiapersBtn').click();await wait();assert.equal(server.kept.a.length,1);
+});
+
+test('the second click of a double click does not save the form that was just cleared',async t=>{
+ for(const [name,form] of Object.entries(FORMS)){
+  const {f,server}=await start(t,[{}]);server.normal=true;f.card.selectedTab=form.tab||name;f.card.renderCard();for(const [id,value] of Object.entries(form.fill))at(f.card,id).value=value;
+  const click=detail=>at(f.card,form.button).dispatchEvent(new f.w.MouseEvent('click',{bubbles:true,detail}));
+  click(1);await wait();assert.equal(server.kept.a.length,form.records);for(const [id,value] of Object.entries(form.fill))at(f.card,id).value=value;click(2);await wait();assert.equal(server.kept.a.length,form.records,name);
+ }
 });

@@ -22,7 +22,8 @@ async def ws(hass, hass_ws_client):
     await hass.async_block_till_done()
     client = await hass_ws_client(hass)
     events = []
-    hass.bus.async_listen(EVENT_ENTRY_ADDED, callback(lambda event: events.append(event.data["category"])))
+    hass.bus.async_listen(EVENT_ENTRY_ADDED, callback(
+        lambda event: events.append(event.data["category"]) if event.data["operation"] == "added" else None))
 
     async def ask(command, **data):
         await client.send_json_auto_id({"type": f"{DOMAIN}/{command}", "entry_id": ENTRY, **data})
@@ -87,3 +88,41 @@ async def test_without_an_id_every_save_is_a_new_record(ws, hass):
         assert (await ws("add_entry", category="diapers", entry=entry))["result"]["entry"]["id"]
     assert (await ws("add_entries", entries=[{"category": "diapers", "entry": plain}]))["success"]
     assert len({row["id"] for row in await ws.rows()}) == 5 and len(ws.events) == 5
+
+
+async def test_the_same_id_at_another_child_is_a_separate_record(ws, hass):
+    other = MockConfigEntry(domain=DOMAIN, title="QB", entry_id="child-two", data={"name": "QB"})
+    other.add_to_hass(hass)
+    assert await hass.config_entries.async_setup("child-two")
+    assert (await ws("add_entry", category="diapers", entry=WET))["success"]
+    reply = await ws("add_entry", entry_id="child-two", category="diapers", entry={**WET, "notes": "other child"})
+    assert reply["result"]["entry"]["notes"] == "other child"
+    assert (await ws("add_entry", category="diapers", entry=WET))["success"]
+    assert await ws.rows() == [WET] and len(ws.events) == 2
+
+
+async def test_a_pair_with_one_deleted_half_gets_only_that_half_back(ws):
+    pair = [{"category": "feeding", "entry": {**WET, "type": "breast", "amount": "15 min", "linkedId": "l"}},
+            {"category": "lactation", "entry": {**WET, "type": "breastfeed", "linkedId": "l"}}]
+    assert (await ws("add_entries", entries=pair))["success"]
+    assert (await ws("delete_entry", category="lactation", record_id="own-1"))["result"]["deleted"]
+    again = (await ws("add_entries", entries=pair))["result"]["entries"]
+    assert [item.get("existing", False) for item in again] == [True, False]
+    assert len(await ws.rows("feeding")) == len(await ws.rows("lactation")) == 1
+    assert sorted(ws.events) == ["feeding", "lactation", "lactation"]
+
+
+async def test_a_member_who_may_not_read_repeats_a_save_and_learns_nothing(ws, hass, hass_admin_user):
+    rules = {"diapers": {"read": {"mode": "admin"}, "execute": {"mode": "household"}}}
+    assert (await ws("set_feature_access", expected_revision=0, policy={"schema": 1, "features": rules}))["success"]
+    admin = hass_admin_user.groups
+    hass_admin_user.groups = [await hass.auth.async_get_group("system-users")]
+    replies = [await ws("add_entries", entries=[{"category": "diapers", "entry": WET}]) for _ in range(2)]
+    refused = await ws("get_data", category="diapers")
+    hass_admin_user.groups = admin
+    assert all(reply["success"] for reply in replies), replies
+    assert refused["error"]["code"] == "unauthorized"
+    assert replies[1]["result"]["entries"] == [
+        {"category": "diapers", "entry": {"id": "own-1", "redacted": True}, "existing": True}]
+    assert "text" not in str(replies)
+    assert await ws.rows() == [WET] and ws.events == ["diapers"]

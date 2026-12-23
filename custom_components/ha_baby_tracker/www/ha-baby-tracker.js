@@ -431,30 +431,30 @@ const HA_BABY_TRACKER_BENTO_CSS = `
 :host {
   /* Brand palette — diamond top, gradient-friendly */
   --bento-primary: #6366f1;
-  --bento-primary-2: #8b5cf6;
-  --bento-primary-3: #ec4899;
+
+
   --bento-primary-hover: #4f46e5;
   --bento-primary-light: rgba(99, 102, 241, 0.08);
   --bento-primary-glow: rgba(99, 102, 241, 0.35);
-  --bento-success: #10B981;
-  --bento-success-light: rgba(16, 185, 129, 0.10);
-  --bento-success-border: rgba(16, 185, 129, 0.25);
+
+
+
   --bento-error: #EF4444;
-  --bento-error-light: rgba(239, 68, 68, 0.10);
-  --bento-error-border: rgba(239, 68, 68, 0.25);
-  --bento-warning: #F59E0B;
-  --bento-warning-light: rgba(245, 158, 11, 0.10);
-  --bento-warning-border: rgba(245, 158, 11, 0.25);
-  --bento-info: #06b6d4;
-  --bento-info-light: rgba(6, 182, 212, 0.10);
-  --bento-info-border: rgba(6, 182, 212, 0.25);
+
+
+
+
+
+
+
+
   /* Theme */
   --bento-bg:     var(--primary-background-color, #fafaf9);
   --bento-bg-2:   var(--card-background-color, #f5f5f4);
   --bento-card:   var(--card-background-color, #ffffff);
-  --bento-glass:  rgba(255, 255, 255, 0.7);
+
   --bento-border: var(--divider-color, #e7e5e4);
-  --bento-border-strong: rgba(0, 0, 0, 0.08);
+
   --bento-text:           var(--primary-text-color,   #0c0a09);
   --bento-text-secondary: var(--secondary-text-color, #57534e);
   --bento-text-muted:     var(--disabled-text-color,  #a8a29e);
@@ -462,23 +462,23 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   --bento-radius-xs: 8px;
   --bento-radius-sm: 12px;
   --bento-radius-md: 18px;
-  --bento-radius-lg: 24px;
+
   --bento-radius-pill: 999px;
   /* Shadows — modern, layered */
   --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
   --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.03);
   --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.10), 0 12px 24px -8px rgba(0,0,0,0.05);
-  --bento-shadow-glow: 0 0 0 1px rgba(99,102,241,0.15), 0 8px 32px -8px rgba(99,102,241,0.25);
+
   /* Gradients */
   --bento-grad-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
-  --bento-grad-rainbow: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
-  --bento-grad-success: linear-gradient(135deg, #10b981, #34d399);
-  --bento-grad-error:   linear-gradient(135deg, #ef4444, #f87171);
-  --bento-grad-warning: linear-gradient(135deg, #f59e0b, #fbbf24);
+
+
+
+
   /* Motion */
   --bento-trans-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --bento-trans:      0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  --bento-trans-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
   /* Typography */
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
   font-feature-settings: "cv11" 1, "ss01" 1;
@@ -489,7 +489,7 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   -moz-osx-font-smoothing: grayscale;
 }
 /* ── Dark mode ───────────────────────────────── */
-:host(.bento-dark) { --bento-bg:     var(--primary-background-color, #0a0a0f); --bento-bg-2:   var(--card-background-color,    #111119); --bento-card:   var(--card-background-color,    #16161f); --bento-glass:  rgba(22, 22, 31, 0.7); --bento-border: var(--divider-color,            #27272f); --bento-border-strong: rgba(255, 255, 255, 0.08); --bento-text:           var(--primary-text-color,   #fafaf9); --bento-text-secondary: var(--secondary-text-color, #d6d3d1); --bento-text-muted:     var(--disabled-text-color,  #78716c); --bento-primary:        #818cf8; --bento-primary-2:      #a78bfa; --bento-primary-3:      #f472b6; --bento-primary-light:  rgba(129, 140, 248, 0.12); --bento-primary-glow:   rgba(129, 140, 248, 0.45); --bento-success: #34d399; --bento-success-light:  rgba(52, 211, 153, 0.12); --bento-success-border: rgba(52, 211, 153, 0.30); --bento-error:   #f87171; --bento-error-light:    rgba(248, 113, 113, 0.12); --bento-error-border:   rgba(248, 113, 113, 0.30); --bento-warning: #fbbf24; --bento-warning-light:  rgba(251, 191, 36, 0.12); --bento-warning-border: rgba(251, 191, 36, 0.30); --bento-info:    #22d3ee; --bento-info-light:     rgba(34, 211, 238, 0.12); --bento-info-border:    rgba(34, 211, 238, 0.30); --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.2); --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.6), 0 12px 24px -8px rgba(0,0,0,0.3); --bento-shadow-glow: 0 0 0 1px rgba(129,140,248,0.2), 0 8px 32px -8px rgba(129,140,248,0.5); --bento-grad-primary: linear-gradient(135deg, #818cf8, #a78bfa); --bento-grad-rainbow: linear-gradient(135deg, #818cf8, #a78bfa 50%, #f472b6); color-scheme: dark !important; }
+:host(.bento-dark) { --bento-bg:     var(--primary-background-color, #0a0a0f); --bento-bg-2:   var(--card-background-color,    #111119); --bento-card:   var(--card-background-color,    #16161f); --bento-border: var(--divider-color,            #27272f); --bento-text:           var(--primary-text-color,   #fafaf9); --bento-text-secondary: var(--secondary-text-color, #d6d3d1); --bento-text-muted:     var(--disabled-text-color,  #78716c); --bento-primary:        #818cf8; --bento-primary-light:  rgba(129, 140, 248, 0.12); --bento-primary-glow:   rgba(129, 140, 248, 0.45); --bento-error:   #f87171; --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.2); --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.6), 0 12px 24px -8px rgba(0,0,0,0.3); --bento-grad-primary: linear-gradient(135deg, #818cf8, #a78bfa); color-scheme: dark !important; }
 :host(.bento-dark) .card { background: var(--bento-card) !important; color: var(--bento-text) !important; border-color: var(--bento-border) !important; }
 :host(.bento-dark) input, :host(.bento-dark) select, :host(.bento-dark) textarea { background: var(--bento-bg-2); color: var(--bento-text); border-color: var(--bento-border); }
 :host(.bento-dark) table th { background: var(--bento-bg-2); color: var(--bento-text-secondary); border-color: var(--bento-border); }
@@ -703,6 +703,8 @@ const BABY_CARDS = new Set();
 // Home Assistant returns the record it already has. A reply (also a late one) or a
 // read that shows the record ends the save, whichever card is on the screen then.
 const BABY_WRITES = new Set();
+// Saved entries whose form was changed meanwhile, by form and key: offered for Undo in that form.
+const BABY_NOTES = new Map();
 const BABY_CLEARED = {
   feeding: { feedingType: 'breast', feedingAmount: '', feedingNotes: '', feedingTime: '' },
   lactation: { lactationDuration: '', lactationAmount: '', lactationNotes: '' },
@@ -718,11 +720,18 @@ function _babyReply(promise) {
     .finally(() => window.clearTimeout(timer));
 }
 const _babyWriteCard = write => [write.card, ...BABY_CARDS].find(card => BABY_CARDS.has(card) && card._draftKeyV545(write.quick) === write.key);
+// A form is one entry: it is cleared only when all of it is what was saved.
 function _babySaved(write, saved) {
   if (!BABY_WRITES.delete(write)) return;
-  const draft = BABY_DRAFTS.get(write.key);
-  if (draft) draft.fields = draft.fields.filter(({ id, value }) => write.fields[id] !== value);
-  _babyWriteCard(write)?._entrySavedV545(write, saved);
+  const { key, form, fields } = write, card = _babyWriteCard(write), draft = BABY_DRAFTS.get(key);
+  const changed = read => Object.entries(fields).some(([id, value]) => read(id) !== value);
+  const mine = draft?.fields.filter(({ id }) => id in fields) || [];
+  const kept = mine.length && changed(id => mine.find(field => field.id === id)?.value);
+  if (mine.length && !kept) draft.fields = draft.fields.filter(field => !mine.includes(field));
+  const edited = card ? changed(id => card.shadowRoot.getElementById(id)?.value) : kept;
+  if (edited && (!card || card === write.card || !card._blankFormV545(form))) BABY_NOTES.set(form + key, { baby: write.baby, records: [...write.entries] });
+  else BABY_NOTES.delete(form + key);
+  card?._entrySavedV545(write, saved, edited);
 }
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
@@ -3043,16 +3052,22 @@ class HaBabyTracker extends HTMLElement {
   // What was typed survives a change of access, of the child and of the view, for
   // the same child and user only. A card that leaves hands its text over.
   _keepDraftV545(leave) {
-    const key = this._draftKeyV545(), sent = [...BABY_WRITES].filter(write => write.key === key);
+    const key = this._draftKeyV545();
     if (!this._currentBackendEntryId() || !this._hass?.user?.id) return;
     const fields = _rememberBabyManualFields(this).filter(({ id, value, focused }) => {
       const field = this.shadowRoot.getElementById(id);
       const initial = field._initialV545 ?? (field.tagName === 'SELECT' ? field.options[0]?.value : field.defaultValue) ?? '';
-      const typed = !field.disabled && (focused || value !== initial || sent.some(write => write.fields[id] === value));
+      const typed = !field.disabled && (focused || value !== initial || this._sentV545(field));
       if (typed && leave) field.value = initial;
       return typed;
     });
     if (fields.length) BABY_DRAFTS.set(key, { at: Date.now(), tab: this.selectedTab, fields });
+  }
+
+  // Part of a save that is not confirmed: a repeat must send the same content.
+  _sentV545({ id, value }) {
+    const key = this._draftKeyV545();
+    return [...BABY_WRITES].some(write => write.key === key && write.fields[id] === value);
   }
 
   _adoptDraftV545() {
@@ -3062,9 +3077,40 @@ class HaBabyTracker extends HTMLElement {
 
   _restoreDraftV545() {
     const key = this._draftKeyV545(), draft = BABY_DRAFTS.get(key);
-    if (this._backendAccessPendingV53 || !draft?.fields.some(({ id }) => this.shadowRoot.getElementById(id))) return;
-    BABY_DRAFTS.delete(key);
-    if (Date.now() - draft.at < 900000) _restoreBabyManualFields(this, draft.fields);
+    if (this._backendAccessPendingV53) return;
+    if (draft?.fields.some(({ id }) => this.shadowRoot.getElementById(id))) {
+      BABY_DRAFTS.delete(key);
+      if (Date.now() - draft.at < 900000) _restoreBabyManualFields(this, draft.fields);
+      else for (const form in BABY_CLEARED) BABY_NOTES.delete(form + key);
+    }
+    this._showNotesV545();
+  }
+
+  // Stays in its form until the user saves that form, undoes the entry or closes it.
+  _showNotesV545() {
+    const pl = this._lang === 'pl', key = this._draftKeyV545();
+    for (const form in BABY_CLEARED) {
+      const note = BABY_NOTES.get(form + key), old = this.shadowRoot.querySelector(`[data-baby-note="${form}"]`);
+      if (old && old._note === note) continue;
+      old?.remove();
+      const add = this.shadowRoot.getElementById('add' + form[0].toUpperCase() + form.slice(1) + 'Btn');
+      if (!note || !add) continue;
+      const box = document.createElement('div'), undo = document.createElement('button'), close = document.createElement('button');
+      box._note = note;box.dataset.babyNote = form;box.setAttribute('role', 'status');
+      box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:8px 12px;border:1px solid var(--bento-primary);border-radius:12px;color:var(--bento-text);font-size:14px';
+      undo.type = close.type = 'button';undo.textContent = pl ? 'Cofnij' : 'Undo';close.textContent = pl ? 'Zamknij' : 'Close';
+      const text = document.createElement('span');text.style.flex = '1 1 200px';
+      text.textContent = pl ? 'Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.' : 'The previous entry was saved. Undo it if you want to save the corrected one.';
+      const end = () => { if (BABY_NOTES.get(form + key) === note) BABY_NOTES.delete(form + key); box.remove(); };
+      close.onclick = end;
+      undo.onclick = async () => {
+        undo.disabled = true;
+        if (await this._undoSavedV545(note.records, note.baby, this._timerAuthorityV3())) end();
+        undo.disabled = false;
+      };
+      box.append(text, undo, close);
+      add.parentElement.before(box);
+    }
   }
 
   _currentBackendEntryId() {
@@ -3220,7 +3266,7 @@ class HaBabyTracker extends HTMLElement {
       : 'The connection to Home Assistant was not confirmed. Check the connection and try again.', 'unconfirmed');
   }
 
-  _showSaveError(quick) {
+  _showSaveError(quick, changed) {
     if (this._backendDetectionFailed || this._backendDetecting) return this._backendConnectionNotice();
     if (!this._backendAvailable) {
       this._showToast(this._lang === 'pl'
@@ -3228,10 +3274,10 @@ class HaBabyTracker extends HTMLElement {
         : 'Could not save in this browser. Check available storage and storage settings, then try again.', 'error');
       return;
     }
-    const text = this._lang === 'pl'
-      ? 'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.'
-      : 'Save was not confirmed. Check the connection and try again.';
-    if (quick) this._showQuickToastV54(text); else this._showToast(text, 'unconfirmed');
+    const pl = this._lang === 'pl', text = changed
+      ? pl ? 'Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.' : 'The entry was changed in the meantime. The next save will add a new one.'
+      : pl ? 'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.' : 'Save was not confirmed. Check the connection and try again.';
+    if (quick) this._showQuickToastV54(text); else this._showToast(text, changed ? 'info' : 'unconfirmed');
   }
 
   async _saveEntries(entries, quick) {
@@ -3278,15 +3324,16 @@ class HaBabyTracker extends HTMLElement {
       if (!BABY_WRITES.has(write)) return true; // a read has shown the record meanwhile
       if (write.pending === attempt) write.pending = null;
       // The id belongs to a record that somebody changed since: the next save is a new record.
-      if (e?.code === 'id_in_use') BABY_WRITES.delete(write);
+      const changed = e?.code === 'id_in_use';
+      if (changed) BABY_WRITES.delete(write);
       const card = _babyWriteCard(write) || this;
-      card._showSaveError(quick);
+      card._showSaveError(quick, changed);
       card._refusedV545(e);
       return false;
     }
   }
 
-  _entrySavedV545({ form, fields, quick, baby }, saved) {
+  _entrySavedV545({ form, quick, baby }, saved, edited) {
     const pl = this._lang === 'pl', backend = this._backendAvailable;
     for (const { category, entry } of saved) {
       if (backend && (!this._featureAllowedV53(category, 'read') || entry?.redacted === true)) continue;
@@ -3303,9 +3350,10 @@ class HaBabyTracker extends HTMLElement {
         { entryId: baby, category: 'diapers', id, context: this._timerAuthorityV3() });
       return;
     }
-    this._clearFormV545(form, fields);
+    if (!edited) this._clearFormV545(form);
     this.updateAllDisplays();
-    if (backend) this._offerUndoV544(saved, baby, this._timerAuthorityV3());
+    this._showNotesV545();
+    if (backend && !BABY_NOTES.has(form + this._draftKeyV545())) this._offerUndoV544(saved, baby, this._timerAuthorityV3());
   }
 
   // A saved form can be undone for 30 s; one tap sends one delete per record.
@@ -3319,16 +3367,23 @@ class HaBabyTracker extends HTMLElement {
     const timer=window.setTimeout(()=>box.remove(),30000);
     button.addEventListener('click',async()=>{
       if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);
-      let ok=true;
-      for(const {category,entry} of records){
-        if(!(ok=ok&&this._timerAuthorityMatchesV3(context)))break;
-        try{ok=(await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id})))?.deleted===true;}catch(e){ok=false;this._refusedV545(e);}
-        const map=this[category+'Data'];if(ok&&map?.has(baby))map.set(baby,map.get(baby).filter(item=>item.id!==entry.id));
-      }
-      box.remove();this.updateAllDisplays();
-      this._showToast(ok?(pl?'Cofnięto wpis.':'Entry undone.'):(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w Historii.':'Undo was not confirmed. Check the entry in History.'),ok?'info':'error');
+      await this._undoSavedV545(records,baby,context);box.remove();
     });
     this.shadowRoot.append(box);
+  }
+
+  async _undoSavedV545(records,baby,context) {
+    const pl=this._lang==='pl';let ok=true;
+    for(const item of [...records]){
+      const {category,entry}=item;
+      if(!(ok=ok&&this._timerAuthorityMatchesV3(context)))break;
+      try{ok=(await _babyReply(this._hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id})))?.deleted===true;}catch(e){ok=false;this._refusedV545(e);}
+      if(ok)records.splice(records.indexOf(item),1);
+      const map=this[category+'Data'];if(ok&&map?.has(baby))map.set(baby,map.get(baby).filter(item=>item.id!==entry.id));
+    }
+    this.updateAllDisplays();
+    this._showToast(ok?(pl?'Cofnięto wpis.':'Entry undone.'):(pl?'Nie potwierdzono cofnięcia. Sprawdź wpis w Historii.':'Undo was not confirmed. Check the entry in History.'),ok?'info':'error');
+    return ok;
   }
 
   _timerAuthorityV3() {
@@ -3915,50 +3970,34 @@ class HaBabyTracker extends HTMLElement {
 :host(.bento-dark) .donate-section h3 { background: linear-gradient(135deg, #a5b4fc, #f9a8d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
 :host(.bento-dark) .donate-section p { color: #d6d3d1; }
 @media (max-width: 600px) {  .donate-section { flex-direction: column; text-align: center; padding: 18px; }  }
-/* Prereq banner — premium */
-/* First-run intro banner — premium */
-/* ===== BENTO LIGHT MODE DESIGN SYSTEM ===== */
-:host { --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-primary-light: rgba(59, 130, 246, 0.08); --bento-success: #10B981; --bento-success-light: rgba(16, 185, 129, 0.08); --bento-error: #EF4444; --bento-error-light: rgba(239, 68, 68, 0.08); --bento-warning: #F59E0B; --bento-warning-light: rgba(245, 158, 11, 0.08); --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-border: var(--divider-color, #E2E8F0); --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-text-muted: var(--disabled-text-color, #94A3B8); --bento-radius-xs: 6px; --bento-radius-sm: 10px; --bento-radius-md: 16px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04); --bento-shadow-lg: 0 8px 25px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.04); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-/* Card */
+:host { --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-primary-light: rgba(59, 130, 246, 0.08); --bento-error: #EF4444; --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-border: var(--divider-color, #E2E8F0); --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-text-muted: var(--disabled-text-color, #94A3B8); --bento-radius-xs: 6px; --bento-radius-sm: 10px; --bento-radius-md: 16px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04); --bento-shadow-lg: 0 8px 25px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.04); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
 .card, .ha-card, ha-card { background: var(--bento-card) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-md) !important; box-shadow: var(--bento-shadow-sm) !important; font-family: 'Inter', sans-serif !important; color: var(--bento-text) !important; overflow: visible; padding: 20px; }
-/* Headers */
 .card-header, .header, .card-title, h1, h2, h3 { color: var(--bento-text) !important; font-family: 'Inter', sans-serif !important; }
 .card-header, .header { border-bottom: 1px solid var(--bento-border) !important; padding-bottom: 12px !important; margin-bottom: 16px !important; }
-/* Tabs */
 .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--bento-border); padding: 0 4px; margin-bottom: 20px; overflow-x: auto; }
 .tab { padding: 10px 18px; border: none; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; color: var(--bento-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: var(--bento-transition); white-space: nowrap; border-radius: 0; }
 .tab:hover { color: var(--bento-primary); background: var(--bento-primary-light); }
 .tab.active { color: var(--bento-primary); border-bottom-color: var(--bento-primary); background: rgba(59, 130, 246, 0.04); font-weight: 600; }
-/* Tab content */
 .tab-content { display: none; }
 .tab-content.active { display: block; animation: bentoFadeIn 0.3s ease-out; }
 @keyframes bentoFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-/* Buttons */
 button, .btn { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; border-radius: var(--bento-radius-xs); transition: var(--bento-transition); cursor: pointer; }
 button.active, .btn.active, .btn-primary { background: var(--bento-primary) !important; color: white !important; border-color: var(--bento-primary) !important; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
-/* Status badges */
 .tag { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.5px; }
-/* Tables */
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-family: 'Inter', sans-serif; }
 th { background: var(--bento-bg); color: var(--bento-text-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--bento-border); }
 td { padding: 12px 14px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; }
 tr:hover td { background: var(--bento-primary-light); }
 tr:last-child td { border-bottom: none; }
-/* Inputs & selects */
 input, select, textarea { font-family: 'Inter', sans-serif; font-size: 13px; padding: 8px 12px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-xs); background: var(--bento-card); color: var(--bento-text); transition: var(--bento-transition); outline: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--bento-primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
-/* Stat cards */
 .stat-card { background: var(--bento-card); border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); padding: 16px; transition: var(--bento-transition); }
 .stat-card:hover { box-shadow: var(--bento-shadow-md); transform: translateY(-1px); }
 .stat-value { font-size: 28px; font-weight: 700; color: var(--bento-text); font-family: 'Inter', sans-serif; }
 .stat-label { font-size: 12px; font-weight: 500; color: var(--bento-text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
-/* Canvas override (prevent Bento CSS from distorting charts) */
 canvas { max-width: 100% !important; height: auto !important; width: auto !important; border: none !important; }
-/* Pagination */
-/* Empty state */
 .empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; }
-/* ===== END BENTO LIGHT MODE ===== */
-        :host { --primary-text: var(--primary-text-color, #212121); --secondary-text: var(--secondary-text-color, #727272); --card-bg: var(--card-background-color, #ffffff); --primary: var(--primary-color, #1976d2); --divider: var(--divider-color, #e0e0e0); --surface: var(--ha-card-background, #ffffff); }
+        :host { --primary-text: var(--primary-text-color, #212121); --secondary-text: var(--secondary-text-color, #727272); --primary: var(--primary-color, #1976d2); --divider: var(--divider-color, #e0e0e0); }
         .card { background: var(--bento-card); border-radius: var(--bento-radius-md) !important; padding: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--bento-text); overflow: hidden; position: relative; }
         .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--bento-border); padding-bottom: 12px; }
         .card-title { font-size: 24px; font-weight: 600; margin: 0; }
@@ -3999,8 +4038,7 @@ canvas { max-width: 100% !important; height: auto !important; width: auto !impor
         .empty-state { text-align: center; padding: 40px 20px; color: var(--bento-text-secondary); }
         .empty-state-text { font-size: 14px; }
         .export-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--bento-border); }
-/* === Modern Bento Light Mode === */
-:host { --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-border: var(--divider-color, #E2E8F0); --bento-success: #10B981; --bento-warning: #F59E0B; --bento-error: #EF4444; --bento-radius-sm: 10px; --bento-radius-xs: 6px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.06); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: block; color-scheme: light; }
+:host { --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-border: var(--divider-color, #E2E8F0); --bento-error: #EF4444; --bento-radius-sm: 10px; --bento-radius-xs: 6px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.06); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: block; color-scheme: light; }
 * { box-sizing: border-box; }
 .card { background: var(--bento-card); border-radius: var(--bento-radius-sm); box-shadow: var(--bento-shadow-sm); padding: 28px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--bento-text); border: 1px solid var(--bento-border); animation: fadeSlideIn 0.4s ease-out; }
 .card-header { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--bento-text); letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: center; }
@@ -4065,14 +4103,12 @@ canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); bord
   .card { padding: 16px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
-/* Tips banner */
 .tip-banner { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border: 1.5px solid rgba(59,130,246,0.2); border-radius: var(--bento-radius-md) !important; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; position: relative; }
 .tip-banner-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; color: #3B82F6; }
 .tip-banner ul { margin: 6px 0 0 16px; padding: 0; }
 .tip-banner li { margin-bottom: 3px; }
 .tip-banner.hidden { display: none; }
 :host(.bento-dark) { --bento-bg: var(--primary-background-color, #1a1a2e); --bento-card: var(--card-background-color, #16213e); --bento-text: var(--primary-text-color, #e2e8f0); --bento-text-secondary: var(--secondary-text-color, #94a3b8); --bento-border: var(--divider-color, #334155); --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4); }
-/* === DARK MODE ADDED - old comment below === */
         /* === MOBILE FIX === */
         @media (max-width: 768px) {
           .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 2px; }
@@ -4217,7 +4253,7 @@ ${BABY_FAMILY_CSS}
           </div>
         </div>
         </div>
-        
+
 
         <!-- Lactation Tab -->
         <div class="tab-pane" id="lactation-tab" style="display:${this.selectedTab === 'lactation' ? 'block' : 'none'}">
@@ -4286,7 +4322,7 @@ ${BABY_FAMILY_CSS}
           </div>
         </div>
         </div>
-        
+
 
         <!-- Diapers Tab -->
         <div class="tab-pane" id="diapers-tab" style="display:${this.selectedTab === 'diapers' ? 'block' : 'none'}">
@@ -4331,7 +4367,7 @@ ${BABY_FAMILY_CSS}
           </div>
         </div>
         </div>
-        
+
 
         <!-- Sleep Tab -->
         <div class="tab-pane" id="sleep-tab" style="display:${this.selectedTab === 'sleep' ? 'block' : 'none'}">
@@ -4380,7 +4416,7 @@ ${BABY_FAMILY_CSS}
           </div>
         </div>
         </div>
-        
+
 
         <!-- Growth Tab -->
         <div class="tab-pane" id="growth-tab" style="display:${this.selectedTab === 'growth' ? 'block' : 'none'}">
@@ -4425,7 +4461,7 @@ ${BABY_FAMILY_CSS}
           <div id="growthList"></div>
         </div>
         </div>
-        
+
 
         <!-- Config Tab -->
         <div class="tab-pane" id="history-tab" style="display:${this.selectedTab === 'history' ? 'block' : 'none'}">
@@ -4574,7 +4610,7 @@ ${BABY_FAMILY_CSS}
           </div>
         </div>
         </div>
-        
+
 
         <details class="tip-banner" id="tip-banner" ${this._helpExpanded() ? 'open' : ''}>
           <summary class="tip-banner-title">\u{1F4A1} ${this._lang === 'pl' ? 'Jak zacz\u0105\u0107?' : 'Getting started'}</summary>
@@ -4599,7 +4635,7 @@ ${BABY_FAMILY_CSS}
         <div class="export-section">
           <button class="btn-secondary" id="exportBtn">📥 ${this._lang === 'pl' ? 'Eksport danych (JSON)' : 'Export Data (JSON)'}</button>
         </div>
-      
+
         </div>
     `;
 
@@ -4721,21 +4757,20 @@ ${BABY_FAMILY_CSS}
     this._bindCalendarFieldsV53();
     this._attachHistoryListeners();
 
-    shadowRoot.getElementById('addFeedingBtn')?.addEventListener('click', () => this.addFeeding());
-    shadowRoot.getElementById('clearFeedingBtn')?.addEventListener('click', () => this._clearFormV545('feeding'));
 
+    // The second click of a double click would save the form that the first one has just cleared.
+    for (const name of ['Feeding', 'Lactation', 'Diapers', 'Growth']) {
+      shadowRoot.getElementById(`add${name}Btn`)?.addEventListener('click', event => event.detail > 1 || this['add' + name]());
+      shadowRoot.getElementById(`clear${name}Btn`)?.addEventListener('click', () => this._clearFormV545(name.toLowerCase()));
+    }
     // Breastfeeding timers
     shadowRoot.querySelectorAll('.bf-breast-btn').forEach(btn => {
       btn.addEventListener('click', (e) => this.toggleBreastfeedingTimer(e.target.closest('[data-side]').dataset.side));
     });
 
-    shadowRoot.getElementById('addLactationBtn')?.addEventListener('click', () => this.addLactation());
-    shadowRoot.getElementById('clearLactationBtn')?.addEventListener('click', () => this._clearFormV545('lactation'));
-    shadowRoot.getElementById('addDiapersBtn')?.addEventListener('click', () => this.addDiapers());
-    shadowRoot.getElementById('clearDiapersBtn')?.addEventListener('click', () => this._clearFormV545('diapers'));
     shadowRoot.getElementById('startSleepBtn')?.addEventListener('click', () => this.startSleepTimer());
     shadowRoot.getElementById('stopSleepBtn')?.addEventListener('click', () => this.stopSleepTimer());
-    shadowRoot.getElementById('addSleepBtn')?.addEventListener('click', () => this.addManualSleep());
+    shadowRoot.getElementById('addSleepBtn')?.addEventListener('click', event => event.detail > 1 || this.addManualSleep());
     shadowRoot.getElementById('weeklyPeriod')?.addEventListener('change', event => {
       this._weeklyOffset = Number(event.target.value);
       this.updateWeeklyStats();
@@ -4749,8 +4784,6 @@ ${BABY_FAMILY_CSS}
       shadowRoot.querySelectorAll('[data-growth-view]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.growthView === this._growthView)));
       this.updateGrowthChart();
     }));
-    shadowRoot.getElementById('addGrowthBtn')?.addEventListener('click', () => this.addGrowth());
-    shadowRoot.getElementById('clearGrowthBtn')?.addEventListener('click', () => this._clearFormV545('growth'));
     shadowRoot.getElementById('exportBtn')?.addEventListener('click', () => this.exportData());
 
     // Config tab listeners
@@ -5214,19 +5247,14 @@ ${BABY_FAMILY_CSS}
   }
 
   setDefaultTimes() {
-    const now = new Date();
+    const now = new Date(), at = id => this.shadowRoot.getElementById(id);
     const timeString = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const dateTimeString = this._localDateTimeInput(now);
     const dateString = dateTimeString.slice(0, 10);
 
-    const ft = this.shadowRoot.getElementById('feedingTime');
-    const dt = this.shadowRoot.getElementById('diapersTime');
-    const sd = this.shadowRoot.getElementById('sleepDate');
-    const gd = this.shadowRoot.getElementById('growthDate');
-    const sft = this.shadowRoot.getElementById('sleepFromTime');
-    const stt = this.shadowRoot.getElementById('sleepToTime');
+    const [ft, dt, sd, gd, sft, stt] = ['feedingTime', 'diapersTime', 'sleepDate', 'growthDate', 'sleepFromTime', 'sleepToTime'].map(at);
 
-    const untouched = field => field && (!field.value || field.value === field._initialV545);
+    const untouched = field => field && (!field.value || field.value === field._initialV545 && !this._sentV545(field));
     for (const [field, value] of [[ft, timeString], [dt, timeString], [sd, dateString]]) if (untouched(field)) field._initialV545 = field.value = value;
     if (untouched(gd)) { this._setCalendarInputV53(gd,dateString); gd._initialV545 = gd.value; }
     if (sft && !sft.value) sft._initialV545 = sft.value = dateTimeString;
@@ -5248,10 +5276,11 @@ ${BABY_FAMILY_CSS}
   }
 
   async addFeeding() {
-    const type = this.shadowRoot.getElementById('feedingType').value;
-    const time = this.shadowRoot.getElementById('feedingTime').value;
-    const amount = this.shadowRoot.getElementById('feedingAmount').value;
-    const notes = this.shadowRoot.getElementById('feedingNotes').value;
+    const read = id => this.shadowRoot.getElementById(id)?.value;
+    const type = read('feedingType');
+    const time = read('feedingTime');
+    const amount = read('feedingAmount');
+    const notes = read('feedingNotes');
 
     if (!time || !amount) {
       alert(this._lang === 'pl' ? 'Wypełnij czas i ilość/czas trwania' : 'Please fill in time and duration/amount');
@@ -5287,19 +5316,26 @@ ${BABY_FAMILY_CSS}
     return this._saveEntries(entries);
   }
 
-  // After a save only what was sent is cleared; text typed meanwhile stays.
-  _clearFormV545(form, sent) {
+  _clearFormV545(form) {
     for (const [id, value] of Object.entries(BABY_CLEARED[form] || {})) {
       const field = this.shadowRoot.getElementById(id);
-      if (field && (!sent || sent[id] === field.value)) field.value = value;
+      if (field) field.value = value;
     }
     if (form !== 'sleep') this.setDefaultTimes();
   }
 
+  _blankFormV545(form) {
+    return Object.entries(BABY_CLEARED[form]).every(([id, value]) => {
+      const field = this.shadowRoot.getElementById(id);
+      return !field || field.value === value || field.value === field._initialV545;
+    });
+  }
+
   async addDiapers() {
-    const type = this.shadowRoot.getElementById('diapersType').value;
-    const time = this.shadowRoot.getElementById('diapersTime').value;
-    const notes = this.shadowRoot.getElementById('diapersNotes').value;
+    const read = id => this.shadowRoot.getElementById(id)?.value;
+    const type = read('diapersType');
+    const time = read('diapersTime');
+    const notes = read('diapersNotes');
 
     if (!time) {
       alert(this._lang === 'pl' ? 'Wybierz czas' : 'Please select a time');
@@ -5369,8 +5405,9 @@ ${BABY_FAMILY_CSS}
   }
 
   async addManualSleep() {
-    const sleepFromStr = this.shadowRoot.getElementById('sleepFromTime').value;
-    const sleepToStr = this.shadowRoot.getElementById('sleepToTime').value;
+    const read = id => this.shadowRoot.getElementById(id)?.value;
+    const sleepFromStr = read('sleepFromTime');
+    const sleepToStr = read('sleepToTime');
 
     if (!sleepFromStr || !sleepToStr) {
       alert(this._lang === 'pl' ? 'Podaj oba czasy' : 'Please fill in both times');
@@ -5397,8 +5434,9 @@ ${BABY_FAMILY_CSS}
   }
 
   async addGrowth() {
-    const type = this.shadowRoot.getElementById('growthType').value;
-    const value = parseFloat(this.shadowRoot.getElementById('growthValue').value);
+    const read = id => this.shadowRoot.getElementById(id)?.value;
+    const type = read('growthType');
+    const value = parseFloat(read('growthValue'));
     const date = this._calendarInputValueV53(this.shadowRoot.getElementById('growthDate'));
 
     if (!value || !date) {
@@ -6440,14 +6478,13 @@ ${BABY_FAMILY_CSS}
     };
   }
   async addLactation() {
-    const type = this.shadowRoot.getElementById('lactationType')?.value || 'pump';
-    const time = this.shadowRoot.getElementById('lactationTime')?.value || new Date().toTimeString().slice(0,5);
-    const side = this.shadowRoot.getElementById('lactationSide')?.value || 'both';
-    const duration = parseInt(this.shadowRoot.getElementById('lactationDuration')?.value) || 0;
-    const amount = parseInt(this.shadowRoot.getElementById('lactationAmount')?.value) || 0;
-    const notes = this.shadowRoot.getElementById('lactationNotes')?.value || '';
-
-
+    const read = id => this.shadowRoot.getElementById(id)?.value;
+    const type = read('lactationType') || 'pump';
+    const time = read('lactationTime') || new Date().toTimeString().slice(0,5);
+    const side = read('lactationSide') || 'both';
+    const duration = parseInt(read('lactationDuration')) || 0;
+    const amount = parseInt(read('lactationAmount')) || 0;
+    const notes = read('lactationNotes') || '';
     const ts = Date.now();
     const entry = { type, time, side, duration, amount, notes, date: new Date().toISOString().slice(0,10), ts };
 
@@ -6476,27 +6513,7 @@ ${BABY_FAMILY_CSS}
     const toast = document.createElement('div');
     const ui = createUiV3({ language: this._lang });
     const isInfo = type === 'info';
-    Object.assign(toast.style, {
-      position: 'fixed',
-      bottom: '20px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: '9999',
-      background: 'var(--bento-card, #fff)',
-      border: '1px solid var(--bento-border, #cbd5e1)',
-      color: 'var(--bento-text, #334155)',
-      padding: '10px 18px',
-      borderRadius: 'var(--bento-radius-sm, 12px)',
-      fontSize: '0.85rem',
-      fontWeight: '500',
-      boxShadow: 'var(--bento-shadow-md, 0 4px 12px rgba(0,0,0,0.1))',
-      maxWidth: '320px',
-      textAlign: 'center',
-      cursor: 'pointer',
-      opacity: '0',
-      transition: 'opacity 0.25s ease',
-      pointerEvents: 'auto',
-    });
+    toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--bento-card,#fff);border:1px solid var(--bento-border,#cbd5e1);color:var(--bento-text,#334155);padding:10px 18px;border-radius:var(--bento-radius-sm,12px);font-size:.85rem;font-weight:500;box-shadow:var(--bento-shadow-md,0 4px 12px rgba(0,0,0,.1));max-width:320px;text-align:center;cursor:pointer;opacity:0;transition:opacity .25s ease;pointer-events:auto';
     if (!isInfo) {
       if (!this.shadowRoot.getElementById('baby-toast-outcomes-v3')) {
         const style = document.createElement('style');

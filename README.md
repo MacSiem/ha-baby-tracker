@@ -802,21 +802,23 @@ Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ →
 
 A lost connection, a restart or a disk error can hide whether Home Assistant saved an entry. The card then says "Save was not confirmed", keeps what you typed and reads the diary again as soon as it can.
 
-- **It was saved after all.** The record appears, the form is cleared and **Undo** is offered.
+- **It was saved after all.** The record appears, the unchanged form is cleared and **Undo** is offered.
 - **It was not saved.** Save again with the same button. The repeat carries the same record ID, so the entry is stored once even if the first save did arrive. On Compact and Tile cards this works for five minutes, in the full card for 15 minutes.
 - **No answer.** After 30 seconds the card stops waiting and you can save again.
-- **You kept typing, changed the child or left the view.** Only the text that was saved is cleared. Text typed meanwhile, for another child or in another form stays for up to 15 minutes, until the page is reloaded.
-- **You changed the text after an unconfirmed save.** It is saved as a new entry. If the first one was saved too, you see both and can undo the first.
+- **You changed the form meanwhile.** Nothing in it is cleared or changed. If the first entry was saved, the form says "The previous entry was saved. Undo it if you want to save the corrected one." with **Undo** for that entry. The notice stays until you save the form, undo the entry or select **Close**. Without Undo the corrected form is saved as a second entry.
+- **You changed the child or left the view.** What you typed stays for up to 15 minutes, until the page is reloaded.
+- **Somebody else changed the entry meanwhile.** The card says "The entry was changed in the meantime. The next save will add a new one." and keeps your form.
 
 For your own WebSocket calls: `add_entry` and `add_entries` accept an `id` in the entry. The same `id` with the same content returns the saved record (`add_entries` marks it `existing`) without a second record or event. The same `id` with other content is refused with `id_in_use`; change a record with `update_entry`. Without an `id` every call adds a new record, as before.
 
 **Gdy zapis nie jest potwierdzony.** Utrata połączenia, ponowne uruchomienie lub błąd dysku mogą ukryć, czy Home Assistant zapisał wpis. Karta pokazuje wtedy „Nie potwierdzono zapisu”, zostawia wpisany tekst i czyta dziennik ponownie, gdy tylko może.
 
-- **Wpis jednak się zapisał.** Pojawia się na liście, formularz się czyści i możesz wybrać **Cofnij**.
+- **Wpis jednak się zapisał.** Pojawia się na liście, niezmieniony formularz się czyści i możesz wybrać **Cofnij**.
 - **Wpis się nie zapisał.** Zapisz jeszcze raz tym samym przyciskiem. Powtórka ma ten sam identyfikator, więc wpis zapisze się raz, nawet jeśli pierwszy zapis dotarł. Na kartach Compact i Tile działa to przez pięć minut, w pełnej karcie przez 15 minut.
 - **Brak odpowiedzi.** Po 30 sekundach karta przestaje czekać i możesz zapisać ponownie.
-- **Piszesz dalej, zmieniasz dziecko lub schodzisz z widoku.** Znika tylko tekst, który został zapisany. Tekst dopisany w tym czasie, przy innym dziecku lub w innym formularzu zostaje do 15 minut, dopóki nie przeładujesz strony.
-- **Zmieniasz tekst po niepotwierdzonym zapisie.** Zapisze się jako nowy wpis. Jeśli pierwszy też się zapisał, zobaczysz oba i możesz cofnąć pierwszy.
+- **Formularz został w tym czasie zmieniony.** Nic w nim nie znika ani się nie zmienia. Jeśli pierwszy wpis się zapisał, formularz pokazuje: „Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.” z przyciskiem **Cofnij** dla tego wpisu. Komunikat zostaje, dopóki nie zapiszesz formularza, nie cofniesz wpisu albo nie wybierzesz **Zamknij**. Bez cofnięcia poprawiony formularz zapisze się jako drugi wpis.
+- **Zmieniasz dziecko lub schodzisz z widoku.** Wpisane dane zostają do 15 minut, dopóki nie przeładujesz strony.
+- **Ktoś inny zmienił w tym czasie wpis.** Karta pokazuje: „Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.” i zostawia Twój formularz.
 
 ### A diary file that cannot be read
 
