@@ -87,6 +87,7 @@ test('ready/online replace an invalidated read once and reject its late records 
     assert.equal(card.feedingData.get('qa')[0].amount, 91);
     assert.equal(card.sleepStartTime, 2000);
     assert.equal(card._backendLoading, false);
-    assert.equal(pending.length, 12, 'no automatic repeated retry');
+    assert.equal(pending.filter(({ request }) => request.type === 'ha_baby_tracker/get_data').length, 12, 'no automatic repeated retry');
+    assert.deepEqual(pending.slice(12).map(({ request }) => request.type), ['ha_baby_tracker/list_children'], 'one small check after the gap');
   } finally { dom.window.close(); }
 });

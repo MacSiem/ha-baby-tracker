@@ -1,0 +1,163 @@
+"use strict";
+// 5.4.5: children and access that change while a card is open. No state may
+// outlast its cause until the page is loaded again.
+const {test}=require('node:test');const assert=require('node:assert/strict');const {open,wait,unknown,refuse}=require('./helpers/live-card.cjs');
+const MIN=60000;
+
+// What happened to the child in Home Assistant. `gone`: the records must not stay.
+const STATES={
+ present:{set(){},gone:false},
+ 'integration missing':{set(s){s.registered=false;},gone:false,silent:true},
+ 'Home Assistant starting':{set(s){s.state='STARTING';s.loaded=false;},gone:false,silent:true},
+ denied:{set(s){s.kids=[];s.denied=['a'];},gone:true},
+ 'removed or disabled':{set(s){s.kids=[];},gone:true},
+ restored:{set(s){s.kids=[];},gone:true,before:true},
+};
+// How the open card meets it.
+const EVENTS={
+ visible:async(f,change)=>{await change();},
+ 'hidden and shown':async(f,change)=>{await f.show(false);await change();await f.advance(10*MIN);await f.show(true);},
+ reconnect:async(f,change)=>{f.drop();await wait();await change();f.reconnect();await wait();},
+ 'left and opened again':async(f,change)=>{f.card.remove();await wait();await change();f.w.document.body.append(f.card);await wait();},
+ 'form open':async(f,change)=>{await change();},
+};
+for(const [state,{set,gone,silent,before}] of Object.entries(STATES))for(const [event,meet] of Object.entries(EVENTS))test(`${state} × ${event}`,async t=>{
+ const f=await open(t);await f.add();assert.equal(f.records(),1);
+ const apply=async()=>{set(f.server);if(!silent)await f.notice();};
+ const restore=async()=>{Object.assign(f.server,{registered:true,state:'RUNNING',loaded:true,kids:['a'],denied:[]});await f.notice();};
+ if(event==='form open'){f.field().value='typed';f.field().focus();}
+ if(before){await apply();await f.advance(MIN);assert.deepEqual(f.kids(),[]);await meet(f,restore);}
+ else await meet(f,apply);
+ if(gone&&!before){
+  assert.equal(f.records(),0,'hidden at once');assert.doesNotMatch(f.card.shadowRoot.textContent,/Entries: 1|💧 Wet/);
+  await f.advance(20000);assert.deepEqual(f.kids(),[]);assert.match(f.card.shadowRoot.textContent,/No children available|No available children|no.*child/i);
+  f.take();await f.advance(10*MIN);const asked=f.take();assert.ok(asked.list_children<=20&&!asked.get_data,JSON.stringify(asked));
+  await restore();if(!f.server.live.size)await f.advance(30000);
+ }else if(!before){
+  await f.advance(10*MIN);assert.deepEqual(f.kids(),['a'],'the child stays');
+  if(event==='form open')assert.equal(f.field().value,'typed');
+  await restore();await f.advance(30000);
+ }
+ // Back to normal without a reload of the page, a tap or further requests.
+ assert.deepEqual(f.kids(),['a']);assert.equal(f.records(),1);assert.match(f.status(),/Entries: 1\./);assert.equal(f.server.live.size,1);
+ if(event==='form open')assert.equal(f.field().value,'typed');
+ await f.add();assert.equal(f.records(),2);f.take();await f.advance(10*MIN);assert.deepEqual(f.take(),{});
+});
+
+test('a visible card without a child asks once in 30 s and finds the child without any notice',async t=>{
+ const f=await open(t,{kids:[]});assert.deepEqual(f.kids(),[]);f.take();
+ await f.advance(29999);assert.deepEqual(f.take(),{});await f.advance(1);assert.deepEqual(f.take(),{list_children:1});
+ await f.advance(5*MIN);assert.deepEqual(f.take(),{list_children:10});
+ await f.show(false);await f.advance(5*MIN);assert.deepEqual(f.take(),{},'not while hidden');
+ await f.show(true);assert.deepEqual(f.take(),{list_children:1});
+ f.server.kids=['a'];await f.advance(30000);assert.deepEqual(f.take(),{list_children:1,get_data:6});assert.deepEqual(f.kids(),['a']);
+ await f.advance(10*MIN);assert.deepEqual(f.take(),{});
+});
+
+test('a card set to one child waits for that child, also next to other children',async t=>{
+ const f=await open(t,{kids:['a','b'],cfg:[{child:'a'}]});await f.add();f.server.kids=['b'];await f.notice();
+ assert.match(f.card.shadowRoot.textContent,/selected child is unavailable/);assert.equal(f.records(),0);
+ f.server.kids=['b','a'];await f.advance(30000);assert.equal(f.card.getCurrentBaby(),'a');assert.match(f.status(),/Entries: 1\./);
+ // Another child chosen in the card settings while the first one is away.
+ f.server.kids=['b'];await f.notice();f.card.setConfig({show_help:false,show_support:false,child:'b'});await wait();
+ assert.equal(f.card.getCurrentBaby(),'b');assert.match(f.status(),/Entries: 1\./);
+});
+
+test('without the integration a card without a child asks nothing; the integration that starts is found',async t=>{
+ const f=await open(t,{kids:[],components:['ha_baby_tracker']});f.take();
+ f.card.hass={...f.hass,config:{time_zone:'UTC',components:[]}};await f.advance(5*MIN);assert.deepEqual(f.take(),{});
+ f.server.kids=['a'];f.card.hass={...f.hass,config:{time_zone:'UTC',components:['ha_baby_tracker']}};await wait();assert.deepEqual(f.kids(),['a']);
+});
+
+test('a card that was opened without the integration switches to it when it starts',async t=>{
+ const f=await open(t,{components:[],before:s=>{s.registered=false;}});
+ assert.equal(f.card._backendAvailable,false);assert.equal(f.card._backendChecked,true);
+ f.server.registered=true;await f.advance(5*MIN);assert.deepEqual(f.take().list_children,1,'only the first question');
+ f.card.hass={...f.hass,config:{time_zone:'UTC',components:['ha_baby_tracker']}};await wait();
+ assert.equal(f.card._backendAvailable,true);assert.deepEqual(f.kids(),['a']);
+});
+
+test('a refused read hides the records at once and a refusal does not wait for three checks',async t=>{
+ for(const [code,left] of [['unauthorized',[]],['invalid_payload',['a']]]){
+  const f=await open(t);await f.add();f.server.kids=[];if(code==='unauthorized')f.server.denied=['a'];f.take();
+  f.card._loadBackendData();await wait();assert.equal(f.records(),0);assert.deepEqual(f.kids(),left,code);assert.equal(f.take().list_children,1);
+  await f.advance(20000);assert.deepEqual(f.kids(),[],code);
+ }
+});
+
+test('a refused save, undo or timer checks the access at once',async t=>{
+ const entry=[{category:'diapers',entry:{type:'wet',time:'09:00',timestamp:Date.parse('2026-12-23T09:00:00Z')}}];
+ const actions={save:f=>f.card._saveEntries(entry),timer:f=>f.card._changeBackendTimer('sleep','start'),
+  'quick diaper':f=>f.card._quickDiaperV54('wet'),
+  'quick undo':f=>{f.card._quickUndoV54={entryId:'a',category:'diapers',id:'r0',context:f.card._timerAuthorityV3()};return f.card._undoQuickV54();},
+  undo:f=>{f.card._offerUndoV544([{category:'diapers',entry:{id:'r0'}}],'a',f.card._timerAuthorityV3());f.card.shadowRoot.querySelector('[data-baby-undo-v544] button').click();}};
+ for(const [name,run] of Object.entries(actions)){
+  const f=await open(t,{cfg:[name.startsWith('quick')?{variant:'compact'}:{}]});await f.add();f.server.write=()=>refuse('unauthorized');
+  // The child is still allowed: nothing is lost.
+  await run(f);await wait();assert.equal(f.records(),1,name);
+  f.server.kids=[];f.server.denied=['a'];f.take();await run(f);await wait();
+  assert.equal(f.take().list_children,1,name);assert.equal(f.records(),0,name);assert.deepEqual(f.kids(),[],name);
+ }
+});
+
+test('three checks in a row must miss any child, not only the selected one, and the form stays',async t=>{
+ const f=await open(t,{kids:['a','b']});f.server.registered=false;f.drop();f.reconnect();await wait();
+ f.server.registered=true;f.server.kids=['a'];f.field().value='typed';
+ await f.advance(3000);assert.deepEqual(f.kids(),['a','b']);assert.equal(f.field().value,'typed');
+ f.server.kids=['a','b'];await f.advance(MIN);assert.deepEqual(f.kids(),['a','b']);assert.equal(f.field().value,'typed');f.take();await f.advance(10*MIN);assert.deepEqual(f.take(),{});
+ // Quick repeated questions count as one.
+ f.server.kids=['a'];for(let i=0;i<5;i++)await f.card._checkAccessV545();assert.deepEqual(f.kids(),['a','b']);
+ // A child that really is gone leaves after the third check, without the form of the other one.
+ f.drop();f.reconnect();await wait();await f.advance(MIN);assert.deepEqual(f.kids(),['a']);assert.equal(f.field().value,'typed');assert.match(f.status(),/Entries: 0\./);
+});
+
+test('a real change of access is applied at once and keeps what was typed for the same child and user',async t=>{
+ const f=await open(t,{kids:['a','b']});f.field().value='typed';const time=f.field('feedingTime').value;f.field('feedingTime').value='07:07';
+ f.server.features.export={visible:true,read:false,execute:false};await f.notice();
+ assert.equal(f.card.babies[0].capabilities.features.export.read,false);assert.equal(f.field().value,'typed');assert.equal(f.field('feedingTime').value,'07:07');
+ // An untouched form gets the current time, not the one from before the change.
+ f.field().value='';f.field('feedingTime').value=time;f.field('feedingTime')._initialV545=time;f.card._keepDraftV545();assert.equal(f.card._draftV545,null);
+ // Nothing typed for one child appears for another child or user.
+ f.field().value='private';f.server.kids=['b'];await f.notice();assert.equal(f.card.getCurrentBaby(),'b');assert.equal(f.field().value,'');
+ f.field().value='private too';
+ f.card.hass={...f.hass,user:{id:'other',is_admin:false,is_active:true}};await wait();assert.equal(f.card._draftV545,null);
+});
+
+test('a notice during a check, or during the first load, is not lost',async t=>{
+ const f=await open(t);await f.add();const ask=f.hass.callWS;let release;const gate=new Promise(r=>{release=r;});let first=true;
+ f.card._hass.callWS=async r=>{const reply=await ask(r);if(r.type.endsWith('list_children')&&first){first=false;await gate;}return reply;};
+ const pending=f.card._checkAccessV545();await wait();f.server.kids=[];await f.notice();release();await pending;await wait();
+ assert.deepEqual(f.kids(),[]);assert.equal(f.records(),0);
+ f.server.kids=['a'];const again=f.notice();f.server.kids=[];await f.notice();await again;await wait();assert.deepEqual(f.kids(),[]);
+});
+
+test('when only the subscription is missing, the diary is read once after it works again',async t=>{
+ const f=await open(t);await f.add();const subscribe=f.hass.connection.subscribeMessage;let tries=0;f.hass.connection.subscribeMessage=async()=>{tries++;return unknown();};
+ f.drop();f.reconnect();await wait();f.take();tries=0;await f.advance(18000+10*MIN);
+ assert.deepEqual(f.take(),{list_children:23});assert.equal(tries,23);assert.match(f.status(),/Entries: 1\./);
+ f.hass.connection.subscribeMessage=subscribe;f.server.store.diapers.push({id:'offline',type:'wet',timestamp:Date.parse('2026-12-23T09:00:00Z')});
+ await f.advance(30000);assert.deepEqual(f.take(),{subscribe:1,list_children:1,get_data:6});assert.match(f.status(),/Entries: 2\./);
+});
+
+test('a form that is being filled in survives leaving the view and coming back',async t=>{
+ const f=await open(t);f.field().value='typed';f.card.remove();await wait();f.w.document.body.append(f.card);await wait();assert.equal(f.field().value,'typed');
+ // Not when the child went away in the meantime; it is back with the child.
+ f.card.remove();f.server.kids=[];await wait();f.w.document.body.append(f.card);await wait();await f.advance(20000);assert.deepEqual(f.kids(),[]);
+ f.server.kids=['a'];await f.notice();assert.equal(f.field().value,'typed');
+ // A form that was saved or cleared stays empty.
+ f.card.clearFeedingForm();f.card.remove();await wait();f.w.document.body.append(f.card);await wait();assert.equal(f.field().value,'');
+});
+
+test('records are hidden before the check is answered, and when only the check finds the child missing',async t=>{
+ let f=await open(t);await f.add();const ask=f.hass.callWS;
+ f.server.denied=['a'];f.card._hass.callWS=r=>r.type.endsWith('list_children')?new Promise(()=>{}):ask(r);
+ f.card._loadBackendData();await wait();assert.equal(f.records(),0,'the check hangs');
+ f=await open(t);await f.add();f.server.kids=[];await f.show(false);await f.advance(5*MIN);await f.show(true);
+ assert.equal(f.records(),0,'no read was refused');assert.deepEqual(f.kids(),['a']);await f.advance(20000);assert.deepEqual(f.kids(),[]);
+});
+
+test('a change of one child does not drop another one that is reloading',async t=>{
+ const f=await open(t,{kids:['a','b']});f.server.kids=['a'];await f.card._checkAccessV545();
+ f.server.features.export={visible:true,read:false,execute:false};await f.card._checkAccessV545();await wait();
+ assert.equal(f.card.babies[0].capabilities.features.export.read,false);assert.deepEqual(f.kids(),['a','b']);
+});

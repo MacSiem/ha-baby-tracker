@@ -8,7 +8,7 @@ function fixture(t,config={}) {
  const calls=[];card._hass={states:{},config:{time_zone:'UTC'},locale:{language:'en',time_zone:'server',time_format:'24'},user:{id:'parent',is_admin:false,is_active:true},connection:Object.assign(new w.EventTarget(),{connected:true,subscribeMessage:async()=>()=>{}}),callWS:async r=>{
   calls.push(r);if(r.type==='get_config')return {state:'RUNNING',components:['ha_baby_tracker']};if(r.type==='ha_baby_tracker/list_children')return {children};if(r.type==='ha_baby_tracker/get_data')return {entry_id:r.entry_id,category:r.category,data:[],running_timers:{sleep:null,bf:null}};throw Error('Unexpected '+r.type);
  }};
- card._lang='en';card._backendAvailable=true;card._backendChecked=true;card.babies=structuredClone(children);card.config={show_help:false,show_support:false};w.document.body.append(card);card.setConfig({...card.config,...config});
+ card._lang='en';card._backendAvailable=true;card._backendChecked=true;card.babies=structuredClone(children);card._backendChildren=structuredClone(children);card.config={show_help:false,show_support:false};w.document.body.append(card);card.setConfig({...card.config,...config});
  t.after(()=>{card.remove();w.close();});return {w,card,calls,children};
 }
 

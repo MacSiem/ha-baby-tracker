@@ -436,7 +436,10 @@ After every confirmed change the integration fires the Home Assistant event
 
 Stopping a timer saves a record, so it fires `category: sleep` or
 `category: bf_sessions` with `operation: added`. Starting a timer fires
-`category: running_timers` with `operation: timer_started`.
+`category: running_timers` with `operation: timer_started`. `access_policy` with
+`operation: policy` is fired when a child's access rules are saved and when a
+child is loaded (also when Home Assistant starts), disabled or removed; open
+cards then ask again what they may show.
 
 ## Actions (services)
 
