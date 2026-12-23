@@ -38,6 +38,7 @@ from .const import (
     SERVICE_UNDO_LAST,
     CONF_SHOW_PANEL,
     DEFAULT_SHOW_PANEL,
+    SIGNAL_CHILDREN_CHANGED,
     signal_child_updated,
 )
 from .model import (
@@ -220,7 +221,7 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
     entry.async_on_unload(_stop_reminders)
     await notifier.async_start()
 
-    _notify_children_changed(hass, entry)
+    _notify_children_changed(hass)
     _LOGGER.debug("HA Baby Tracker set up child %s (%s)", entry.title, entry.entry_id)
     return True
 
@@ -247,14 +248,13 @@ async def _async_retained_on_setup(hass: HomeAssistant, entry: ConfigEntry, stor
 
 
 @callback
-def _notify_children_changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
+def _notify_children_changed(hass: HomeAssistant) -> None:
     """Tell open cards to ask again which children they may show.
 
     Not sent when a child only unloads to reload: it would vanish from open
-    cards for a moment. Subscribers receive the category alone, no child data.
+    cards for a moment. An internal signal: the public event is for records.
     """
-    hass.bus.async_fire(EVENT_ENTRY_ADDED, {
-        "entry_id": entry.entry_id, "category": "access_policy", "operation": "policy"})
+    async_dispatcher_send(hass, SIGNAL_CHILDREN_CHANGED)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -285,7 +285,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             async_unregister_panel(hass)
             bucket[DATA_PANEL_REGISTERED] = False
         if entry.disabled_by is not None:
-            _notify_children_changed(hass, entry)
+            _notify_children_changed(hass)
         _LOGGER.debug("HA Baby Tracker unloaded child %s (%s)", entry.title, entry.entry_id)
         return True
 
@@ -296,7 +296,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     The copy can be restored by adding the child again within RETAINED_DAYS.
     If the copy cannot be saved, the child's files stay on disk untouched.
     """
-    _notify_children_changed(hass, entry)
+    _notify_children_changed(hass)
     storage = BabyTrackerStorage(hass, entry.entry_id)
     try:
         state, access = await storage.async_snapshot()

@@ -11,12 +11,13 @@ from homeassistant.components import websocket_api
 from homeassistant.const import CONF_DEVICE_ID
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .const import (
     DATA_STORES,
     DOMAIN,
     EVENT_ENTRY_ADDED,
+    SIGNAL_CHILDREN_CHANGED,
     VERSION,
     signal_child_updated,
 )
@@ -86,7 +87,19 @@ def _ws_subscribe(
     def forward(event) -> None:
         hass.async_create_task(_async_forward_update(hass, connection, msg["id"], dict(event.data)))
 
-    connection.subscriptions[msg["id"]] = hass.bus.async_listen(EVENT_ENTRY_ADDED, forward)
+    @callback
+    def children_changed() -> None:
+        hass.async_create_task(_async_forward_update(hass, connection, msg["id"], {"category": "access_policy"}))
+
+    unsubscribe = [hass.bus.async_listen(EVENT_ENTRY_ADDED, forward),
+                   async_dispatcher_connect(hass, SIGNAL_CHILDREN_CHANGED, children_changed)]
+
+    @callback
+    def stop() -> None:
+        while unsubscribe:
+            unsubscribe.pop()()
+
+    connection.subscriptions[msg["id"]] = stop
     connection.send_result(msg["id"])
 
 

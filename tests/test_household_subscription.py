@@ -20,6 +20,8 @@ class HouseholdSubscriptionTests(IsolatedAsyncioTestCase):
             return lambda: listeners.pop(kind, None)
         def task(coro):
             tasks.append(asyncio.create_task(coro))
+        def connect(_hass, kind, callback):
+            return listen(kind, callback)
         user = SimpleNamespace(id='parent', is_active=True)
         connection = SimpleNamespace(user=user, subscriptions={},
             send_event=lambda *args: events.append(args), send_result=lambda *args: results.append(args))
@@ -30,7 +32,8 @@ class HouseholdSubscriptionTests(IsolatedAsyncioTestCase):
         async def capabilities(actor):
             return {'features': {'feeding': {'read': permitted}}}
         ns = {"HomeAssistant": object, "websocket_api": SimpleNamespace(ActiveConnection=object),
-              "Any": object, "EVENT_ENTRY_ADDED": "ha_baby_tracker_entry_added", "callback": lambda f:f,
+              "Any": object, "EVENT_ENTRY_ADDED": "ha_baby_tracker_entry_added", "SIGNAL_CHILDREN_CHANGED": "children", "async_dispatcher_connect": connect,
+              "callback": lambda f:f,
               "_commands": lambda h,e: SimpleNamespace(capabilities=capabilities), "_actor": lambda c:'parent'}
         exec(compile(ast.Module(body=handlers,type_ignores=[]),str(source),"exec"),ns)
         ns["_ws_subscribe"](hass, connection, {"id":7,"type":"ha_baby_tracker/subscribe"})
@@ -47,5 +50,14 @@ class HouseholdSubscriptionTests(IsolatedAsyncioTestCase):
         listeners["ha_baby_tracker_entry_added"](SimpleNamespace(data={"entry_id":"secret-child","category":"access_policy"}))
         await asyncio.gather(*tasks)
         self.assertEqual(events[-1], (7, {"data": {"category":"access_policy"}}))
+        # The internal signal of a loaded, disabled or removed child looks the same.
+        listeners["children"]()
+        await asyncio.gather(*tasks)
+        self.assertEqual(events[-1], (7, {"data": {"category":"access_policy"}}))
+        self.assertEqual(len(events), 3)
+        user.is_active = False
+        listeners["children"]()
+        await asyncio.gather(*tasks)
+        self.assertEqual(len(events), 3)
         connection.subscriptions[7]()
         self.assertFalse(listeners)

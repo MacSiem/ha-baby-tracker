@@ -26,6 +26,9 @@ DATA_STORES = "stores"
 DATA_WS_REGISTERED = "ws_registered"
 
 EVENT_ENTRY_ADDED = f"{DOMAIN}_entry_added"
+# Internal: a child was loaded, disabled or removed. Not an event, so automations
+# that listen for records do not run.
+SIGNAL_CHILDREN_CHANGED = f"{DOMAIN}_children_changed"
 
 SERVICE_LOG_FEEDING = "log_feeding"
 SERVICE_LOG_DIAPER = "log_diaper"

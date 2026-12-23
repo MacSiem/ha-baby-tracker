@@ -6,10 +6,11 @@ from homeassistant.auth.const import GROUP_ID_READ_ONLY
 from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
-from custom_components.ha_baby_tracker.const import DOMAIN, EVENT_ENTRY_ADDED
+from custom_components.ha_baby_tracker.const import DOMAIN, EVENT_ENTRY_ADDED, SIGNAL_CHILDREN_CHANGED
 
 
 async def _setup(hass: HomeAssistant) -> MockConfigEntry:
@@ -59,44 +60,85 @@ async def test_rights_changed_in_home_assistant_apply_to_the_next_command(hass: 
     assert (await client.receive_json())["error"]["code"] == "unauthorized"
 
 
+def _signals(hass: HomeAssistant) -> int:
+    return len(hass.data.get("dispatcher", {}).get(SIGNAL_CHILDREN_CHANGED, {}))
+
+
+async def _subscribe(client) -> int:
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
+    reply = await client.receive_json()
+    assert reply["success"]
+    return reply["id"]
+
+
 async def _children(client) -> list[str]:
     await client.send_json_auto_id({"type": f"{DOMAIN}/list_children"})
     return [child["entry_id"] for child in (await client.receive_json())["result"]["children"]]
 
 
-async def test_open_cards_are_told_when_a_child_is_disabled_enabled_or_removed(hass: HomeAssistant, hass_ws_client) -> None:
-    entry = await _setup(hass)
+async def test_child_changes_reach_open_cards_but_no_automation(hass: HomeAssistant, hass_ws_client) -> None:
+    """The public event stays for records: an automation without a category filter must not run."""
+    first = await _setup(hass)
+    assert await async_setup_component(hass, "automation", {"automation": {
+        "alias": "Every event", "triggers": [{"trigger": "event", "event_type": EVENT_ENTRY_ADDED}],
+        "actions": [{"event": "automation_ran"}]}})
+    await hass.async_block_till_done()
+    ran = async_capture_events(hass, "automation_ran")
     card, other = await hass_ws_client(hass), await hass_ws_client(hass)
-    await card.send_json_auto_id({"type": f"{DOMAIN}/subscribe"})
-    assert (await card.receive_json())["success"]
+    before = (hass.bus.async_listeners().get(EVENT_ENTRY_ADDED), _signals(hass))
+    subscribed = await _subscribe(card)
 
     async def told() -> None:
         notice = await card.receive_json(timeout=5)
         # The category alone: neither the child nor what happened to it.
         assert notice["event"] == {"data": {"category": "access_policy"}}
+        await hass.async_block_till_done()
+        assert ran == []
 
+    entry = MockConfigEntry(domain=DOMAIN, title="Second", data={CONF_NAME: "Second"}, unique_id="second")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await told()
+    assert await _children(other) == [first.entry_id, entry.entry_id]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await told()
     assert await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
     await told()
-    assert await _children(other) == []
+    assert await _children(other) == [first.entry_id]
     assert await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
     await told()
-    assert await _children(other) == [entry.entry_id]
+    assert await _children(other) == [first.entry_id, entry.entry_id]
     await hass.config_entries.async_remove(entry.entry_id)
     await told()
-    assert await _children(other) == []
+    assert await _children(other) == [first.entry_id]
+    # Exactly one notice each time; a record still runs the automation.
+    await other.send_json_auto_id(_add(first))
+    assert (await other.receive_json())["success"]
+    assert (await card.receive_json(timeout=5))["event"]["data"]["category"] == "diapers"
+    await hass.async_block_till_done()
+    assert len(ran) == 1
+
+    await card.send_json_auto_id({"type": "unsubscribe_events", "subscription": subscribed})
+    assert (await card.receive_json())["success"]
+    assert (hass.bus.async_listeners().get(EVENT_ENTRY_ADDED), _signals(hass)) == before
+    # Closing the connection leaves nothing behind either.
+    await _subscribe(card)
+    await card.close()
+    await hass.async_block_till_done()
+    assert (hass.bus.async_listeners().get(EVENT_ENTRY_ADDED), _signals(hass)) == before
 
 
-async def test_a_reload_reports_the_child_only_when_it_is_back(hass: HomeAssistant, hass_ws_client) -> None:
+async def test_an_unloaded_child_is_reported_only_when_it_is_back(hass: HomeAssistant, hass_ws_client) -> None:
     entry = await _setup(hass)
-    client, events = await hass_ws_client(hass), async_capture_events(hass, EVENT_ENTRY_ADDED)
+    client, told = await hass_ws_client(hass), []
+    async_dispatcher_connect(hass, SIGNAL_CHILDREN_CHANGED, lambda: told.append(1))
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
-    assert events == []
+    assert told == []
     # An unloaded child is not a refusal: the card may keep it for a moment.
     await client.send_json_auto_id({"type": f"{DOMAIN}/get_data", "entry_id": entry.entry_id, "category": "diapers"})
     assert (await client.receive_json())["error"]["code"] == "invalid_payload"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert [event.data for event in events] == [
-        {"entry_id": entry.entry_id, "category": "access_policy", "operation": "policy"}]
+    assert told == [1]
     assert await _children(client) == [entry.entry_id]
