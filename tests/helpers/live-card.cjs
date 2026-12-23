@@ -13,6 +13,8 @@ const refuse=code=>{throw Object.assign(Error('no'),{code});};
 async function open(t,{cards=1,kids=['a'],cfg=[],components,before}={}) {
  const dom=new JSDOM('',{url:'http://localhost/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;w.HTMLCanvasElement.prototype.getContext=()=>null;w.console.warn=w.console.debug=()=>{};
  let now=Date.parse('2026-12-23T10:00:00Z'),next=1;const timers=new Map(),set=w.setTimeout.bind(w),clear=w.clearTimeout.bind(w);w.Date.now=()=>now;
+ // One clock: events and performance.now() run with it, so two presses are as far apart as the test says.
+ Object.defineProperty(w.performance,'now',{value:()=>now});Object.defineProperty(w.Event.prototype,'timeStamp',{get:()=>now});
  w.setTimeout=(fn,ms=0,...args)=>{if(ms<1000)return set(fn,ms,...args);const id='t'+next++;timers.set(id,{at:now+ms,fn});return id;};
  w.clearTimeout=id=>{if(!timers.delete(id))clear(id);};
  let hidden=false;Object.defineProperty(w.document,'visibilityState',{get:()=>hidden?'hidden':'visible'});

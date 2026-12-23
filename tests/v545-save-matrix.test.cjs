@@ -129,7 +129,7 @@ test('a person who may add but not read repeats an unconfirmed save without a se
   if(!quick)assert.equal(at(f.card,'diapersNotes').value,'sent');
   server.normal=true;save();await wait();assert.equal(server.kept.a.length,1);assert.equal(sent[1].r.entries[0].entry.id,sent[0].r.entries[0].entry.id);
   if(!quick)assert.equal(at(f.card,'diapersNotes').value,'');
-  save();await wait();assert.equal(server.kept.a.length,2,'the next one is a new record');
+  await f.advance(1100);save();await wait();assert.equal(server.kept.a.length,2,'the next one is a new record');
  }
 });
 
@@ -140,7 +140,7 @@ test('a record changed by somebody else is not written over and the text stays; 
  assert.equal(server.kept.a.length,1);assert.equal(at(f.card,'diapersNotes').value,'sent');
  assert.match(f.card.shadowRoot.textContent,/The entry was changed in the meantime\. The next save will add a new one\./);assert.doesNotMatch([...f.card.shadowRoot.querySelectorAll('[role=alert]')].at(-1)?.textContent||'',/in the meantime/);
  await save();assert.deepEqual(server.kept.a.map(x=>x.entry.notes),['changed elsewhere','sent']);assert.equal(at(f.card,'diapersNotes').value,'');
- server.normal=false;at(f.card,'diapersNotes').value='again';await save();sent.at(-1).add();sent.at(-1).reject(3);await wait();
+ server.normal=false;await f.advance(1100);at(f.card,'diapersNotes').value='again';await save();sent.at(-1).add();sent.at(-1).reject(3);await wait();
  server.kept.a.pop();server.normal=true;await save();assert.equal(server.kept.a.at(-1).entry.notes,'again');assert.equal(server.kept.a.length,3);
 });
 

@@ -425,49 +425,27 @@ const HA_BABY_TRACKER_BENTO_CSS = `
 :focus-visible { outline: 2px solid var(--bento-primary, #6366f1); outline-offset: 2px; border-radius: 3px; }
 :host {
   --bento-primary: #6366f1;
-
-
   --bento-primary-hover: #4f46e5;
   --bento-primary-light: rgba(99, 102, 241, 0.08);
   --bento-primary-glow: rgba(99, 102, 241, 0.35);
-
-
-
   --bento-error: #EF4444;
-
-
-
-
-
-
-
-
   --bento-bg:     var(--primary-background-color, #fafaf9);
   --bento-bg-2:   var(--card-background-color, #f5f5f4);
   --bento-card:   var(--card-background-color, #ffffff);
-
   --bento-border: var(--divider-color, #e7e5e4);
-
   --bento-text:           var(--primary-text-color,   #0c0a09);
   --bento-text-secondary: var(--secondary-text-color, #57534e);
   --bento-text-muted:     var(--disabled-text-color,  #a8a29e);
   --bento-radius-xs: 8px;
   --bento-radius-sm: 12px;
   --bento-radius-md: 18px;
-
   --bento-radius-pill: 999px;
   --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
   --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.03);
   --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.10), 0 12px 24px -8px rgba(0,0,0,0.05);
-
   --bento-grad-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
-
-
-
-
   --bento-trans-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --bento-trans:      0.25s cubic-bezier(0.4, 0, 0.2, 1);
-
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
   font-feature-settings: "cv11" 1, "ss01" 1;
   letter-spacing: -0.01em;
@@ -476,60 +454,38 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-:host(.bento-dark) { --bento-bg:     var(--primary-background-color, #0a0a0f); --bento-bg-2:   var(--card-background-color,    #111119); --bento-card:   var(--card-background-color,    #16161f); --bento-border: var(--divider-color,            #27272f); --bento-text:           var(--primary-text-color,   #fafaf9); --bento-text-secondary: var(--secondary-text-color, #d6d3d1); --bento-text-muted:     var(--disabled-text-color,  #78716c); --bento-primary:        #818cf8; --bento-primary-light:  rgba(129, 140, 248, 0.12); --bento-primary-glow:   rgba(129, 140, 248, 0.45); --bento-error:   #f87171; --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.2); --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.6), 0 12px 24px -8px rgba(0,0,0,0.3); --bento-grad-primary: linear-gradient(135deg, #818cf8, #a78bfa); color-scheme: dark !important; }
+:host(.bento-dark) { --bento-bg-2: var(--card-background-color,    #111119); --bento-text-muted: var(--disabled-text-color,  #78716c); --bento-primary: #818cf8; --bento-primary-light: rgba(129, 140, 248, 0.12); --bento-primary-glow: rgba(129, 140, 248, 0.45); --bento-error: #f87171; --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.6), 0 12px 24px -8px rgba(0,0,0,0.3); --bento-grad-primary: linear-gradient(135deg, #818cf8, #a78bfa); color-scheme: dark !important; }
 :host(.bento-dark) .card { background: var(--bento-card) !important; color: var(--bento-text) !important; border-color: var(--bento-border) !important; }
 :host(.bento-dark) input, :host(.bento-dark) select, :host(.bento-dark) textarea { background: var(--bento-bg-2); color: var(--bento-text); border-color: var(--bento-border); }
 :host(.bento-dark) table th { background: var(--bento-bg-2); color: var(--bento-text-secondary); border-color: var(--bento-border); }
 :host(.bento-dark) table td { color: var(--bento-text); border-color: var(--bento-border); }
 :host(.bento-dark) pre, :host(.bento-dark) code { background: #1e1e2e !important; color: #e2e8f0 !important; }
-* { box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; transition-duration: 0s !important; } }
-.card { background: var(--bento-card); border: 1px solid var(--bento-border); border-radius: var(--bento-radius-md); box-shadow: var(--bento-shadow-md); color: var(--bento-text); font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; position: relative; transition: box-shadow var(--bento-trans), border-color var(--bento-trans); }
-.header { padding: 20px 24px 0; display: flex; align-items: center; gap: 12px; }
-.content { padding: 20px 24px 24px; }
+.card { transition: box-shadow var(--bento-trans), border-color var(--bento-trans); }
 .tabs { display: flex !important; gap: 4px !important; padding: 4px !important; background: var(--bento-bg-2) !important; border-radius: var(--bento-radius-pill) !important; margin-bottom: 20px !important; overflow: visible !important; -webkit-overflow-scrolling: touch !important; flex-wrap: wrap !important; border-bottom: 0 !important; width: 100%; max-width: 100%; box-sizing: border-box; }
-.tab, .tab-button { padding: 8px 16px !important; border: none !important; background: transparent !important; cursor: pointer !important; font-size: 13px !important; font-weight: 600 !important; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif !important; color: var(--bento-text-secondary) !important; border-radius: var(--bento-radius-pill) !important; margin-bottom: 0 !important; transition: all var(--bento-trans) !important; white-space: nowrap !important; flex: 1 1 auto !important; text-align: center !important; min-height: 40px !important; letter-spacing: -0.005em !important; }
-.tab:hover, .tab-button:hover { color: var(--bento-text) !important; background: var(--bento-card) !important; }
-.tab.active, .tab-button.active { background: var(--bento-card) !important; color: var(--bento-primary) !important; box-shadow: var(--bento-shadow-sm) !important; font-weight: 700 !important; }
-.tab-content { display: block; }
-.tab-content.active { animation: bentoFadeIn 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+.tab-button { padding: 8px 16px !important; border: none !important; background: transparent !important; cursor: pointer !important; font-size: 13px !important; font-weight: 600 !important; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif !important; color: var(--bento-text-secondary) !important; border-radius: var(--bento-radius-pill) !important; margin-bottom: 0 !important; transition: all var(--bento-trans) !important; white-space: nowrap !important; flex: 1 1 auto !important; text-align: center !important; min-height: 40px !important; letter-spacing: -0.005em !important; }
+.tab-button:hover { color: var(--bento-text) !important; background: var(--bento-card) !important; }
+.tab-button.active { background: var(--bento-card) !important; color: var(--bento-primary) !important; box-shadow: var(--bento-shadow-sm) !important; font-weight: 700 !important; }
 @keyframes bentoFadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.stat-card { background: var(--bento-bg-2) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-sm) !important; padding: 18px !important; text-align: left !important; transition: transform var(--bento-trans), box-shadow var(--bento-trans), border-color var(--bento-trans); position: relative; overflow: hidden; }
+.stat-card { background: var(--bento-bg-2) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-sm) !important; padding: 18px !important; text-align: left !important; position: relative; overflow: hidden; }
 .stat-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--bento-grad-primary); opacity: 0; transition: opacity var(--bento-trans); }
-.stat-card:hover { transform: translateY(-2px); box-shadow: var(--bento-shadow-lg); border-color: var(--bento-primary-light); }
 .stat-card:hover::before { opacity: 1; }
-.stat-value { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--bento-text); font-feature-settings: "tnum" 1; }
-.stat-label { font-size: 11px; color: var(--bento-text-secondary); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
-@keyframes bentoLoad { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-.empty-state { text-align: center; color: var(--bento-text-secondary); padding: 40px 20px; font-size: 14px; background: var(--bento-bg-2); border-radius: var(--bento-radius-md); border: 1px dashed var(--bento-border); }
-.btn-primary { width: 100%; background: var(--bento-grad-primary); color: #fff; border: none; border-radius: var(--bento-radius-sm); padding: 12px 20px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; letter-spacing: -0.01em; transition: all var(--bento-trans); box-shadow: 0 4px 14px -2px var(--bento-primary-glow); }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -6px var(--bento-primary-glow); }
+.stat-value { letter-spacing: -0.02em; font-feature-settings: "tnum" 1; }
+.empty-state { background: var(--bento-bg-2); border-radius: var(--bento-radius-md); border: 1px dashed var(--bento-border); }
+.btn-primary { width: 100%; letter-spacing: -0.01em; }
 .btn-primary:active { transform: translateY(0); }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
-table { width: 100%; border-collapse: separate; border-spacing: 0; }
-th { background: var(--bento-bg-2); color: var(--bento-text-secondary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--bento-border); }
 th:first-child { border-top-left-radius: var(--bento-radius-sm); }
 th:last-child  { border-top-right-radius: var(--bento-radius-sm); }
-td { padding: 14px 16px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; }
 tr { transition: background var(--bento-trans-fast); }
-tr:hover td { background: var(--bento-primary-light); }
-tr:last-child td { border-bottom: 0; }
-input, select, textarea { padding: 10px 14px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-xs); background: var(--bento-card); color: var(--bento-text); font-size: 14px; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; transition: all var(--bento-trans); outline: none; letter-spacing: -0.005em; }
-input:focus, select:focus, textarea:focus { border-color: var(--bento-primary); box-shadow: 0 0 0 4px var(--bento-primary-light); }
+input, select, textarea { letter-spacing: -0.005em; }
 input::placeholder, textarea::placeholder { color: var(--bento-text-muted); }
-code { background: var(--bento-bg-2); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; border: 1px solid var(--bento-border); }
-pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--bento-radius-sm); font-size: 12.5px; overflow-x: auto; line-height: 1.65; white-space: pre-wrap; word-break: break-word; font-family: "JetBrains Mono", ui-monospace, monospace; box-shadow: var(--bento-shadow-md); }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--bento-border); border-radius: var(--bento-radius-pill); border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: var(--bento-text-muted); background-clip: content-box; }
-@keyframes bentoSpin  { to { transform: rotate(360deg); } }
-@keyframes bentoPulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
-@keyframes bentoSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+code { background: var(--bento-bg-2); padding: 2px 6px; border-radius: 4px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; border: 1px solid var(--bento-border); }
+pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--bento-radius-sm); overflow-x: auto; line-height: 1.65; white-space: pre-wrap; word-break: break-word; font-family: "JetBrains Mono", ui-monospace, monospace; box-shadow: var(--bento-shadow-md); }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-clip: content-box; }
 @keyframes bentoStaggerIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .stats-grid > * { animation: bentoStaggerIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .stats-grid > *:nth-child(1)  { animation-delay: 0.02s; }
@@ -539,24 +495,14 @@ pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--b
 .stats-grid > *:nth-child(5)  { animation-delay: 0.18s; }
 .stats-grid > *:nth-child(6)  { animation-delay: 0.22s; }
 @media (max-width: 768px) {
-  .content { padding: 16px; }
-  .header { padding: 16px 16px 0; }
   .tabs { gap: 2px !important; padding: 3px !important; }
-  .tab, .tab-button { padding: 6px 12px !important; font-size: 12px !important; }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .stat-value { font-size: 22px; }
-  .stat-label { font-size: 10px; }
-          pre { padding: 12px; font-size: 11.5px; }
-  h2 { font-size: 18px; }
-  h3 { font-size: 15px; }
+  .tab-button { padding: 6px 12px !important; font-size: 12px !important; }
+          pre { padding: 12px; }
   table { font-size: 12.5px; }
-  th, td { padding: 10px 12px; }
 }
 @media (max-width: 480px) {
   .tabs { gap: 1px !important; padding: 2px !important; }
-  .tab, .tab-button { padding: 5px 10px !important; font-size: 11px !important; }
-  .stats-grid { grid-template-columns: 1fr 1fr; }
-  .stat-value { font-size: 18px; }
+  .tab-button { padding: 5px 10px !important; font-size: 11px !important; }
 }
 `;
 
@@ -684,12 +630,51 @@ const BABY_CLEARED = {
   sleep: { sleepFromTime: '', sleepToTime: '' },
   growth: { growthValue: '', growthDate: '' },
 };
+const _babyAdd = form => '#add' + form[0].toUpperCase() + form.slice(1) + 'Btn';
+const BABY_BAR_STYLE = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:8px 12px;border:1px solid var(--bento-primary);border-radius:12px;color:var(--bento-text);font-size:14px;scroll-margin:8px';
 const _babyId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 // A reply that never comes must not block the card.
 function _babyReply(promise) {
   let timer;
   return Promise.race([promise, new Promise((_, no) => { timer = window.setTimeout(() => no(new Error('No reply')), 30000); })])
     .finally(() => window.clearTimeout(timer));
+}
+// One intent is one press. A held Enter repeats the click, and an impatient second
+// press lands on the same button or on what has just taken its place. Both end here,
+// for every button of every card, so no single button needs its own guard. A button
+// that saves is spent until a second after the answer; after a failure it works at once.
+const _babyKey = node => node.id || (Object.keys(node.dataset).length ? JSON.stringify(node.dataset) : node.className + node.textContent);
+let BABY_PRESS = null, BABY_KEY = -1000; // The last press, and when a key was last used.
+function _babyPresses(root) {
+  for (const type of ['keydown', 'keyup']) root.addEventListener(type, event => { BABY_KEY = event.timeStamp; }, true);
+  root.addEventListener('keydown', event => { if (event.repeat && event.key === 'Enter' && event.target.localName !== 'textarea') event.preventDefault(); }, true);
+  root.addEventListener('input', () => { BABY_PRESS = null; }, true);
+  root.addEventListener('click', event => {
+    // The export window has a shadow root of its own; a card in the preview of a window reports the same click again.
+    const target = event.composedPath()[0], press = target.closest?.('button,a,summary'), button = press || target, last = BABY_PRESS;
+    if (last?.event === event || !button.closest) return;
+    const key = _babyKey(button), at = event.timeStamp;
+    if (last && at < last.until) {
+      const { left, top, width, height } = last.rect, now = last.button.getBoundingClientRect(), x = event.clientX - left, y = event.clientY - top;
+      const moved = width && (now.left !== left || now.top !== top || now.width !== width);
+      const edge = moved ? 8 : 0; // Not moved, but another button is there now: a window has covered it.
+      if (last.root === root && last.key === key ? last.spent
+        : event.detail ? width && x > -edge && y > -edge && x < width + edge && y < height + edge : last.heir === key || at - BABY_KEY < 100 && (last.root !== root || button.closest('dialog') !== last.button.closest('dialog'))) {
+        event.preventDefault();event.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (press) BABY_PRESS = { event, root, button, key, at, until: at + 500, rect: button.getBoundingClientRect() };
+  }, true);
+}
+async function _babySpends(save) {
+  const press = BABY_PRESS;
+  let done;
+  if (press) { press.spent = true;press.until = Math.max(press.until, press.at + 1000); }
+  try { return done = await save(); } finally {
+    const last = BABY_PRESS;
+    if (press && last?.root === press.root && last.key === press.key) { last.spent = true;last.until = done === false ? 0 : performance.now() + 1000; }
+  }
 }
 const _babyShows = (card, write) => card._draftKeyV545(write.quick) === write.key;
 const _babyWriteCard = write => [write.card, ...BABY_CARDS].find(card => BABY_CARDS.has(card) && _babyShows(card, write)
@@ -718,9 +703,10 @@ function _restoreBabyManualFields(card,fields) {
     }
   }
 }
+const BABY_OFF_CSS = 'button:disabled,button[aria-disabled=true]{opacity:.55!important;filter:grayscale(1);border-style:dashed!important;box-shadow:none!important;transform:none!important;cursor:not-allowed!important}';
 const BABY_FAMILY_CSS = `
 .baby-locked { opacity:.65;margin:0 0 12px;padding:8px 12px;border:1px dashed var(--divider-color,#888);border-radius:8px;font-size:14px; }
-.baby-locked button { cursor:not-allowed; }
+${BABY_OFF_CSS}
 *, *::before, *::after { box-sizing:border-box; }
 button, input:not([type=checkbox]):not([type=radio]), select, textarea, summary { min-height:44px !important; min-width:44px; max-width:100%; }
 button, select, input, textarea { font:inherit; font-size:14px !important; }
@@ -729,7 +715,6 @@ small, code, pre { font-size:12px !important; }
 .config-section p, .config-section div, .config-section li,
 .tip-banner, .tip-banner li { font-size:14px !important; }
 .donate-section a { font-size:12px !important; }
-
 .btn-primary, .btn-primary:hover { background:#1d4ed8 !important; border-color:#1d4ed8 !important; color:#fff !important; }
 .list-item-time { font-size:12px; }
 button { white-space:normal; overflow-wrap:break-word; }
@@ -747,9 +732,8 @@ code { overflow-wrap:anywhere; }
 .card-header { flex-wrap:wrap; gap:12px; }
 .card-header .card-title { flex:1 1 100%; min-width:0; }
 .card-header .baby-selector { flex:1 1 100%; min-width:0; flex-wrap:wrap; margin-bottom:0; }
-.card-header .baby-button { flex:0 0 auto; max-width:100%; }
 .manage-children-link { display:inline-flex; align-items:center; min-height:44px; min-width:44px; max-width:100%; }
-.support-dismiss, #tip-dismiss { min-width:44px !important; min-height:44px !important; }
+.support-dismiss { min-width: 44px !important; min-height: 44px !important; }
 .donate-section a, .donate-section button { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; }
 .form-row, .form-group, .section-block, .tab-pane { min-width:0; }
 .card { container-type:inline-size; container-name:baby-family; }
@@ -1404,10 +1388,10 @@ createFormatUi.forHass = hass => {
 // Node tests use the canonical factory; vendored cards keep it local.
 // END BABY ACCESS ha-tools-format
 
-// BEGIN BABY ACCESS ha-baby-diary source-sha256=b180c22c0632126bbcded53fe2a02dc6d9713090de9a0a134984645dd0ce72ea
+// BEGIN BABY ACCESS ha-baby-diary source-sha256=2926362dfeed7c572176fd902b0ac14c44591e64a609a9bc23e225796def2129
 // The full diary reuses the real card and commands. Native HA owns its hass
 // after a source remount; standalone previews own a normal native dialog.
-function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
+function createBabyDiaryV53({host,getHass,getConfig,getSourceKey,bindPresses}) {
   const doc=host.ownerDocument,win=doc.defaultView,tag='ha-tools-baby-diary-dialog-v53';
   const route=()=>win.location.pathname+win.location.search+win.location.hash;
   const clone=value=>JSON.parse(JSON.stringify(value));
@@ -1421,8 +1405,8 @@ function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
     _start(){
       const r=this._request;if(!r||this._dialog||!this.isConnected)return;if(!this._current()){this.closeDialog();return;}
       const dialog=doc.createElement('dialog');dialog.setAttribute('data-baby-diary','');dialog.setAttribute('aria-label',r.title);
-      const style=doc.createElement('style');style.textContent='dialog[data-baby-diary]{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid var(--divider-color,#888);border-radius:16px;background:var(--primary-background-color,#fff);color:var(--primary-text-color,#222);overflow:auto}dialog[data-baby-diary]::backdrop{background:rgba(0,0,0,.5)}dialog[data-baby-diary] [data-baby-close]{min-width:44px;min-height:44px;font:inherit;font-size:14px;float:right}dialog[data-baby-diary] :focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}';
-      const close=doc.createElement('button');close.type='button';close.setAttribute('data-baby-close','');close.textContent=r.language==='pl'?'Zamknij dziennik':'Close diary';close.addEventListener('click',()=>this.closeDialog());
+      const style=doc.createElement('style');style.textContent='dialog[data-baby-diary]{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid var(--divider-color,#888);border-radius:16px;background:var(--primary-background-color,#fff);color:var(--primary-text-color,#222);overflow:auto}dialog[data-baby-diary]::backdrop{background:rgba(0,0,0,.5)}dialog[data-baby-diary] [data-baby-close]{min-width:44px;min-height:44px;font:inherit;font-size:14px;display:block;margin:0 0 8px auto}dialog[data-baby-diary] :focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}';
+      const close=doc.createElement('button');close.type='button';close.setAttribute('data-baby-close','');close.textContent=r.language==='pl'?'Zamknij dziennik':'Close diary';bindPresses?.(close);close.addEventListener('click',()=>this.closeDialog());
       const card=doc.createElement('ha-baby-tracker');card._inDiaryDialogV53=true;card.setConfig(r.config);
       if(Number.isInteger(r.localIndex)&&!r.config.child){card.selectedBaby=r.localIndex;card.initializeDataStructures();}
       card.hass=this._hass;card.selectedTab=r.tab;
@@ -1464,7 +1448,7 @@ function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
 if(typeof module!=='undefined'&&module.exports)module.exports={createBabyDiaryV53};
 // END BABY ACCESS ha-baby-diary
 
-// BEGIN BABY ACCESS ha-tools-dashboard-placement source-sha256=b10b0cfaabf5a121411c78e1c42132862840398509441202ee19386d073b1e03
+// BEGIN BABY ACCESS ha-tools-dashboard-placement source-sha256=657c673206287a66da09a9b8b41151b8ad1f699ce13a5cf472ee71a6f1f9dc0b
 // Native HA dialog-manager (frontend 20260826.7) owns this transient session.
 // Its provideHass subscription supplies current identity after Lovelace replaces
 // the initiating card. Neither an old card nor a cached hass authorizes Undo.
@@ -1514,7 +1498,7 @@ function createNativeDashboardPlacementV53(options) {
         this._unsubscribe = guard.subscribe(() => this.closeDialog());
         this._routeChanged = () => { if (!this._sourceCurrent()) this.closeDialog(); };
         for (const event of ['location-changed','popstate','hashchange']) win.addEventListener(event,this._routeChanged);
-        this._controller ||= createDashboardPlacementV53({host:this,nativeOwned:true,
+        this._controller ||= createDashboardPlacementV53({host:this,nativeOwned:true,bindPresses:options.bindPresses,
           getHass:() => this._sourceCurrent() && this._guard?.current(this._token,true) ? this._hass : null,
           getCardConfig:() => this._request?.card,
           getSourceKey:() => this._token?.epoch,
@@ -1593,9 +1577,9 @@ function createNativeDashboardPlacementV53(options) {
 // the race with another editor between the final read and the native save.
 function createDashboardPlacementV53({host, getHass, getCardConfig,
   cardTypes = ['custom:ha-baby-tracker'],
-  getSourceKey = () => null, createGuard, nativeOwned = false, onClose = () => {}}) {
+  getSourceKey = () => null, createGuard, bindPresses, nativeOwned = false, onClose = () => {}}) {
   if (!nativeOwned) {
-    const native = createNativeDashboardPlacementV53({host,getHass,getCardConfig,getSourceKey,cardTypes,createGuard});
+    const native = createNativeDashboardPlacementV53({host,getHass,getCardConfig,getSourceKey,cardTypes,createGuard,bindPresses});
     if (native) return native;
   }
   const known = ['custom:ha-baby-tracker'];
@@ -1807,7 +1791,7 @@ function createDashboardPlacementV53({host, getHass, getCardConfig,
     dialog.style.colorScheme=getHass()?.themes?.darkMode?'dark':'light';
     const q = selector => dialog.querySelector(selector);
     q('h2').textContent = text('Add to dashboard', 'Dodaj do pulpitu');
-    q('[data-label-dashboard]').textContent = text('Dashboard', 'Dashboard');
+    q('[data-label-dashboard]').textContent = text('Dashboard', 'Pulpit');
     q('[data-label-view]').textContent = text('View', 'Widok'); q('[data-label-section]').textContent = text('Section', 'Sekcja');
     q('[data-preview-label]').textContent = text('Card preview (destination layout may resize it)', 'Podgląd karty (układ miejsca docelowego może zmienić rozmiar)');
     q('[data-limit]').textContent = (cancelledWrite ? text('A previous save was cancelled while pending and may have completed. Inspect the dashboard in HA before another Add. ', 'Poprzedni zapis anulowano w trakcie i mógł się zakończyć. Przed kolejnym Dodaj sprawdź pulpit w HA. ') : '') + text('You can undo this addition until this window closes.', 'Możesz cofnąć dodanie karty do zamknięcia tego okna.');
@@ -1854,6 +1838,7 @@ dialog[data-ha-tools-placement]{box-sizing:border-box;width:min(640px,calc(100vw
     dialog.querySelector('[data-cancel]').addEventListener('click', close);
     dialog.addEventListener('cancel', e => {e.preventDefault(); close();});
     dialog.addEventListener('close', () => { if (dialog && !dialog.open) close(); });
+    bindPresses?.(dialog); // The window is outside the card, so the card cannot guard its buttons.
     host.append(dialog);
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.open = true;
   }
@@ -2007,7 +1992,7 @@ class HaBabyTracker extends HTMLElement {
       if(!this._permissionRuleV53('panel','visible'))return false;
       history.pushState(null,'',target);window.dispatchEvent(new Event('location-changed'));return true;
     }
-    this._diaryV53 ||= createBabyDiaryV53({host:this,getHass:()=>this._hass,
+    this._diaryV53 ||= createBabyDiaryV53({host:this,bindPresses:_babyPresses,getHass:()=>this._hass,
       getConfig:()=>({...this.config,child:this._currentBackendEntryId()||undefined}),
       getSourceKey:()=>[this._currentBackendEntryId(),this.selectedBaby,this._timerAuthorityEpochV3]});
     return this._diaryV53.open(tab,opener);
@@ -2036,13 +2021,13 @@ class HaBabyTracker extends HTMLElement {
     let footer=root.querySelector('[data-baby-dashboard-footer]');
     if(!footer){
       footer=this.ownerDocument.createElement('footer');footer.setAttribute('data-baby-dashboard-footer','');
-      footer.innerHTML='<style>[data-baby-dashboard-footer]{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;font-size:14px}[data-baby-dashboard-footer] select,[data-baby-dashboard-footer] button{font:inherit;min-height:44px;min-width:44px;padding:8px;border:1px solid var(--secondary-text-color,#666);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222)}[data-baby-dashboard-footer] label{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}</style><label><span data-baby-variant-label></span><select data-baby-dashboard-variant><option value="tile"></option><option value="compact" selected></option><option value="full"></option></select></label><button type="button" data-baby-dashboard-add></button>';
+      footer.innerHTML='<style>[data-baby-dashboard-footer]{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:12px;font-size:14px}[data-baby-dashboard-footer] select,[data-baby-dashboard-footer] button{font:inherit;min-height:44px;min-width:44px;padding:8px;border:1px solid var(--secondary-text-color,#666)!important;border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222)}[data-baby-dashboard-footer] label{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap;margin:0}</style><label><span data-baby-variant-label></span><select data-baby-dashboard-variant><option value="tile"></option><option value="compact" selected></option><option value="full"></option></select></label><button type="button" data-baby-dashboard-add></button>';
       footer.querySelector('[data-baby-dashboard-variant]').value=this._placementVariantV53||'compact';
       footer.querySelector('[data-baby-dashboard-variant]').addEventListener('change',event=>{this._placementVariantV53=event.target.value;this._dashboardPlacementV53?.close();});
       footer.querySelector('[data-baby-dashboard-add]').addEventListener('click',()=>{
         if(!this._placementAllowedV53())return;
         this._dashboardPlacementMountV53 ||= this.ownerDocument.createElement('div');root.append(this._dashboardPlacementMountV53);
-        this._dashboardPlacementV53 ||= createDashboardPlacementV53({host:this._dashboardPlacementMountV53,getHass:()=>this._placementAllowedV53()?this._hass:null,getCardConfig:()=>this._placementConfigV53(),cardTypes:['custom:ha-baby-tracker'],createGuard:createTariffGuardV3,getSourceKey:()=>this._placementGuardV53.snapshot().epoch});
+        this._dashboardPlacementV53 ||= createDashboardPlacementV53({host:this._dashboardPlacementMountV53,bindPresses:_babyPresses,getHass:()=>this._placementAllowedV53()?this._hass:null,getCardConfig:()=>this._placementConfigV53(),cardTypes:['custom:ha-baby-tracker'],createGuard:createTariffGuardV3,getSourceKey:()=>this._placementGuardV53.snapshot().epoch});
         this._dashboardPlacementV53.open();
       });parent.append(footer);
     }
@@ -2064,8 +2049,8 @@ class HaBabyTracker extends HTMLElement {
     const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
     const toast=`<div class="baby-quick-toast" data-baby-toast><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
     const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-slot"><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}</div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-overlay]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
-    const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]');
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px;order:1}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}${BABY_OFF_CSS}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]'),active=this.shadowRoot.activeElement,held=active?.closest('.baby-quick-panel')?this._quickPanelV54?.opener:active;
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this._noteUnreadableV545(template.content);
     this.shadowRoot.insertBefore(template.content,exporting);
@@ -2075,6 +2060,7 @@ class HaBabyTracker extends HTMLElement {
     this._quickUndoV54=null;this._quickPanelV54=null;window.clearTimeout(this._quickToastTimerV54);
     this._updateSmallFactsV53();
     this._sayAgainV545();
+    this._refocusV545(held);
   }
 
   // --- 5.4.0 one-tap entries in Compact/Tile ---
@@ -2131,7 +2117,7 @@ class HaBabyTracker extends HTMLElement {
     this.shadowRoot.querySelector('ha-card')?.removeAttribute('data-baby-choosing');this._syncOverlayV54();
     const opener=this.shadowRoot.querySelector('[data-baby-quick="'+state.tab+'"]')||state.opener;
     opener?.setAttribute('aria-expanded','false');
-    if(restoreFocus&&opener?.isConnected)opener.focus();
+    if(restoreFocus)this._focusV545(opener);
   }
 
   _quickOnlineV54() {
@@ -2156,9 +2142,7 @@ class HaBabyTracker extends HTMLElement {
     const pl=this._lang==='pl',undo=this._quickUndoV54;
     if(!undo||this._quickWriteV54)return false;
     this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);this._unsayV545();
-    const button=this.shadowRoot.querySelector('[data-baby-undo]');
-    if(button&&this.shadowRoot.activeElement===button)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
-    if(button)button.hidden=true;
+    this._quickUndoButtonV545(true);
     const ours=this._sameReaderV545(undo.context);
     if(!ours||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.',ours?undo:null);return false;}
     this._quickWriteV54=true;
@@ -2199,7 +2183,7 @@ class HaBabyTracker extends HTMLElement {
     const text=box.querySelector('[data-baby-toast-text]'),button=box.querySelector('[data-baby-undo]');
     window.clearTimeout(this._quickToastTimerV54);
     text.textContent=message;box.setAttribute('data-open','');
-    this._quickUndoV54=undo;button.hidden=!undo;
+    this._quickUndoV54=undo;this._quickUndoButtonV545(!undo);
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
     this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),left);
@@ -2209,16 +2193,19 @@ class HaBabyTracker extends HTMLElement {
   _hideQuickToastV54() {
     window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;this._unsayV545();
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
-    const button=box.querySelector('[data-baby-undo]'),focused=this.shadowRoot.activeElement===button;
-    button.hidden=true;box.querySelector('[data-baby-toast-text]').textContent='';box.removeAttribute('data-open');
+    this._quickUndoButtonV545(true);box.querySelector('[data-baby-toast-text]').textContent='';box.removeAttribute('data-open');
     this._syncOverlayV54();
-    if(focused)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
+  }
+
+  _quickUndoButtonV545(hidden) {
+    const button=this.shadowRoot.querySelector('[data-baby-undo]');
+    if(button)this._leaveV545(button,()=>{button.hidden=hidden;},hidden?'[data-baby-quick="diapers"]':button);
   }
 
   _syncOverlayV54() {
     const card=this.shadowRoot.querySelector('ha-card');if(!card)return;
     const open=!!this._quickPanelV54||!!this.shadowRoot.querySelector('[data-baby-toast][data-open]');
-    card.toggleAttribute('data-baby-overlay',open);
+    this._leaveV545(open?card.querySelector('.baby-tile-main'):null,()=>card.toggleAttribute('data-baby-overlay',open));
   }
 
   _updateSmallFactsV53() {
@@ -2445,7 +2432,7 @@ class HaBabyTracker extends HTMLElement {
   constructor() {
     super();
     this._lang = (navigator.language || '').startsWith('pl') ? 'pl' : 'en';
-    this.attachShadow({ mode: 'open' });
+    _babyPresses(this.attachShadow({ mode: 'open' }));
     this._toolId = this.tagName.toLowerCase().replace('ha-', '');
     // --- Throttle fields ---
     this._lastRenderTime = 0;
@@ -3096,29 +3083,58 @@ class HaBabyTracker extends HTMLElement {
     BABY_SAID.set(key, { ...last, card: this, path: location.pathname });
   }
 
+  // The focus of this card moves on when its element goes away; a focus elsewhere is left alone.
+  _leaveV545(node, change, ...to) {
+    const held = node?.contains(this.shadowRoot.activeElement);
+    change();
+    if (held) this._focusV545(...to);
+  }
+
+  _focusV545(...to) {
+    const root = this.shadowRoot;
+    for (const item of [...to, '.tab-button.active', '#ha-tools-tab-picker', '[data-baby-quick]:not(:disabled)', '[data-baby-open]']) {
+      const node = item?.focus ? item : item && root.querySelector(item);
+      node?.focus({ preventScroll: true });
+      if (node && root.activeElement === node) {
+        if (BABY_PRESS) BABY_PRESS.heir = _babyKey(node);
+        return;
+      }
+    }
+  }
+
+  // After new markup: the same control, or the nearest one that is still there.
+  // Home Assistant's ha-card shows its content a moment after it is built; until then nothing in it takes the focus.
+  _refocusV545(held, last) {
+    const root = this.shadowRoot, page = this.ownerDocument;
+    if (!held || root.activeElement) return;
+    this._focusV545([...root.querySelectorAll('button,a,input,select,textarea,summary')].find(node => _babyKey(node) === _babyKey(held)));
+    if (!last && !root.activeElement) root.querySelector('ha-card')?.updateComplete?.then(() => { if (page.activeElement === page.body) this._refocusV545(held, true); });
+  }
+
   // Stays in its form until the user saves that form, undoes the entry or closes it.
   _showNotesV545() {
     const pl = this._lang === 'pl', key = this._draftKeyV545();
     for (const form in BABY_CLEARED) {
       const note = BABY_NOTES.get(form + key), old = this.shadowRoot.querySelector(`[data-baby-note="${form}"]`);
       if (old && old._note === note) continue;
-      old?.remove();
-      const add = this.shadowRoot.getElementById('add' + form[0].toUpperCase() + form.slice(1) + 'Btn');
+      const add = this.shadowRoot.querySelector(_babyAdd(form));
+      if (old) this._leaveV545(old, () => old.remove(), add);
       if (!note || !add) continue;
       const box = document.createElement('div'), undo = document.createElement('button'), close = document.createElement('button');
       box._note = note;box.dataset.babyNote = form;box.setAttribute('role', 'status');
-      box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:8px 12px;border:1px solid var(--bento-primary);border-radius:12px;color:var(--bento-text);font-size:14px';
+      box.style.cssText = BABY_BAR_STYLE;
       undo.type = close.type = 'button';undo.textContent = pl ? 'Cofnij' : 'Undo';close.textContent = pl ? 'Zamknij' : 'Close';
       const text = document.createElement('span');text.style.flex = '1 1 200px';
       text.textContent = pl ? 'Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.' : 'The previous entry was saved. Undo it if you want to save the corrected one.';
-      const end = () => { if (BABY_NOTES.get(form + key) === note) BABY_NOTES.delete(form + key); box.remove(); for (const card of BABY_CARDS) card._showNotesV545(); };
+      const end = () => { if (BABY_NOTES.get(form + key) === note) BABY_NOTES.delete(form + key); for (const card of BABY_CARDS) card._showNotesV545(); };
       close.onclick = end;
       undo.onclick = async () => {
-        undo.disabled = true;
+        if (undo.ariaDisabled) return;
+        undo.ariaDisabled = 'true';
         const done = await this._undoSavedV545(note.records, note.baby);
         this._undoneV545(done);
         if (done !== false) end();
-        undo.disabled = false;
+        undo.ariaDisabled = null;
       };
       box.append(text, undo, close);
       add.parentElement.before(box);
@@ -3369,30 +3385,42 @@ class HaBabyTracker extends HTMLElement {
     if (!edited) this._clearFormV545(form);
     this.updateAllDisplays();
     this._showNotesV545();
-    if (backend && !BABY_NOTES.has(form + this._draftKeyV545())) this._offerUndoV544(saved, baby, this._timerAuthorityV3());
+    if (backend && !BABY_NOTES.has(form + this._draftKeyV545())) {
+      this._offerUndoV544(saved, baby, this._timerAuthorityV3());
+      const at = this.shadowRoot.querySelector(_babyAdd(form))?.getBoundingClientRect();
+      if (at?.height && at.bottom > 0 && at.top < window.innerHeight) this.shadowRoot.querySelector('[data-baby-undo-v544]')?.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   // A saved form can be undone for 30 s; after a failure until all of it is gone.
   _offerUndoV544(saved, baby, context, left = 30000) {
     const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id),failed=left>30000,key=this._draftKeyV545();
-    this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();if(!records.length)return;
-    const box=document.createElement('div'),button=document.createElement('button');
-    box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
-    box.style.cssText='position:fixed;bottom:20px;left:16px;right:16px;margin:0 auto;width:fit-content;z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
-    box.append(failed?pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.':pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
-    const say=(card,left)=>card._offerUndoV544(records,baby,card._timerAuthorityV3(),left);
+    const old=this.shadowRoot.querySelector('[data-baby-undo-v544]'),held=old?.contains(this.shadowRoot.activeElement);old?.remove();if(!records.length)return;
+    const box=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button'),close=document.createElement('button'),form=records[0].category;
+    box.setAttribute('data-baby-undo-v544',form);box.setAttribute('role','status');box.style.cssText=BABY_BAR_STYLE;text.style.flex='1 1 96px';
+    text.textContent=failed?pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.':pl?'Zapisano wpis.':'Entry saved.';
+    button.type=close.type='button';button.textContent=pl?'Cofnij':'Undo';close.textContent=pl?'Zamknij':'Close';button.style.cssText=close.style.cssText='white-space:nowrap;flex:none';box.append(text,button,close);
+    const say=(card,left)=>card._offerUndoV544(records,baby,card._timerAuthorityV3(),left),drop=()=>this._leaveV545(box,()=>box.remove(),_babyAdd(form));
     this._saidV545(say);
-    const timer=failed?0:window.setTimeout(()=>box.remove(),left);
+    const timer=failed?0:window.setTimeout(drop,left);
     button.addEventListener('click',async()=>{
-      if(button.disabled||!this._sameReaderV545(context))return;button.disabled=true;window.clearTimeout(timer);this._unsayV545();
-      const done=await this._undoSavedV545(records,baby);box.remove();
-      if(done!==false)return this._undoneV545(done);
+      if(button.ariaDisabled||!this._sameReaderV545(context))return;button.ariaDisabled='true';window.clearTimeout(timer);this._unsayV545();
+      const done=await this._undoSavedV545(records,baby);
+      if(done!==false){drop();return this._undoneV545(done);}
       BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say});
-      [this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key)?._sayAgainV545();
+      const card=[this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key);
+      if(card!==this)drop();card?._sayAgainV545();
     });
-    const close=document.createElement('button');close.type='button';close.textContent=pl?'Zamknij':'Close';close.style.cssText=button.style.cssText;
-    close.onclick=()=>{window.clearTimeout(timer);this._unsayV545();box.remove();};box.append(close);
-    this.shadowRoot.append(box);
+    close.onclick=()=>{window.clearTimeout(timer);this._unsayV545();drop();};
+    this._placeUndoV545(box);if(held)button.focus({preventScroll:true});
+  }
+
+  // Under the button it came from, so it covers nothing; at the top of any other tab.
+  _placeUndoV545(box=this.shadowRoot.querySelector('[data-baby-undo-v544]')) {
+    if(!box)return;
+    const root=this.shadowRoot,form=box.dataset.babyUndoV544,add=this.selectedTab===form&&root.querySelector(_babyAdd(form));
+    if(add)(add.closest('.button-group')||add).after(box);
+    else (root.getElementById(this.selectedTab+'-tab')||root).prepend(box);
   }
 
   // true: all records are gone, also when another card or an unheard try removed them.
@@ -3958,8 +3986,10 @@ class HaBabyTracker extends HTMLElement {
 .baby-calendar-button:focus-within { outline:3px solid var(--primary-color);outline-offset:2px; }
 .baby-date-error { display:block;color:var(--error-color,#b3261e);font-size:14px; }
 .history-controls > div { flex:1 1 160px;max-width:240px;min-width:0; }
-.history-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
-.history-controls label { display:flex; flex-direction:column; gap:6px; min-width:0; flex:1 1 140px; }
+.history-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:start; }
+.history-controls > .history-type { display:flex; flex-wrap:wrap; gap:12px; align-items:end; flex:1 1 340px; max-width:none; }
+@container baby-family (min-width:600px) { .history-controls > div { flex-basis:140px; } }
+.history-type label { display:flex; flex-direction:column; gap:6px; margin:0; flex:1 1 190px; }
 .history-controls input, .history-controls select { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:44px; }
 .history-controls button, .history-pagination button { min-width:44px; min-height:44px; white-space:normal; }
 .history-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
@@ -4007,103 +4037,66 @@ class HaBabyTracker extends HTMLElement {
 .history-active-timers { margin:12px 0; padding:12px; border:1px solid var(--bento-primary,#3b82f6); border-radius:12px; background:rgba(59,130,246,.08); color:var(--bento-text); white-space:pre-line; overflow-wrap:break-word; font-variant-numeric:tabular-nums; }
 .history-active-timers[hidden] { display:none; }
 .donate-section { font-family: 'Inter', -apple-system, sans-serif; }
-:host { --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-primary-light: rgba(59, 130, 246, 0.08); --bento-error: #EF4444; --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-border: var(--divider-color, #E2E8F0); --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-text-muted: var(--disabled-text-color, #94A3B8); --bento-radius-xs: 6px; --bento-radius-sm: 10px; --bento-radius-md: 16px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04); --bento-shadow-lg: 0 8px 25px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.04); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-.card, .ha-card, ha-card { background: var(--bento-card) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-md) !important; box-shadow: var(--bento-shadow-sm) !important; font-family: 'Inter', sans-serif !important; color: var(--bento-text) !important; overflow: visible; padding: 20px; }
-.card-header, .header, .card-title, h1, h2, h3 { color: var(--bento-text) !important; font-family: 'Inter', sans-serif !important; }
-.card-header, .header { border-bottom: 1px solid var(--bento-border) !important; padding-bottom: 12px !important; margin-bottom: 16px !important; }
-.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--bento-border); padding: 0 4px; margin-bottom: 20px; overflow-x: auto; }
-.tab { padding: 10px 18px; border: none; background: transparent; cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; color: var(--bento-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: var(--bento-transition); white-space: nowrap; border-radius: 0; }
-.tab:hover { color: var(--bento-primary); background: var(--bento-primary-light); }
-.tab.active { color: var(--bento-primary); border-bottom-color: var(--bento-primary); background: rgba(59, 130, 246, 0.04); font-weight: 600; }
-.tab-content { display: none; }
-.tab-content.active { display: block; animation: bentoFadeIn 0.3s ease-out; }
+:host { --bento-primary-light: rgba(59, 130, 246, 0.08); --bento-text-muted: var(--disabled-text-color, #94A3B8); --bento-radius-md: 16px; --bento-shadow-lg: 0 8px 25px rgba(0,0,0,0.06), 0 4px 10px rgba(0,0,0,0.04); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.card, ha-card { background: var(--bento-card) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-md) !important; box-shadow: var(--bento-shadow-sm) !important; font-family: 'Inter', sans-serif !important; color: var(--bento-text) !important; overflow: visible; padding: 20px; }
+.card-header, .card-title, h2, h3 { color: var(--bento-text) !important; font-family: 'Inter', sans-serif !important; }
+.card-header { border-bottom: 1px solid var(--bento-border) !important; padding-bottom: 12px !important; margin-bottom: 16px !important; }
+.tabs { padding: 0 4px; }
 @keyframes bentoFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-button, .btn { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; border-radius: var(--bento-radius-xs); transition: var(--bento-transition); cursor: pointer; }
-button.active, .btn.active, .btn-primary { background: var(--bento-primary) !important; color: white !important; border-color: var(--bento-primary) !important; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
+button.active, .btn-primary { background: var(--bento-primary) !important; color: white !important; border-color: var(--bento-primary) !important; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-family: 'Inter', sans-serif; }
 th { background: var(--bento-bg); color: var(--bento-text-secondary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--bento-border); }
 td { padding: 12px 14px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; }
 tr:hover td { background: var(--bento-primary-light); }
 tr:last-child td { border-bottom: none; }
-input, select, textarea { font-family: 'Inter', sans-serif; font-size: 13px; padding: 8px 12px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-xs); background: var(--bento-card); color: var(--bento-text); transition: var(--bento-transition); outline: none; }
-input:focus, select:focus, textarea:focus { border-color: var(--bento-primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
-.stat-card { background: var(--bento-card); border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); padding: 16px; transition: var(--bento-transition); }
-.stat-card:hover { box-shadow: var(--bento-shadow-md); transform: translateY(-1px); }
-.stat-value { font-size: 28px; font-weight: 700; color: var(--bento-text); font-family: 'Inter', sans-serif; }
-.stat-label { font-size: 12px; font-weight: 500; color: var(--bento-text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
-canvas { max-width: 100% !important; height: auto !important; width: auto !important; border: none !important; }
-.empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; }
+input, select, textarea { outline: none; }
+.stat-value { font-family: 'Inter', sans-serif; }
         :host { --primary-text: var(--primary-text-color, #212121); --secondary-text: var(--secondary-text-color, #727272); --primary: var(--primary-color, #1976d2); --divider: var(--divider-color, #e0e0e0); }
-        .card { background: var(--bento-card); border-radius: var(--bento-radius-md) !important; padding: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--bento-text); overflow: hidden; position: relative; }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--bento-border); padding-bottom: 12px; }
-        .card-title { font-size: 24px; font-weight: 600; margin: 0; }
-        .baby-selector { display: flex; gap: 8px; align-items: center; }
-        .baby-button { padding: 8px 12px; border: 2px solid var(--bento-border); background: transparent; color: var(--bento-text); border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s ease; }
-        .baby-button:hover { border-color: var(--bento-primary); background: rgba(25, 118, 210, 0.05); }
-        .baby-button.active { background: var(--bento-primary); color: white; border-color: var(--bento-primary); }
-        .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid var(--bento-border); overflow-x: auto; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .form-group { margin-bottom: 16px; }
+        .card { border-radius: var(--bento-radius-md) !important; overflow: hidden; position: relative; }
+        .card-header { border-bottom: 1px solid var(--bento-border); padding-bottom: 12px; }
+        .card-title { margin: 0; }
+        .baby-selector { align-items: center; }
         .form-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--bento-text); text-transform: uppercase; letter-spacing: 0.5px; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-row { grid-template-columns: 1fr 1fr; }
         .form-row > * { min-width: 0; }
-        .form-row.full { grid-template-columns: 1fr; }
-        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--bento-border); border-radius: 6px; background: var(--bento-card); color: var(--bento-text); font-size: 14px; font-family: inherit; box-sizing: border-box; transition: border-color 0.2s ease; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--bento-border); border-radius: 6px; background: var(--bento-card); color: var(--bento-text); font-family: inherit; box-sizing: border-box; transition: border-color 0.2s ease; }
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--bento-primary); box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1); }
-        textarea { resize: vertical; min-height: 80px; }
         .button-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
         .button-group > * { min-width: 0; }
-        .button-group.full { grid-template-columns: 1fr; }
-        button { padding: 12px 16px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
-        .btn-primary { background: var(--bento-primary); color: white; }
-        .btn-primary:hover { opacity: 0.9; box-shadow: 0 2px 8px rgba(25, 118, 210, 0.3); }
-        .btn-secondary { background: transparent; color: var(--bento-primary); border: 1px solid var(--bento-primary); }
-        .btn-secondary:hover { background: rgba(25, 118, 210, 0.05); }
-        .btn-danger { background: var(--bento-error, #ef4444); color: #fff; }
+        .btn-primary:hover { opacity: 0.9; }
         .btn-danger:hover { opacity: 0.9; }
-        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--bento-border); border-radius: 6px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.02); }
+        .list-item { justify-content: space-between; border: 1px solid var(--bento-border); border-radius: 6px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.02); }
         .list-item-content { flex: 1; }
-        .list-item-time { font-size: 12px; color: var(--bento-text-secondary); margin-bottom: 4px; }
+        .list-item-time { color: var(--bento-text-secondary); margin-bottom: 4px; }
         .list-item-title { font-size: 14px; font-weight: 500; color: var(--bento-text); }
         .list-item-subtitle { font-size: 12px; color: var(--bento-text-secondary); margin-top: 4px; }
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-        .stat-card { background: rgba(25, 118, 210, 0.08); border: 1px solid var(--bento-border); border-radius: 8px; padding: 16px; text-align: center; }
-        .stat-value { font-size: 28px; font-weight: 700; color: var(--bento-primary); }
-        .stat-label { font-size: 12px; color: var(--bento-text-secondary); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .empty-state { text-align: center; padding: 40px 20px; color: var(--bento-text-secondary); }
         .empty-state-text { font-size: 14px; }
         .export-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--bento-border); }
 :host { --bento-bg: var(--primary-background-color, #F8FAFC); --bento-card: var(--card-background-color, #FFFFFF); --bento-primary: #3B82F6; --bento-primary-hover: #2563EB; --bento-text: var(--primary-text-color, #1E293B); --bento-text-secondary: var(--secondary-text-color, #64748B); --bento-border: var(--divider-color, #E2E8F0); --bento-error: #EF4444; --bento-radius-sm: 10px; --bento-radius-xs: 6px; --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.06); --bento-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); display: block; color-scheme: light; }
-* { box-sizing: border-box; }
 .card { background: var(--bento-card); border-radius: var(--bento-radius-sm); box-shadow: var(--bento-shadow-sm); padding: 28px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--bento-text); border: 1px solid var(--bento-border); animation: fadeSlideIn 0.4s ease-out; }
 .card-header { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--bento-text); letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: center; }
 .card-header h2 { font-size: 20px; font-weight: 700; color: var(--bento-text); margin: 0; letter-spacing: -0.01em; }
-.card-title, .title { font-size: 20px; font-weight: 700; color: var(--bento-text); letter-spacing: -0.01em; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--bento-border); margin-bottom: 24px; overflow-x: auto; padding-bottom: 0; }
-.tab { padding: 10px 20px; border: none; background: transparent; color: var(--bento-text-secondary); cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; transition: var(--bento-transition); white-space: nowrap; margin-bottom: -2px; border-radius: 8px 8px 0 0; font-family: 'Inter', sans-serif; }
-.tab.active { color: var(--bento-primary); border-bottom-color: var(--bento-primary); background: rgba(59, 130, 246, 0.04); }
-.tab:hover { color: var(--bento-primary); background: rgba(59, 130, 246, 0.04); }
+.card-title { font-size: 20px; font-weight: 700; color: var(--bento-text); letter-spacing: -0.01em; }
+.tabs { border-bottom: 2px solid var(--bento-border); margin-bottom: 24px; overflow-x: auto; padding-bottom: 0; }
 .tab-content { display: none; }
 .tab-content.active { display: block; animation: fadeSlideIn 0.3s ease-out; }
-button, .btn, .btn-s { padding: 9px 16px; border: 1.5px solid var(--bento-border); background: var(--bento-card); color: var(--bento-text); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
-button:hover, .btn:hover, .btn-s:hover { background: var(--bento-bg); border-color: var(--bento-primary); color: var(--bento-primary); }
-button.active, .btn.active { background: var(--bento-primary); color: white; border-color: var(--bento-primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
-.btn-primary { padding: 9px 16px; background: var(--bento-primary); color: white; border: 1.5px solid var(--bento-primary); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; transition: var(--bento-transition); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
-.btn-primary:hover { background: var(--bento-primary-hover); border-color: var(--bento-primary-hover); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35); transform: translateY(-1px); }
+button { padding: 9px 16px; border: 1.5px solid var(--bento-border); background: var(--bento-card); color: var(--bento-text); border-radius: var(--bento-radius-sm); cursor: pointer; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
+button:hover { background: var(--bento-bg); border-color: var(--bento-primary); color: var(--bento-primary); }
+button.active { background: var(--bento-primary); color: white; border-color: var(--bento-primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
+.btn-primary { padding: 9px 16px; border: 1.5px solid var(--bento-primary); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; transition: var(--bento-transition); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
+.btn-primary:hover { box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35); transform: translateY(-1px); }
 .btn-secondary { padding: 9px 16px; background: var(--bento-card); color: var(--bento-text); border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
 .btn-secondary:hover { border-color: var(--bento-primary); color: var(--bento-primary); background: rgba(59, 130, 246, 0.04); }
 .btn-danger { padding: 9px 16px; background: var(--bento-card); color: var(--bento-error); border: 1.5px solid var(--bento-error); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
 .btn-danger:hover { background: var(--bento-error); color: white; }
-input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="email"], input[type="search"], select, textarea { padding: 9px 14px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-sm); font-size: 13px; background: var(--bento-card); color: var(--bento-text); font-family: 'Inter', sans-serif; transition: var(--bento-transition); outline: none; }
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea { padding: 9px 14px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-sm); font-size: 13px; background: var(--bento-card); color: var(--bento-text); font-family: 'Inter', sans-serif; transition: var(--bento-transition); outline: none; }
 input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus, textarea:focus { border-color: var(--bento-primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 input::placeholder { color: var(--bento-text-secondary); opacity: 0.7; }
 .form-group { margin-bottom: 16px; }
 .form-group.full { grid-column: 1 / -1; }
 .form-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-label { display: block; font-size: 12px; font-weight: 600; color: var(--bento-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
-textarea { min-height: 80px; resize: vertical; }
+label { display: block; font-weight: 600; color: var(--bento-text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+textarea { resize: vertical; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: var(--bento-bg); border-radius: var(--bento-radius-sm); padding: 16px; border: 1px solid var(--bento-border); transition: var(--bento-transition); text-align: center; }
 .stat-card:hover { border-color: var(--bento-primary); box-shadow: var(--bento-shadow-md); transform: translateY(-1px); }
@@ -4115,17 +4108,10 @@ table th:last-child { border-radius: 0 var(--bento-radius-xs) 0 0; }
 table th:hover { background: rgba(59, 130, 246, 0.06); color: var(--bento-primary); }
 table td { padding: 12px 16px; border-bottom: 1px solid var(--bento-border); color: var(--bento-text); font-size: 13px; font-family: 'Inter', sans-serif; }
 table tr:hover { background: rgba(59, 130, 246, 0.03); }
-.section { margin-bottom: 24px; }
-.section h3 { font-size: 16px; font-weight: 600; color: var(--bento-text); margin-bottom: 12px; letter-spacing: -0.01em; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .list-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--bento-border); display: flex; align-items: center; gap: 10px; transition: var(--bento-transition); font-family: 'Inter', sans-serif; }
 .list-item:hover { background: rgba(59, 130, 246, 0.04); }
-.details { background: var(--bento-bg); border-radius: var(--bento-radius-sm); padding: 16px; border: 1px solid var(--bento-border); }
-.name { font-weight: 500; color: var(--bento-text); flex: 1; }
 .baby-selector { display: flex; gap: 8px; margin-bottom: 16px; }
-canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); margin-bottom: 16px; }
-.empty, .empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; font-family: 'Inter', sans-serif; }
-.list { border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); overflow: hidden; }
+.empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; font-family: 'Inter', sans-serif; }
 .config-section { padding: 16px; background: var(--bento-bg, #f8fafc); border: 1px solid var(--bento-border, #e2e8f0); border-radius: 10px; }
 .config-section h3 { color: var(--bento-text, #1e293b); }
 .config-section code { background: rgba(59, 130, 246, 0.08); color: var(--bento-primary, #3B82F6); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
@@ -4135,26 +4121,20 @@ canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); bord
 ::-webkit-scrollbar-thumb { background: var(--bento-border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--bento-text-secondary); }
 @media (max-width: 768px) {
-  .card { padding: 16px; }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
-.tip-banner { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border: 1.5px solid rgba(59,130,246,0.2); border-radius: var(--bento-radius-md) !important; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; position: relative; }
+.tip-banner { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border: 1.5px solid rgba(59,130,246,0.2); border-radius: var(--bento-radius-md) !important; padding: 14px 16px; margin: 16px 0; line-height: 1.6; position: relative; }
 .tip-banner-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; color: #3B82F6; }
 .tip-banner ul { margin: 6px 0 0 16px; padding: 0; }
 .tip-banner li { margin-bottom: 3px; }
-.tip-banner.hidden { display: none; }
 :host(.bento-dark) { --bento-bg: var(--primary-background-color, #1a1a2e); --bento-card: var(--card-background-color, #16213e); --bento-text: var(--primary-text-color, #e2e8f0); --bento-text-secondary: var(--secondary-text-color, #94a3b8); --bento-border: var(--divider-color, #334155); --bento-shadow-sm: 0 1px 3px rgba(0,0,0,0.3); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4); }
         @media (max-width: 768px) {
-          .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 2px; }
-          .tab { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+          .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
           .card { padding: 14px; }
           .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
           h2 { font-size: 18px; }
           h3 { font-size: 15px; }
         }
         @media (max-width: 480px) {
-          .tabs { gap: 1px; }
-          .tab { padding: 5px 8px; font-size: 11px; }
           .stats-grid { grid-template-columns: 1fr 1fr; }
                   }
         .weekly-summary { margin: 16px 0; padding: 16px; border: 1px solid var(--bento-border); border-radius: 12px; }
@@ -4515,8 +4495,8 @@ ${BABY_FAMILY_CSS}
           <div class="history-controls">
             <div><label for="historyFrom">${this._lang === 'pl' ? 'Od dnia' : 'From day'}</label>${this._calendarFieldV53('historyFrom',historyState.from)}</div>
             <div><label for="historyTo">${this._lang === 'pl' ? 'Do dnia' : 'To day'}</label>${this._calendarFieldV53('historyTo',historyState.to)}</div>
-            <label for="historyType">${this._lang === 'pl' ? 'Typ wpisu' : 'Entry type'}<select id="historyType" aria-label="${this._lang === 'pl' ? 'Typ wpisu' : 'Entry type'}"></select></label>
-            <button type="button" class="btn-secondary" id="historyReset">${this._lang === 'pl' ? 'Wyczyść filtry' : 'Reset filters'}</button>
+            <div class="history-type"><label for="historyType">${this._lang === 'pl' ? 'Typ wpisu' : 'Entry type'}<select id="historyType" aria-label="${this._lang === 'pl' ? 'Typ wpisu' : 'Entry type'}"></select></label>
+            <button type="button" class="btn-secondary" id="historyReset">${this._lang === 'pl' ? 'Wyczyść filtry' : 'Reset filters'}</button></div>
           </div>
           <p id="historyStatus" role="status" aria-live="polite"></p>
           <div class="history-pagination">
@@ -4680,7 +4660,7 @@ ${BABY_FAMILY_CSS}
       return;
     }
     this._lastHtml = html + support + JSON.stringify(this.babies?.[this.selectedBaby]?.capabilities) + this._formatV53().key;
-    const focusedHistory = sameFamilyContext && this.shadowRoot.activeElement?.closest('#history-tab') ? this.shadowRoot.activeElement.id : null;
+    const held = this.shadowRoot.activeElement;
     const tabsEl = this.shadowRoot.querySelector('.tabs');
     const tabsScrollLeft = tabsEl ? tabsEl.scrollLeft : 0;
     const policyContainer = this.shadowRoot.querySelector('[data-feature-access-v53]');
@@ -4714,7 +4694,6 @@ ${BABY_FAMILY_CSS}
     this.attachEventListeners();
     this.setDefaultTimes();
     this.updateAllDisplays();
-    if (focusedHistory) this.shadowRoot.getElementById(focusedHistory)?.focus({ preventScroll: true });
     _restoreBabyManualFields(this, familyDrafts);
     this._restoreDraftV545();
     _bindFamilyNavigation(this, familyFocus);
@@ -4724,6 +4703,7 @@ ${BABY_FAMILY_CSS}
       exportFocus?.focus({ preventScroll: true });
       if (exportSelection) exportFocus.setSelectionRange(...exportSelection);
     }
+    this._refocusV545(held);
   }
 
   attachEventListeners() {
@@ -4778,6 +4758,7 @@ ${BABY_FAMILY_CSS}
           const el = shadowRoot.getElementById(t + '-tab');
           if (el) el.style.display = t === this.selectedTab ? 'block' : 'none';
         });
+        this._placeUndoV545();
         if (typeof this._updateTabData === 'function') {
           this._updateTabData(this.selectedTab);
         } else if (this._backendCurrentV545()) {
@@ -4793,9 +4774,8 @@ ${BABY_FAMILY_CSS}
     this._attachHistoryListeners();
 
 
-    // The second click of a double click would save the form that the first one has just cleared.
     for (const name of ['Feeding', 'Lactation', 'Diapers', 'Growth']) {
-      shadowRoot.getElementById(`add${name}Btn`)?.addEventListener('click', event => event.detail > 1 || this['add' + name]());
+      shadowRoot.getElementById(`add${name}Btn`)?.addEventListener('click', () => this['add' + name]());
       shadowRoot.getElementById(`clear${name}Btn`)?.addEventListener('click', () => this._clearFormV545(name.toLowerCase()));
     }
     // Breastfeeding timers
@@ -4805,7 +4785,7 @@ ${BABY_FAMILY_CSS}
 
     shadowRoot.getElementById('startSleepBtn')?.addEventListener('click', () => this.startSleepTimer());
     shadowRoot.getElementById('stopSleepBtn')?.addEventListener('click', () => this.stopSleepTimer());
-    shadowRoot.getElementById('addSleepBtn')?.addEventListener('click', event => event.detail > 1 || this.addManualSleep());
+    shadowRoot.getElementById('addSleepBtn')?.addEventListener('click', () => this.addManualSleep());
     shadowRoot.getElementById('weeklyPeriod')?.addEventListener('change', event => {
       this._weeklyOffset = Number(event.target.value);
       this.updateWeeklyStats();
@@ -5400,10 +5380,6 @@ ${BABY_FAMILY_CSS}
     }
     this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
     this._startAutoSave();
-    const _ssb = this.shadowRoot.getElementById('startSleepBtn');
-    const _stb = this.shadowRoot.getElementById('stopSleepBtn');
-    if (_ssb) _ssb.style.display = 'none';
-    if (_stb) _stb.style.display = 'block';
     this.updateSleepTimerDisplay();
   }
 
@@ -5439,10 +5415,6 @@ ${BABY_FAMILY_CSS}
     this.sleepTimer = null;
     if (!this._bfTimer) this._stopAutoSave();
     if (durationMinutes > 0) this.updateAllDisplays();
-    const _ssb = this.shadowRoot.getElementById('startSleepBtn');
-    const _stb = this.shadowRoot.getElementById('stopSleepBtn');
-    if (_ssb) _ssb.style.display = 'block';
-    if (_stb) _stb.style.display = 'none';
     this.updateSleepTimerDisplay();
     return true;
   }
@@ -5497,8 +5469,8 @@ ${BABY_FAMILY_CSS}
     const active = Boolean(this.sleepTimer && this.sleepStartTime);
     const startButton = this.shadowRoot.getElementById('startSleepBtn');
     const stopButton = this.shadowRoot.getElementById('stopSleepBtn');
-    if (startButton) startButton.style.display = active ? 'none' : 'block';
-    if (stopButton) stopButton.style.display = active ? 'block' : 'none';
+    const [from, to] = active ? [startButton, stopButton] : [stopButton, startButton];
+    if (from && to) this._leaveV545(from, () => { from.style.display = 'none';to.style.display = 'block'; }, to);
     if (!active) {
       const _std = this.shadowRoot.getElementById('sleepTimerDisplay');
       const _sts = this.shadowRoot.getElementById('sleepTimerStatus');
@@ -5519,14 +5491,15 @@ ${BABY_FAMILY_CSS}
   }
 
   async toggleBreastfeedingTimer(side) {
-    if (this._bfTogglePending) return;
+    if (this._bfTogglePending) return false;
     this._bfTogglePending = true;
     const baby = this.getCurrentBaby();
     try {
       const stopOnly = this._bfCurrentSide === side && this._bfTimer;
-      if (this._bfTimer && await this._stopBreastfeedingTimer() === false) return;
-      if (!stopOnly && baby === this.getCurrentBaby()) await this._startBreastfeedingTimer(side);
+      if (this._bfTimer && await this._stopBreastfeedingTimer() === false) return false;
+      const done = stopOnly || baby !== this.getCurrentBaby() || await this._startBreastfeedingTimer(side);
       this.updateBreastfeedingDisplay();
+      return !!done;
     } finally {
       this._bfTogglePending = false;
     }
@@ -5765,14 +5738,14 @@ ${BABY_FAMILY_CSS}
     return Number.isFinite(number) && number >= 0 ? number : null;
   }
 
-  _feedingVolume(entry) {
+  _feedingVolume(entry, bare = entry.type === 'bottle') {
     // Duration, solid-food grams and auto-created breastfeed zero amounts are
-    // not milk volumes. Bare numbers are supported for bottle imports only.
+    // not milk volumes. Bare numbers are supported for bottles and lactation only.
     if (typeof entry.amount === 'string') {
       const match = entry.amount.trim().match(/^(\d+(?:[.,]\d+)?)\s*ml$/i);
       if (match) return this._knownNumber(match[1]);
     }
-    if (entry.type === 'bottle') return this._knownNumber(entry.amount);
+    if (bare) return this._knownNumber(entry.amount);
     return null;
   }
 
@@ -6587,11 +6560,13 @@ ${BABY_FAMILY_CSS}
     const zone = this._recordZoneV545(), today = this._entryLocalDay({timestamp:Date.now()}, zone.name);
     const todayEntries = entries.filter(e => this._recordTimeV545(e, zone).day === today);
 
-    const totalMl = todayEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const amounts = todayEntries.filter(e => _asText(e.amount).trim()).map(e => this._feedingVolume(e, true));
+    const totalMl = this._displayNumber(amounts.reduce((sum, ml) => sum + ml, 0)), unread = amounts.filter(ml => ml === null).length;
     const sessionCount = todayEntries.length;
 
     const totalEl = this.shadowRoot.getElementById('lactationTotalMl');
     this._writeTextV541(totalEl, totalMl);
+    this._writeTextV541(totalEl?.nextElementSibling, (this._lang === 'pl' ? 'ml dziś' : 'ml today') + (unread ? (this._lang === 'pl' ? ' · nieodczytane ilości: ' : ' · unreadable amounts: ') + unread : ''));
     const countEl = this.shadowRoot.getElementById('lactationSessionCount');
     this._writeTextV541(countEl, sessionCount);
 
@@ -6671,6 +6646,10 @@ ${BABY_FAMILY_CSS}
   }
 }
 
+for (const name of ['_saveEntries', '_undoSavedV545', '_quickSleepV54', 'startSleepTimer', 'stopSleepTimer', 'toggleBreastfeedingTimer']) {
+  const save = HaBabyTracker.prototype[name];
+  HaBabyTracker.prototype[name] = function (...args) { return _babySpends(() => save.apply(this, args)); };
+}
 if (!customElements.get('ha-baby-tracker')) { customElements.define('ha-baby-tracker', HaBabyTracker); }
 ;
 

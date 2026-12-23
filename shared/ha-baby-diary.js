@@ -1,6 +1,6 @@
 // The full diary reuses the real card and commands. Native HA owns its hass
 // after a source remount; standalone previews own a normal native dialog.
-function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
+function createBabyDiaryV53({host,getHass,getConfig,getSourceKey,bindPresses}) {
   const doc=host.ownerDocument,win=doc.defaultView,tag='ha-tools-baby-diary-dialog-v53';
   const route=()=>win.location.pathname+win.location.search+win.location.hash;
   const clone=value=>JSON.parse(JSON.stringify(value));
@@ -14,8 +14,8 @@ function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
     _start(){
       const r=this._request;if(!r||this._dialog||!this.isConnected)return;if(!this._current()){this.closeDialog();return;}
       const dialog=doc.createElement('dialog');dialog.setAttribute('data-baby-diary','');dialog.setAttribute('aria-label',r.title);
-      const style=doc.createElement('style');style.textContent='dialog[data-baby-diary]{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid var(--divider-color,#888);border-radius:16px;background:var(--primary-background-color,#fff);color:var(--primary-text-color,#222);overflow:auto}dialog[data-baby-diary]::backdrop{background:rgba(0,0,0,.5)}dialog[data-baby-diary] [data-baby-close]{min-width:44px;min-height:44px;font:inherit;font-size:14px;float:right}dialog[data-baby-diary] :focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}';
-      const close=doc.createElement('button');close.type='button';close.setAttribute('data-baby-close','');close.textContent=r.language==='pl'?'Zamknij dziennik':'Close diary';close.addEventListener('click',()=>this.closeDialog());
+      const style=doc.createElement('style');style.textContent='dialog[data-baby-diary]{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid var(--divider-color,#888);border-radius:16px;background:var(--primary-background-color,#fff);color:var(--primary-text-color,#222);overflow:auto}dialog[data-baby-diary]::backdrop{background:rgba(0,0,0,.5)}dialog[data-baby-diary] [data-baby-close]{min-width:44px;min-height:44px;font:inherit;font-size:14px;display:block;margin:0 0 8px auto}dialog[data-baby-diary] :focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}';
+      const close=doc.createElement('button');close.type='button';close.setAttribute('data-baby-close','');close.textContent=r.language==='pl'?'Zamknij dziennik':'Close diary';bindPresses?.(close);close.addEventListener('click',()=>this.closeDialog());
       const card=doc.createElement('ha-baby-tracker');card._inDiaryDialogV53=true;card.setConfig(r.config);
       if(Number.isInteger(r.localIndex)&&!r.config.child){card.selectedBaby=r.localIndex;card.initializeDataStructures();}
       card.hass=this._hass;card.selectedTab=r.tab;

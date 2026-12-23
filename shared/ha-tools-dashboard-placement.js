@@ -47,7 +47,7 @@ function createNativeDashboardPlacementV53(options) {
         this._unsubscribe = guard.subscribe(() => this.closeDialog());
         this._routeChanged = () => { if (!this._sourceCurrent()) this.closeDialog(); };
         for (const event of ['location-changed','popstate','hashchange']) win.addEventListener(event,this._routeChanged);
-        this._controller ||= createDashboardPlacementV53({host:this,nativeOwned:true,
+        this._controller ||= createDashboardPlacementV53({host:this,nativeOwned:true,bindPresses:options.bindPresses,
           getHass:() => this._sourceCurrent() && this._guard?.current(this._token,true) ? this._hass : null,
           getCardConfig:() => this._request?.card,
           getSourceKey:() => this._token?.epoch,
@@ -126,9 +126,9 @@ function createNativeDashboardPlacementV53(options) {
 // the race with another editor between the final read and the native save.
 function createDashboardPlacementV53({host, getHass, getCardConfig,
   cardTypes = ['custom:ha-baby-tracker'],
-  getSourceKey = () => null, createGuard, nativeOwned = false, onClose = () => {}}) {
+  getSourceKey = () => null, createGuard, bindPresses, nativeOwned = false, onClose = () => {}}) {
   if (!nativeOwned) {
-    const native = createNativeDashboardPlacementV53({host,getHass,getCardConfig,getSourceKey,cardTypes,createGuard});
+    const native = createNativeDashboardPlacementV53({host,getHass,getCardConfig,getSourceKey,cardTypes,createGuard,bindPresses});
     if (native) return native;
   }
   const known = ['custom:ha-baby-tracker'];
@@ -340,7 +340,7 @@ function createDashboardPlacementV53({host, getHass, getCardConfig,
     dialog.style.colorScheme=getHass()?.themes?.darkMode?'dark':'light';
     const q = selector => dialog.querySelector(selector);
     q('h2').textContent = text('Add to dashboard', 'Dodaj do pulpitu');
-    q('[data-label-dashboard]').textContent = text('Dashboard', 'Dashboard');
+    q('[data-label-dashboard]').textContent = text('Dashboard', 'Pulpit');
     q('[data-label-view]').textContent = text('View', 'Widok'); q('[data-label-section]').textContent = text('Section', 'Sekcja');
     q('[data-preview-label]').textContent = text('Card preview (destination layout may resize it)', 'Podgląd karty (układ miejsca docelowego może zmienić rozmiar)');
     q('[data-limit]').textContent = (cancelledWrite ? text('A previous save was cancelled while pending and may have completed. Inspect the dashboard in HA before another Add. ', 'Poprzedni zapis anulowano w trakcie i mógł się zakończyć. Przed kolejnym Dodaj sprawdź pulpit w HA. ') : '') + text('You can undo this addition until this window closes.', 'Możesz cofnąć dodanie karty do zamknięcia tego okna.');
@@ -387,6 +387,7 @@ dialog[data-ha-tools-placement]{box-sizing:border-box;width:min(640px,calc(100vw
     dialog.querySelector('[data-cancel]').addEventListener('click', close);
     dialog.addEventListener('cancel', e => {e.preventDefault(); close();});
     dialog.addEventListener('close', () => { if (dialog && !dialog.open) close(); });
+    bindPresses?.(dialog); // The window is outside the card, so the card cannot guard its buttons.
     host.append(dialog);
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.open = true;
   }
