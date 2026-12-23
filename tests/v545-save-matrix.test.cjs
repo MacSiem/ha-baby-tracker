@@ -217,3 +217,59 @@ test('the second click of a double click does not save the form that was just cl
   click(1);await wait();assert.equal(server.kept.a.length,form.records);for(const [id,value] of Object.entries(form.fill))at(f.card,id).value=value;click(2);await wait();assert.equal(server.kept.a.length,form.records,name);
  }
 });
+
+// Home Assistant builds the dashboard's cards again after every reconnect, before or after the answer is known.
+const VIEWS={compact:{variant:'compact'},tile:{variant:'tile'},full:{}};
+const told=card=>{
+ const root=card.shadowRoot,small=root.querySelector('[data-baby-toast-text]'),box=root.querySelector('[data-baby-undo-v544]');
+ const undo=small?root.querySelector('[data-baby-undo]:not([hidden])'):box?.querySelector('button');
+ return {text:small?small.textContent:box?.textContent||[...root.querySelectorAll('[role=alert]')].map(x=>x.textContent).join('|'),undo};
+};
+const again=async(t,f,cfg)=>{const card=f.w.document.createElement('ha-baby-tracker');f.w.document.body.append(card);card.setConfig({show_help:false,show_support:false,...cfg});card.hass=f.hass;t.after(()=>card.remove());await wait();return card;};
+const press=(card,view)=>view==='full'?at(card,'addDiapersBtn').click():card._quickDiaperV54('wet');
+const undoable=server=>{server.write=r=>{const i=server.kept.a.findIndex(x=>x.entry.id===r.record_id);return {deleted:i>=0&&!!server.kept.a.splice(i,1)};};};
+
+for(const [view,cfg] of Object.entries(VIEWS))test(`${view}: a message and its Undo outlive the card that Home Assistant replaces`,async()=>{
+ for(const [when,saved] of [['saved, then replaced',true],['replaced, then saved',true],['not confirmed, then replaced',false],['redrawn',true]]){
+  const cell=`${view} / ${when}`,t=page();try{const {f,server,sent}=await start(t,[cfg]);let card=f.card;undoable(server);
+  press(card,view);await wait();if(saved)sent[0].reply=sent[0].add();else server.blind=true;
+  if(when==='replaced, then saved'){card.remove();await wait();sent[0].resolve();await wait();card=await again(t,f,cfg);}
+  else{
+   if(saved)sent[0].resolve();else sent[0].reject(3);await wait();assert.ok(told(card).text,cell+': first said');
+   if(when==='redrawn'){card._lastHtml='';card._lastSmallStructureV53=null;card.renderCard();}
+   else{card.remove();await wait();card=await again(t,f,cfg);}
+  }
+  assert.match(told(card).text,saved?/saved|Saved/:/not confirmed/,cell);assert.equal(!!told(card).undo,saved,cell+': Undo');
+  if(!saved){server.normal=true;continue;}
+  told(card).undo.click();await wait();assert.equal(server.kept.a.length,0,cell+': undone');
+  card.remove();await wait();card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,cell+': not offered twice');
+  }finally{t.close();}
+ }
+});
+
+test('a replaced card says nothing old, to nobody else and on no other card',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS)){
+  const t=page();try{const {f,server}=await start(t,[cfg]);server.normal=true;press(f.card,view);await wait();assert.ok(told(f.card).undo);
+  f.card.remove();await wait();
+  const other=await again(t,f,view==='tile'?VIEWS.compact:VIEWS.tile);assert.equal(told(other).text,'',view+': another card');other.remove();
+  const mine=f.hass;f.hass={...mine,user:{id:'other',is_admin:false,is_active:true}};const theirs=await again(t,f,cfg);assert.equal(told(theirs).undo||null,null,view+': another user');theirs.remove();f.hass=mine;
+  await f.advance(31000);const late=await again(t,f,cfg);assert.equal(told(late).undo||null,null,view+': after 30 seconds');
+  }finally{t.close();}
+ }
+});
+
+test('a save settled while its card is being replaced is not reported on the other card of the page',async t=>{
+ const {f,server,sent}=await start(t,[VIEWS.compact,VIEWS.tile]);f.card._quickDiaperV54('wet');await wait();sent[0].reply=sent[0].add();
+ f.card.remove();await wait();sent[0].resolve();await wait();
+ assert.equal(told(f.cards[1]).text,'');const card=await again(t,f,VIEWS.compact);assert.match(told(card).text,/Saved: diaper wet/);assert.ok(told(card).undo);
+ assert.equal(server.kept.a.length,1);
+});
+
+test('a replaced card does not repeat a refusal after a later success, nor a message that made room for a choice',async t=>{
+ const {f}=await start(t,[{}]);let fail=true;const ask=f.hass.callWS;
+ f.hass.callWS=r=>/timer_/.test(r.type)?(fail?Promise.reject(error('no')):Promise.resolve({entry_id:'a',timer:{startTime:f.w.Date.now()}})):ask(r);
+ await f.card._changeBackendTimer('sleep','start');assert.match(told(f.card).text,/not confirmed/);fail=false;assert.equal(await f.card._changeBackendTimer('sleep','start'),true);
+ f.card.remove();await wait();assert.equal(told(await again(t,f,{})).text,'');
+ const small=await start(t,[VIEWS.compact]);small.server.normal=true;small.f.card._quickDiaperV54('wet');await wait();assert.ok(told(small.f.card).undo);
+ small.f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();small.f.card.remove();await wait();assert.equal(told(await again(t,small.f,VIEWS.compact)).text,'');
+});

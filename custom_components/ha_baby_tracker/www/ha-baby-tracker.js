@@ -488,22 +488,17 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-/* ── Dark mode ───────────────────────────────── */
 :host(.bento-dark) { --bento-bg:     var(--primary-background-color, #0a0a0f); --bento-bg-2:   var(--card-background-color,    #111119); --bento-card:   var(--card-background-color,    #16161f); --bento-border: var(--divider-color,            #27272f); --bento-text:           var(--primary-text-color,   #fafaf9); --bento-text-secondary: var(--secondary-text-color, #d6d3d1); --bento-text-muted:     var(--disabled-text-color,  #78716c); --bento-primary:        #818cf8; --bento-primary-light:  rgba(129, 140, 248, 0.12); --bento-primary-glow:   rgba(129, 140, 248, 0.45); --bento-error:   #f87171; --bento-shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --bento-shadow-md: 0 4px 12px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.2); --bento-shadow-lg: 0 24px 48px -12px rgba(0,0,0,0.6), 0 12px 24px -8px rgba(0,0,0,0.3); --bento-grad-primary: linear-gradient(135deg, #818cf8, #a78bfa); color-scheme: dark !important; }
 :host(.bento-dark) .card { background: var(--bento-card) !important; color: var(--bento-text) !important; border-color: var(--bento-border) !important; }
 :host(.bento-dark) input, :host(.bento-dark) select, :host(.bento-dark) textarea { background: var(--bento-bg-2); color: var(--bento-text); border-color: var(--bento-border); }
 :host(.bento-dark) table th { background: var(--bento-bg-2); color: var(--bento-text-secondary); border-color: var(--bento-border); }
 :host(.bento-dark) table td { color: var(--bento-text); border-color: var(--bento-border); }
 :host(.bento-dark) pre, :host(.bento-dark) code { background: #1e1e2e !important; color: #e2e8f0 !important; }
-/* ── Reset & motion preferences ──────────────── */
 * { box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; transition-duration: 0s !important; } }
-/* ── Main Card Wrapper ───────────────────────── */
 .card { background: var(--bento-card); border: 1px solid var(--bento-border); border-radius: var(--bento-radius-md); box-shadow: var(--bento-shadow-md); color: var(--bento-text); font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; position: relative; transition: box-shadow var(--bento-trans), border-color var(--bento-trans); }
-/* ── Header ──────────────────────────────────── */
 .header { padding: 20px 24px 0; display: flex; align-items: center; gap: 12px; }
 .content { padding: 20px 24px 24px; }
-/* ── Tabs (modern pill style) ────────────────── */
 .tabs { display: flex !important; gap: 4px !important; padding: 4px !important; background: var(--bento-bg-2) !important; border-radius: var(--bento-radius-pill) !important; margin-bottom: 20px !important; overflow: visible !important; -webkit-overflow-scrolling: touch !important; flex-wrap: wrap !important; border-bottom: 0 !important; width: 100%; max-width: 100%; box-sizing: border-box; }
 .tab, .tab-button { padding: 8px 16px !important; border: none !important; background: transparent !important; cursor: pointer !important; font-size: 13px !important; font-weight: 600 !important; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif !important; color: var(--bento-text-secondary) !important; border-radius: var(--bento-radius-pill) !important; margin-bottom: 0 !important; transition: all var(--bento-trans) !important; white-space: nowrap !important; flex: 1 1 auto !important; text-align: center !important; min-height: 40px !important; letter-spacing: -0.005em !important; }
 .tab:hover, .tab-button:hover { color: var(--bento-text) !important; background: var(--bento-card) !important; }
@@ -514,26 +509,20 @@ const HA_BABY_TRACKER_BENTO_CSS = `
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-/* ── Stat / KPI cards (premium) ──────────────── */
 .stat-card { background: var(--bento-bg-2) !important; border: 1px solid var(--bento-border) !important; border-radius: var(--bento-radius-sm) !important; padding: 18px !important; text-align: left !important; transition: transform var(--bento-trans), box-shadow var(--bento-trans), border-color var(--bento-trans); position: relative; overflow: hidden; }
 .stat-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--bento-grad-primary); opacity: 0; transition: opacity var(--bento-trans); }
 .stat-card:hover { transform: translateY(-2px); box-shadow: var(--bento-shadow-lg); border-color: var(--bento-primary-light); }
 .stat-card:hover::before { opacity: 1; }
 .stat-value { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--bento-text); font-feature-settings: "tnum" 1; }
 .stat-label { font-size: 11px; color: var(--bento-text-secondary); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-/* ── Overview grid ───────────────────────────── */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
-/* ── Loading / Empty / Info ──────────────────── */
 @keyframes bentoLoad { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .empty-state { text-align: center; color: var(--bento-text-secondary); padding: 40px 20px; font-size: 14px; background: var(--bento-bg-2); border-radius: var(--bento-radius-md); border: 1px dashed var(--bento-border); }
-/* ── Buttons (premium) ───────────────────────── */
 .btn-primary { width: 100%; background: var(--bento-grad-primary); color: #fff; border: none; border-radius: var(--bento-radius-sm); padding: 12px 20px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; letter-spacing: -0.01em; transition: all var(--bento-trans); box-shadow: 0 4px 14px -2px var(--bento-primary-glow); }
 .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -6px var(--bento-primary-glow); }
 .btn-primary:active { transform: translateY(0); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
-/* ── Badges / Status (modern pill) ───────────── */
 .tag { padding: 4px 12px; border-radius: var(--bento-radius-pill); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid; }
-/* ── Tables (modern) ─────────────────────────── */
 table { width: 100%; border-collapse: separate; border-spacing: 0; }
 th { background: var(--bento-bg-2); color: var(--bento-text-secondary); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--bento-border); }
 th:first-child { border-top-left-radius: var(--bento-radius-sm); }
@@ -542,19 +531,15 @@ td { padding: 14px 16px; border-bottom: 1px solid var(--bento-border); color: va
 tr { transition: background var(--bento-trans-fast); }
 tr:hover td { background: var(--bento-primary-light); }
 tr:last-child td { border-bottom: 0; }
-/* ── Forms / Inputs ──────────────────────────── */
 input, select, textarea { padding: 10px 14px; border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-xs); background: var(--bento-card); color: var(--bento-text); font-size: 14px; font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif; transition: all var(--bento-trans); outline: none; letter-spacing: -0.005em; }
 input:focus, select:focus, textarea:focus { border-color: var(--bento-primary); box-shadow: 0 0 0 4px var(--bento-primary-light); }
 input::placeholder, textarea::placeholder { color: var(--bento-text-muted); }
-/* ── Code blocks ─────────────────────────────── */
 code { background: var(--bento-bg-2); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; border: 1px solid var(--bento-border); }
 pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--bento-radius-sm); font-size: 12.5px; overflow-x: auto; line-height: 1.65; white-space: pre-wrap; word-break: break-word; font-family: "JetBrains Mono", ui-monospace, monospace; box-shadow: var(--bento-shadow-md); }
-/* ── Scrollbar ───────────────────────────────── */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bento-border); border-radius: var(--bento-radius-pill); border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--bento-text-muted); background-clip: content-box; }
-/* ── Animations ──────────────────────────────── */
 @keyframes bentoSpin  { to { transform: rotate(360deg); } }
 @keyframes bentoPulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
 @keyframes bentoSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -567,7 +552,6 @@ pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--b
 .stats-grid > *:nth-child(4)  { animation-delay: 0.14s; }
 .stats-grid > *:nth-child(5)  { animation-delay: 0.18s; }
 .stats-grid > *:nth-child(6)  { animation-delay: 0.22s; }
-/* ── Mobile — 768 px ─────────────────────────── */
 @media (max-width: 768px) {
   .content { padding: 16px; }
   .header { padding: 16px 16px 0; }
@@ -705,6 +689,9 @@ const BABY_CARDS = new Set();
 const BABY_WRITES = new Set();
 // Saved entries whose form was changed meanwhile, by form and key: offered for Undo in that form.
 const BABY_NOTES = new Map();
+// The last message of a card. Home Assistant builds new cards when it reconnects;
+// the new card says it again, with its Undo.
+const BABY_SAID = new Map();
 const BABY_CLEARED = {
   feeding: { feedingType: 'breast', feedingAmount: '', feedingNotes: '', feedingTime: '' },
   lactation: { lactationDuration: '', lactationAmount: '', lactationNotes: '' },
@@ -719,7 +706,9 @@ function _babyReply(promise) {
   return Promise.race([promise, new Promise((_, no) => { timer = window.setTimeout(() => no(new Error('No reply')), 30000); })])
     .finally(() => window.clearTimeout(timer));
 }
-const _babyWriteCard = write => [write.card, ...BABY_CARDS].find(card => BABY_CARDS.has(card) && card._draftKeyV545(write.quick) === write.key);
+const _babyShows = (card, write) => card._draftKeyV545(write.quick) === write.key;
+const _babyWriteCard = write => [write.card, ...BABY_CARDS].find(card => BABY_CARDS.has(card) && _babyShows(card, write)
+  && JSON.stringify(card.config) === JSON.stringify(write.card.config));
 // A form is one entry: it is cleared only when all of it is what was saved.
 function _babySaved(write, saved) {
   if (!BABY_WRITES.delete(write)) return;
@@ -731,7 +720,7 @@ function _babySaved(write, saved) {
   const edited = card ? changed(id => card.shadowRoot.getElementById(id)?.value) : kept;
   if (edited && (!card || card === write.card || !card._blankFormV545(form))) BABY_NOTES.set(form + key, { baby: write.baby, records: [...write.entries] });
   else BABY_NOTES.delete(form + key);
-  card?._entrySavedV545(write, saved, edited);
+  (card || _babyShows(write.card, write) && write.card)?._entrySavedV545?.(write, saved, edited);
 }
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
@@ -2103,6 +2092,7 @@ class HaBabyTracker extends HTMLElement {
     this.shadowRoot.querySelector('[data-baby-undo]')?.addEventListener('click',()=>this._undoQuickV54());
     this._quickUndoV54=null;this._quickPanelV54=null;window.clearTimeout(this._quickToastTimerV54);
     this._updateSmallFactsV53();
+    this._sayAgainV545();
   }
 
   // --- 5.4.0 one-tap entries in Compact/Tile ---
@@ -2183,7 +2173,7 @@ class HaBabyTracker extends HTMLElement {
   async _undoQuickV54() {
     const pl=this._lang==='pl',undo=this._quickUndoV54;
     if(!undo||this._quickWriteV54)return false;
-    this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);
+    this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);this._unsayV545();
     const button=this.shadowRoot.querySelector('[data-baby-undo]');
     if(button&&this.shadowRoot.activeElement===button)this.shadowRoot.querySelector('[data-baby-quick="diapers"]')?.focus();
     if(button)button.hidden=true;
@@ -2238,10 +2228,11 @@ class HaBabyTracker extends HTMLElement {
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
     this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),30000);
+    this._saidV545(card=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()}));
   }
 
   _hideQuickToastV54() {
-    window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;
+    window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;this._unsayV545();
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
     const button=box.querySelector('[data-baby-undo]'),focused=this.shadowRoot.activeElement===button;
     button.hidden=true;box.querySelector('[data-baby-toast-text]').textContent='';box.removeAttribute('data-open');
@@ -3084,6 +3075,24 @@ class HaBabyTracker extends HTMLElement {
       else for (const form in BABY_CLEARED) BABY_NOTES.delete(form + key);
     }
     this._showNotesV545();
+    this._sayAgainV545();
+  }
+
+  _saidV545(say, ms = 30000) {
+    BABY_SAID.set(this._draftKeyV545(), { card: this, at: Date.now(), ms, say });
+  }
+
+  // error: only a refusal; an offered Undo stays.
+  _unsayV545(error) {
+    const key = this._draftKeyV545(), last = BABY_SAID.get(key);
+    if (last?.card === this && (!error || last.ms < 30000)) BABY_SAID.delete(key);
+  }
+
+  _sayAgainV545() {
+    const key = this._draftKeyV545(), last = BABY_SAID.get(key), mine = last?.card === this;
+    if (!last || Date.now() - last.at >= (mine ? last.ms : 30000) || !mine && BABY_CARDS.has(last.card)) return;
+    last.say(this);
+    BABY_SAID.set(key, { ...last, card: this });
   }
 
   // Stays in its form until the user saves that form, undoes the entry or closes it.
@@ -3277,7 +3286,10 @@ class HaBabyTracker extends HTMLElement {
     const pl = this._lang === 'pl', text = changed
       ? pl ? 'Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.' : 'The entry was changed in the meantime. The next save will add a new one.'
       : pl ? 'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.' : 'Save was not confirmed. Check the connection and try again.';
-    if (quick) this._showQuickToastV54(text); else this._showToast(text, changed ? 'info' : 'unconfirmed');
+    if (quick) return this._showQuickToastV54(text);
+    const say = card => card._showToast(text, changed ? 'info' : 'unconfirmed');
+    say(this);
+    this._saidV545(say, 3500);
   }
 
   async _saveEntries(entries, quick) {
@@ -3342,6 +3354,7 @@ class HaBabyTracker extends HTMLElement {
       map.set(baby, category === 'lactation' ? [entry, ...records] : [...records, entry]);
     }
     if (!this._saveData()) throw new Error('Local save was not confirmed');
+    BABY_SAID.delete(this._draftKeyV545());
     if (quick) {
       const { id, timestamp } = saved[0].entry;
       this._updateSmallFactsV53();
@@ -3364,9 +3377,10 @@ class HaBabyTracker extends HTMLElement {
     box.setAttribute('data-baby-undo-v544','');box.setAttribute('role','status');
     box.style.cssText='position:fixed;bottom:20px;left:16px;right:16px;margin:0 auto;width:fit-content;z-index:9999;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);background:var(--bento-card,#fff);color:var(--bento-text,#334155);border:1px solid var(--bento-border,#cbd5e1);border-radius:12px;padding:4px 4px 4px 16px;box-shadow:0 4px 12px rgba(0,0,0,.15)';
     box.append(pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
+    this._saidV545(card=>card._offerUndoV544(saved,baby,card._timerAuthorityV3()));
     const timer=window.setTimeout(()=>box.remove(),30000);
     button.addEventListener('click',async()=>{
-      if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);
+      if(button.disabled)return;button.disabled=true;window.clearTimeout(timer);this._unsayV545();
       await this._undoSavedV545(records,baby,context);box.remove();
     });
     this.shadowRoot.append(box);
@@ -3412,6 +3426,7 @@ class HaBabyTracker extends HTMLElement {
     this._timerWrites ??= new Set();
     if (this._timerWrites.has(pendingKey)) return false;
     this._timerWrites.add(pendingKey);
+    this._unsayV545(true);
     try {
       const result = await _babyReply(hass.callWS({
         type: 'ha_baby_tracker/timer_' + action, entry_id: entryId, kind,
