@@ -2466,6 +2466,7 @@ class HaBabyTracker extends HTMLElement {
       || this._hass?.user?.is_active !== hass?.user?.is_active
       || this._hass?.connection !== hass?.connection) {
       this._timerAuthorityEpochV3++;
+      if (this._hass && this._hass.connection !== hass?.connection) this._dropSubscriptionV545();
       if (this._hass && (this._backendAvailable || this._backendDetecting)) this._invalidateBackendAccessV53();
     }
     // Theme luminance reads computed CSS. Only a new HA themes object (or a
@@ -2648,6 +2649,12 @@ class HaBabyTracker extends HTMLElement {
       if (type !== 'storage') this._timerAuthorityEpochV3++;
       if (type === 'offline' || type === 'online') this._backupBrowserOnlineV3 = type === 'online';
       if (type === 'ready' || type === 'disconnected') this._backupTransportOnlineV3 = type === 'ready';
+      if (type === 'disconnected') {
+        // The subscription ends with its connection; the next read opens a new one.
+        this._dropSubscriptionV545();
+        this._stopReadRetryV545();
+        this._readRetriesV545 = 0;
+      }
       this._backupRevisionV3++; this._backupDialogV3?.contextChanged();
       if (this._backendAvailable && (type === 'offline' || type === 'disconnected')) {
         this._historyLoadFailed = true;
@@ -2658,6 +2665,13 @@ class HaBabyTracker extends HTMLElement {
         this._queueBackendReadRecoveryV3();
       }
     }]));
+    this._readRetriesV545 = 0;
+    this._childMissingV545 = 0;
+    this._visibilityHandlerV545 = () => {
+      if (this.ownerDocument.visibilityState !== 'hidden') return this._returnedV545();
+      this._awaySinceV545 ??= Date.now();
+      this._stopReadRetryV545();
+    };
     this.babies = this._loadChildren();
     this.selectedBaby = 0;
     this.initializeDataStructures();
@@ -2872,7 +2886,8 @@ class HaBabyTracker extends HTMLElement {
       this._backendRetryAt = 0;
       window.clearTimeout(this._backendRetryTimerV3);
       this._backendRetryTimerV3 = null;
-      const visibleChildren=this.panel?result.children.filter(child=>Object.hasOwn(child,'capabilities')?child.capabilities?.features?.panel?.visible===true:hass.user?.is_admin===true):result.children;
+      this._childMissingV545 = 0;
+      const visibleChildren = this._visibleChildrenV545(result.children);
       this._backendChildren = visibleChildren;
       this.babies = visibleChildren.map((child) => ({
         name: child.name, entry_id: child.entry_id, device_id: child.device_id, date_of_birth: child.date_of_birth,
@@ -2924,11 +2939,22 @@ class HaBabyTracker extends HTMLElement {
     }
   }
 
-  async _subscribeBackendEvents() {
-    const hass = this.hass;
-    if (this._backendUnsubEvents || !hass?.connection?.subscribeMessage) return;
+  // One subscription per card. Home Assistant's client would silently lose it
+  // when a reconnect finds the integration still starting, so the card does not
+  // use its automatic resubscribe and opens a new one with the next read.
+  _subscribeBackendEvents() {
+    const connection = this.hass?.connection;
+    if (this._backendUnsubEvents || !connection?.subscribeMessage) return Promise.resolve();
+    if (this._subscriptionV545?.opening) return this._subscriptionV545.opening;
+    const own = this._subscriptionV545 = {};
+    own.opening = this._openSubscriptionV545(connection, own);
+    return own.opening;
+  }
+
+  async _openSubscriptionV545(connection, own) {
     try {
-      this._backendUnsubEvents = await hass.connection.subscribeMessage((event) => {
+      const unsubscribe = await connection.subscribeMessage((event) => {
+        if (own !== this._subscriptionV545) return;
         this._backupRevisionV3++; this._backupDialogV3?.contextChanged();
         if (event?.data?.category === 'access_policy') {
           this._invalidateBackendAccessV53();
@@ -2939,10 +2965,114 @@ class HaBabyTracker extends HTMLElement {
         if (!entryId || entryId === this._currentBackendEntryId()) {
           this._loadBackendData(event?.data?.category);
         }
-      }, { type: 'ha_baby_tracker/subscribe' });
+      }, { type: 'ha_baby_tracker/subscribe' }, { resubscribe: false });
+      // The connection was lost or the card was removed while this was opening.
+      if (own !== this._subscriptionV545) this._unsubscribeV545(unsubscribe);
+      else this._backendUnsubEvents = unsubscribe;
     } catch (e) {
       console.debug('[ha-baby-tracker] event subscription failed', e);
+    } finally {
+      own.opening = null;
     }
+  }
+
+  _unsubscribeV545(unsubscribe) {
+    Promise.resolve().then(() => unsubscribe?.()).catch(() => {});
+  }
+
+  _dropSubscriptionV545() {
+    const unsubscribe = this._backendUnsubEvents;
+    this._subscriptionV545 = null;
+    this._backendUnsubEvents = null;
+    if (unsubscribe) this._unsubscribeV545(unsubscribe);
+  }
+
+  _visibleChildrenV545(children) {
+    return this.panel ? children.filter(child => Object.hasOwn(child, 'capabilities')
+      ? child.capabilities?.features?.panel?.visible === true : this._hass?.user?.is_admin === true) : children;
+  }
+
+  // The records are unconfirmed, or later changes would not arrive.
+  _readDetachedV545() {
+    return this._historyLoadFailed || (!this._backendUnsubEvents && !!this._hass?.connection?.subscribeMessage);
+  }
+
+  _canReadV545() {
+    return this.isConnected && this.ownerDocument.visibilityState !== 'hidden' && this._backendAvailable
+      && !this._backendLoading && !!this._hass?.callWS && this._hass.user?.is_active !== false && !!this._currentBackendEntryId()
+      && navigator.onLine !== false && this._backupBrowserOnlineV3 && this._backupTransportOnlineV3
+      && this._hass.connection?.connected !== false;
+  }
+
+  _stopReadRetryV545() {
+    window.clearTimeout(this._readRetryTimerV545);
+    this._readRetryTimerV545 = null;
+  }
+
+  // After a restart Home Assistant answers before the integration does. A
+  // visible card tries again after 3, 5 and 10 s, then every 30 s.
+  _scheduleReadRetryV545() {
+    if (this._readRetryTimerV545 || !this._canReadV545() || !this._readDetachedV545()) return;
+    const delay = [3000, 5000, 10000][this._readRetriesV545] ?? 30000;
+    this._readRetriesV545++;
+    this._readRetryTimerV545 = window.setTimeout(() => { this._readRetryTimerV545 = null; this._retryReadV545(); }, delay);
+  }
+
+  async _retryReadV545() {
+    if (!this._canReadV545() || !this._readDetachedV545()) return;
+    this._stopReadRetryV545();
+    // One small request finds out whether the integration answers again.
+    const access = await this._checkAccessV545();
+    if (access === 'same' && this._canReadV545() && this._readDetachedV545()) await this._loadBackendData();
+    else if (access === 'unavailable') this._scheduleReadRetryV545();
+  }
+
+  // Compare the children and permissions with those the card was drawn for.
+  _checkAccessV545() {
+    return this._accessCheckV545 ||= this._readAccessV545().finally(() => { this._accessCheckV545 = null; });
+  }
+
+  async _readAccessV545() {
+    const hass = this._hass, identity = this._accessIdentityV53();
+    try {
+      const result = await hass.callWS({ type: 'ha_baby_tracker/list_children', ...(this.panel ? { purpose: 'panel' } : {}) });
+      if (!this._accessIdentityMatchesV53(identity)) return 'superseded';
+      if (!Array.isArray(result?.children)) return 'unavailable';
+      const children = this._visibleChildrenV545(result.children), selected = this._currentBackendEntryId();
+      if (!children.some(child => child.entry_id === selected)) {
+        // A child that is still starting or reloading is not listed for a moment.
+        if (++this._childMissingV545 < 3) return 'unavailable';
+        const core = await hass.callWS({ type: 'get_config' });
+        if (!this._accessIdentityMatchesV53(identity)) return 'superseded';
+        if (core?.state !== 'RUNNING') return 'unavailable';
+      }
+      this._childMissingV545 = 0;
+      this._accessStaleV545 = false;
+      const facts = list => JSON.stringify(list.map(child => [child.entry_id, child.name, child.date_of_birth, child.capabilities]));
+      if (facts(children) === facts(this._backendChildren)) return 'same';
+      this._invalidateBackendAccessV53();
+      this._ensureBackend();
+      return 'changed';
+    } catch (_) {
+      return this._accessIdentityMatchesV53(identity) ? 'unavailable' : 'superseded';
+    }
+  }
+
+  // Home Assistant sends no notice when an administrator changes a user's own
+  // permissions, so a card that was out of sight for 5 minutes asks once.
+  _returnedV545() {
+    if (this._awaySinceV545 !== undefined && Date.now() - this._awaySinceV545 >= 300000) this._accessStaleV545 = true;
+    this._awaySinceV545 = undefined;
+    if (this._readDetachedV545()) { this._readRetriesV545 = 0; this._retryReadV545(); }
+    else this._confirmAccessV545();
+  }
+
+  async _confirmAccessV545() {
+    if (!this._accessStaleV545 || !this._canReadV545()) return;
+    if (await this._checkAccessV545() !== 'unavailable') return;
+    this._historyLoadFailed = true;
+    this.updateAllDisplays();
+    this._scheduleReadRetryV545();
   }
 
   _currentBackendEntryId() {
@@ -2957,8 +3087,8 @@ class HaBabyTracker extends HTMLElement {
       if (!this.isConnected || !this._backendAvailable || !this._hass?.callWS
         || navigator.onLine === false || !this._backupBrowserOnlineV3
         || !this._backupTransportOnlineV3 || this._hass.connection?.connected === false) return;
-      await this._subscribeBackendEvents();
       await this._loadBackendData();
+      await this._confirmAccessV545();
     }).catch(error => console.warn('Baby Tracker: connection recovery read failed', error));
   }
 
@@ -3013,11 +3143,14 @@ class HaBabyTracker extends HTMLElement {
         sleep: this._featureAllowedV53('sleep', 'read') && this.sleepStartTime ? { startTime: this.sleepStartTime } : null,
         bf: this._featureAllowedV53('feeding', 'read') && this._bfStartTime ? { startTime: this._bfStartTime, side: this._bfCurrentSide } : null,
       });
+      // Sent before the reads, so no change can fall between them.
+      const subscribing = this._backendUnsubEvents ? null : this._subscribeBackendEvents();
       const results = await Promise.all(categories.map((category) => hass.callWS({
         type: 'ha_baby_tracker/get_data',
         entry_id: entryId,
         category,
       })));
+      if (subscribing) await subscribing;
       // Another child selection or update may have started a newer read.
       // Never apply a previous child's sessions/timers to the selected child.
       if (request !== this._backendLoadSequence || !this._timerAuthorityMatchesV3(context)) return;
@@ -3048,7 +3181,11 @@ class HaBabyTracker extends HTMLElement {
       }
       console.warn('Baby and Lactation Tracker: backend load failed', e);
     } finally {
-      if (request === this._backendLoadSequence) this._backendLoading = false;
+      if (request === this._backendLoadSequence) {
+        this._backendLoading = false;
+        if (this._readDetachedV545()) this._scheduleReadRetryV545();
+        else { this._stopReadRetryV545(); this._readRetriesV545 = 0; }
+      }
     }
   }
 
@@ -6962,6 +7099,9 @@ ${BABY_FAMILY_CSS}
     for (const type of ['offline','online','storage']) window.addEventListener(type, this._backupHandlersV3[type]);
     this._backupBrowserOnlineV3 = navigator.onLine !== false;
     this._listenBackupConnectionV3(this._hass?.connection);
+    this.ownerDocument.addEventListener('visibilitychange', this._visibilityHandlerV545);
+    if (this._awaySinceV545 !== undefined && Date.now() - this._awaySinceV545 >= 300000) this._accessStaleV545 = true;
+    if (this.ownerDocument.visibilityState !== 'hidden') this._awaySinceV545 = undefined;
     if (this._backendReadNeedsRecoveryV3) this._queueBackendReadRecoveryV3();
     this._backendReadNeedsRecoveryV3 = false;
     this._scheduleBackendDiscoveryRetryV3();
@@ -6985,7 +7125,10 @@ ${BABY_FAMILY_CSS}
     this._babyFamilyRenderedContext = null;
     this._growthResizeObserver?.disconnect();
     this._growthObserved = null;
-    if (this._backendUnsubEvents) { this._backendUnsubEvents(); this._backendUnsubEvents = null; }
+    this.ownerDocument.removeEventListener('visibilitychange', this._visibilityHandlerV545);
+    this._awaySinceV545 ??= Date.now();
+    this._stopReadRetryV545();
+    this._dropSubscriptionV545();
     if (this._bfTimer) { clearInterval(this._bfTimer); this._bfTimer = null; }
     if (this.sleepTimer) { clearInterval(this.sleepTimer); this.sleepTimer = null; }
     if (this._autoSaveTimer) { clearInterval(this._autoSaveTimer); this._autoSaveTimer = null; }
