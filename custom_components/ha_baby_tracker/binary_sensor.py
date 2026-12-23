@@ -77,5 +77,5 @@ class SleepingBinarySensor(BinarySensorEntity):
 
     async def async_update(self) -> None:
         """Update sleeping state from Store."""
-        state = await self._storage.async_get_state()
+        state = await self._storage.async_read_state()
         self._attr_is_on = bool(state["running_timers"].get(TIMER_SLEEP))

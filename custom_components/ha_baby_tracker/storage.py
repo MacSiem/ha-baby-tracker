@@ -93,6 +93,16 @@ class BabyTrackerStorage:
         """Return the complete persisted state."""
         return await self.async_load()
 
+    async def async_read_state(self) -> dict[str, Any]:
+        """Return the saved state itself, for reading only.
+
+        Copying a full diary (up to 10 000 records per category) blocks the
+        event loop. Every write replaces the saved state instead of editing it,
+        so a reader keeps a consistent snapshot. Callers must not change it.
+        """
+        async with self._lock:
+            return await self._ensure_loaded_locked()
+
     async def async_get_category(
         self, category: str, *, since: str | None = None
     ) -> list[dict[str, Any]]:

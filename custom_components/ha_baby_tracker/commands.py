@@ -150,8 +150,9 @@ class BabyCommands:
         async with self.storage.command_lock:
             policy = await self.storage.async_get_feature_access()
             await self._guard(actor, [feature], 'read', policy)
-            state = await self.storage.async_get_state()
-            data = deepcopy(state[category])
+            state = await self.storage.async_read_state()
+            # Saved records are flat; one shallow copy each keeps the reply detached.
+            data = [dict(row) if isinstance(row, dict) else row for row in state[category]]
             if since is not None:
                 from .storage import _parse_since_ms
                 stamp = _parse_since_ms(str(since))
@@ -176,7 +177,7 @@ class BabyCommands:
             admitted = [category for category in CATEGORIES
                 if feature_access_allowed(policy['policy'], _feature(category), 'read',
                     user_id=user.id, is_active=user.is_active, is_admin=user.is_admin)]
-            state = await self.storage.async_get_state()
+            state = await self.storage.async_read_state()
             data = {category: deepcopy(state.get(category, [])) for category in admitted}
             timers = {kind: deepcopy(state.get('running_timers', {}).get(kind))
                 if _timer_feature(kind) in {_feature(c) for c in admitted} else None

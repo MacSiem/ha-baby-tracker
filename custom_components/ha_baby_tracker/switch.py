@@ -28,7 +28,7 @@ class SleepSwitch(BabyNativeEntity, SwitchEntity):
         self.hass.async_create_task(self._refresh())
 
     async def _refresh(self):
-        state = await self.storage.async_get_state()
+        state = await self.storage.async_read_state()
         self._attr_is_on = bool(state['running_timers'].get('sleep'))
         self.async_write_ha_state()
 

@@ -190,7 +190,7 @@ class ReminderNotifier:
                 return
             current = now or dt_util.utcnow()
             now_ms = int(current.timestamp() * 1000)
-            state = await self.storage.async_get_state()
+            state = await self.storage.async_read_state()
             updated = dict(memory)
             for kind in KINDS:
                 entries = feeding_records(state) if kind == CATEGORY_FEEDING else state.get(kind) or []

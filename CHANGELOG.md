@@ -4,6 +4,10 @@
 
 - The README uses the exact Home Assistant menu names, so the steps match what you see: **HACS → ⋮ → Custom repositories**, **Settings → Devices & services → Entities** and **Settings → System → Repairs**.
 - Two Polish texts in the card that point to the integration settings now read correctly (w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker).
+- A full card for a child with thousands of records now opens and responds quickly. With about 9 000 records in one category it could block the browser for minutes. The card now works out dates and order only when the records, the child, the time zone or the permissions change. What it shows, the order and the days stay the same.
+- The card asks Home Assistant for less: an update reads only the changed category instead of all six, and changing the tab no longer reads the diary again. If the connection was lost or a read failed, everything is read again, as before.
+- Reading a diary no longer copies it inside Home Assistant, so opening the card and refreshing the sensors of a child with a long history no longer holds up Home Assistant.
+- In Polish, the support link and its close button are now in Polish (Opcjonalne wsparcie dla HA Tools), and the Settings tab and the help no longer mix in English words (Sekcja komend głosowych i pomoc są teraz w całości po polsku). The voice command steps name the current Home Assistant page: Ustawienia → Narzędzia → Analizator zdań.
 - Nothing else changes: entities, actions, saved diaries and the look of the card stay the same.
 
 ## 5.4.4 (2026-12-16)

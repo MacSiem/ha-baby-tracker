@@ -1,6 +1,6 @@
 /* Canonical pure model. The declaration is embedded into the card's IIFE by
  * the owner; keep it independent of modules, DOM, browser state and imports. */
-function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0 } = {}) {
+function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0, memo = null } = {}) {
   const source = data && typeof data === 'object' ? data : {};
   const validMs = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8640000000000000;
   if (!validMs(now)) throw new RangeError('now must be a finite epoch in milliseconds');
@@ -60,10 +60,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     }
     return null;
   };
-  const recordedDay = entry => {
-    const timestamp = stamp(entry);
-    return timestamp === null ? calendar(entry?.date) : dayAt(timestamp);
-  };
+  const recordedDay = (entry, timestamp = stamp(entry)) => timestamp === null ? calendar(entry?.date) : dayAt(timestamp);
   const minutes = value => {
     if (typeof value === 'string') {
       if (!/^\d+(?:[.,]\d+)?$/.test(value.trim())) return null;
@@ -71,29 +68,45 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     }
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
   };
-  const links = new Set();
-  const feeding = [...list('feeding'), ...list('lactation').filter(entry => entry?.type === 'breastfeed'), ...list('bf_sessions')]
-    .filter(entry => {
-      if (!object(entry)) return false;
-      const link = entry.linkedId;
-      const linked = (typeof link === 'string' || (typeof link === 'number' && Number.isFinite(link))) && Boolean(link);
-      if (linked && links.has(link)) return false;
-      if (linked) links.add(link);
-      return true;
-    }).map(entry => ({ at: present(stamp(entry)), day: recordedDay(entry) }));
-  const sleeps = list('sleep').map(entry => {
-    if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
-    const day = recordedDay(entry);
-    if (Object.hasOwn(entry, 'startTime') || Object.hasOwn(entry, 'endTime')) {
-      const from = stamp({ timestamp: entry.startTime });
-      const to = stamp({ timestamp: entry.endTime });
-      if (from === null || to === null || to < from) return { day, unknown: true,
-        endpointDays: [from, to].filter(value => value !== null).map(dayAt) };
-      return { day, from, to, unknown: false };
-    }
-    const duration = minutes(entry.duration);
-    return { day, duration, unknown: duration === null, endpointDays: [] };
-  });
+  // Reading the records does not depend on `now`, the week or its first day.
+  // A caller that redraws an unchanged diary passes the same `memo` object: the
+  // reading is reused until a record list or the time zone is replaced.
+  const lists = ['feeding', 'lactation', 'bf_sessions', 'sleep'].map(list);
+  const memoKey = [timeZone, ...lists, ...lists.map(rows => rows.length)];
+  const read = () => {
+    const links = new Set();
+    const intake = [...list('feeding'), ...list('lactation').filter(entry => entry?.type === 'breastfeed'), ...list('bf_sessions')]
+      .filter(entry => {
+        if (!object(entry)) return false;
+        const link = entry.linkedId;
+        const linked = (typeof link === 'string' || (typeof link === 'number' && Number.isFinite(link))) && Boolean(link);
+        if (linked && links.has(link)) return false;
+        if (linked) links.add(link);
+        return true;
+      }).map(entry => {
+        const at = stamp(entry);
+        // Only a record without an instant is placed by its calendar day.
+        return { at, day: at === null ? calendar(entry.date) : undefined };
+      });
+    const rest = list('sleep').map(entry => {
+      if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
+      if (Object.hasOwn(entry, 'startTime') || Object.hasOwn(entry, 'endTime')) {
+        const from = stamp({ timestamp: entry.startTime });
+        const to = stamp({ timestamp: entry.endTime });
+        if (from === null || to === null || to < from) return { day: recordedDay(entry), unknown: true,
+          endpointDays: [from, to].filter(value => value !== null).map(dayAt) };
+        return { from, to, unknown: false };
+      }
+      const duration = minutes(entry.duration);
+      return { day: recordedDay(entry), duration, unknown: duration === null, endpointDays: [] };
+    });
+    return { intake, rest };
+  };
+  const reusable = memo?.key?.length === memoKey.length && memo.key.every((value, index) => value === memoKey[index]);
+  const records = reusable ? memo.records : read();
+  if (memo && !reusable) { memo.key = memoKey; memo.records = records; }
+  const feeding = records.intake.map(entry => ({ at: present(entry.at), day: entry.day }));
+  const sleeps = records.rest;
   const union = intervals => {
     const result = [];
     intervals.sort((a, b) => a.from - b.from || a.to - b.to);

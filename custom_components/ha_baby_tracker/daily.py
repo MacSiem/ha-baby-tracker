@@ -22,7 +22,7 @@ def feeding_records(state: Any) -> list[dict[str, Any]]:
     sessions share this source. Pumping and other lactation records are excluded.
     The caller supplies one child's Store; names never determine identity here.
     """
-    saved = normalize_state(state)
+    saved = normalize_state(state, copy=False)
     combined = [
         *saved["feeding"],
         *(entry for entry in saved["lactation"]
@@ -105,7 +105,7 @@ def daily_summary(
     adding unpositioned legacy minutes. A missing relevant duration leaves the
     complete total unknown, including mixtures with known saved intervals.
     """
-    saved = normalize_state(state)
+    saved = normalize_state(state, copy=False)
     feedings = feeding_records(saved)
     stamps = [stamp for entry in feedings if (stamp := _timestamp(entry)) is not None]
     elapsed: float | None = None

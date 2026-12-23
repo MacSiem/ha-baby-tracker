@@ -128,7 +128,7 @@ class LastEntrySensor(BabyTrackerSensorBase):
 
     async def async_update(self) -> None:
         """Update the timestamp from Store."""
-        state = await self._storage.async_get_state()
+        state = await self._storage.async_read_state()
         entries = feeding_records(state) if self.category == CATEGORY_FEEDING else state[self.category]
         now = dt_util.utcnow()
         self._attr_native_value = last_entry_datetime(entries, tz=timezone.utc, now=now)
@@ -150,7 +150,7 @@ class TodayCountSensor(BabyTrackerSensorBase):
         """Update today's counter from Store."""
         now = dt_util.now()
         tz = now.tzinfo or timezone.utc
-        state = await self._storage.async_get_state()
+        state = await self._storage.async_read_state()
         summary = daily_summary(state, now.date(), tz=tz, now=now)
         self._attr_native_value = summary['feedings' if self.category == CATEGORY_FEEDING else 'diapers']
 
@@ -176,5 +176,5 @@ class DailyDurationSensor(BabyTrackerSensorBase):
 
     async def async_update(self):
         now = dt_util.now()
-        state = await self._storage.async_get_state()
+        state = await self._storage.async_read_state()
         self._attr_native_value = daily_summary(state, now.date(), tz=now.tzinfo or timezone.utc, now=now)[self.metric]

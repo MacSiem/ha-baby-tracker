@@ -58,19 +58,24 @@ def default_state() -> dict[str, Any]:
     }
 
 
-def normalize_state(raw: Any) -> dict[str, Any]:
-    """Merge arbitrary stored data into the supported Store shape."""
+def normalize_state(raw: Any, *, copy: bool = True) -> dict[str, Any]:
+    """Merge arbitrary stored data into the supported Store shape.
+
+    ``copy=False`` keeps references to the given records, for callers that only
+    read them.
+    """
     state = default_state()
+    own = deepcopy if copy else (lambda value: value)
     if not isinstance(raw, dict):
         return state
     for category in CATEGORIES:
         value = raw.get(category)
-        state[category] = deepcopy(value) if isinstance(value, list) else []
+        state[category] = own(value) if isinstance(value, list) else []
     timers = raw.get("running_timers") or raw.get("_runningTimers")
     if isinstance(timers, dict):
         state["running_timers"] = {
-            TIMER_SLEEP: deepcopy(timers.get(TIMER_SLEEP)),
-            TIMER_BF: deepcopy(timers.get(TIMER_BF)),
+            TIMER_SLEEP: own(timers.get(TIMER_SLEEP)),
+            TIMER_BF: own(timers.get(TIMER_BF)),
         }
     return state
 

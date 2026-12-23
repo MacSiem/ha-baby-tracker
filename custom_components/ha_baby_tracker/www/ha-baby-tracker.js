@@ -395,7 +395,22 @@ let babyIntegrationNoticePending = null;
 const BABY_CLOCK_SKEW_MS = 300000;
 const SUPPORT_DISMISSED_KEY = 'ha-baby-tracker-support-dismissed';
 const supportDismissed = () => { try { return localStorage.getItem(SUPPORT_DISMISSED_KEY) === '1'; } catch (_) { return false; } };
-const ownDonateFooter = () => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 0;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">Optional support for HA Tools</a><button type="button" class="support-dismiss" aria-label="Dismiss support link" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
+const ownDonateFooter = pl => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 0;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">${pl ? 'Opcjonalne wsparcie dla HA Tools' : 'Optional support for HA Tools'}</a><button type="button" class="support-dismiss" aria-label="${pl ? 'Ukryj link wsparcia' : 'Dismiss support link'}" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
+// Creating an Intl formatter costs far more than using one, so a large diary
+// must not create one per record. A formatter depends only on its arguments;
+// date formatters must therefore name their time zone.
+const _babyFormatters = new Map();
+const _babyFormatter = (kind, locale, options) => {
+  const key = JSON.stringify([kind, locale, options]);
+  let formatter = _babyFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl[kind](locale, options);
+    if (_babyFormatters.size >= 100) _babyFormatters.clear();
+    _babyFormatters.set(key, formatter);
+  }
+  return formatter;
+};
+const BABY_NO_RECORDS = Object.freeze([]);
 const _titleCase = (s) => {
   const text = _asText(s);
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -1221,10 +1236,10 @@ function createFeatureAccessV53({card, guard}) {
 }
 // END BABY ACCESS ha-tools-feature-access
 
-// BEGIN BABY RHYTHM V53 source-sha256=8cba9d86e6d16be737864d47e040fb9a1e7eb2765ccfc8016e942d23833ed75f
+// BEGIN BABY RHYTHM V53 source-sha256=4f3bff92f4ee1ff81d6781f9c9c04296225f618ff997bf81dc4dbd36a18b4a80
 /* Canonical pure model. The declaration is embedded into the card's IIFE by
  * the owner; keep it independent of modules, DOM, browser state and imports. */
-function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0 } = {}) {
+function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0, memo = null } = {}) {
   const source = data && typeof data === 'object' ? data : {};
   const validMs = value => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8640000000000000;
   if (!validMs(now)) throw new RangeError('now must be a finite epoch in milliseconds');
@@ -1284,10 +1299,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     }
     return null;
   };
-  const recordedDay = entry => {
-    const timestamp = stamp(entry);
-    return timestamp === null ? calendar(entry?.date) : dayAt(timestamp);
-  };
+  const recordedDay = (entry, timestamp = stamp(entry)) => timestamp === null ? calendar(entry?.date) : dayAt(timestamp);
   const minutes = value => {
     if (typeof value === 'string') {
       if (!/^\d+(?:[.,]\d+)?$/.test(value.trim())) return null;
@@ -1295,29 +1307,45 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
     }
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
   };
-  const links = new Set();
-  const feeding = [...list('feeding'), ...list('lactation').filter(entry => entry?.type === 'breastfeed'), ...list('bf_sessions')]
-    .filter(entry => {
-      if (!object(entry)) return false;
-      const link = entry.linkedId;
-      const linked = (typeof link === 'string' || (typeof link === 'number' && Number.isFinite(link))) && Boolean(link);
-      if (linked && links.has(link)) return false;
-      if (linked) links.add(link);
-      return true;
-    }).map(entry => ({ at: present(stamp(entry)), day: recordedDay(entry) }));
-  const sleeps = list('sleep').map(entry => {
-    if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
-    const day = recordedDay(entry);
-    if (Object.hasOwn(entry, 'startTime') || Object.hasOwn(entry, 'endTime')) {
-      const from = stamp({ timestamp: entry.startTime });
-      const to = stamp({ timestamp: entry.endTime });
-      if (from === null || to === null || to < from) return { day, unknown: true,
-        endpointDays: [from, to].filter(value => value !== null).map(dayAt) };
-      return { day, from, to, unknown: false };
-    }
-    const duration = minutes(entry.duration);
-    return { day, duration, unknown: duration === null, endpointDays: [] };
-  });
+  // Reading the records does not depend on `now`, the week or its first day.
+  // A caller that redraws an unchanged diary passes the same `memo` object: the
+  // reading is reused until a record list or the time zone is replaced.
+  const lists = ['feeding', 'lactation', 'bf_sessions', 'sleep'].map(list);
+  const memoKey = [timeZone, ...lists, ...lists.map(rows => rows.length)];
+  const read = () => {
+    const links = new Set();
+    const intake = [...list('feeding'), ...list('lactation').filter(entry => entry?.type === 'breastfeed'), ...list('bf_sessions')]
+      .filter(entry => {
+        if (!object(entry)) return false;
+        const link = entry.linkedId;
+        const linked = (typeof link === 'string' || (typeof link === 'number' && Number.isFinite(link))) && Boolean(link);
+        if (linked && links.has(link)) return false;
+        if (linked) links.add(link);
+        return true;
+      }).map(entry => {
+        const at = stamp(entry);
+        // Only a record without an instant is placed by its calendar day.
+        return { at, day: at === null ? calendar(entry.date) : undefined };
+      });
+    const rest = list('sleep').map(entry => {
+      if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
+      if (Object.hasOwn(entry, 'startTime') || Object.hasOwn(entry, 'endTime')) {
+        const from = stamp({ timestamp: entry.startTime });
+        const to = stamp({ timestamp: entry.endTime });
+        if (from === null || to === null || to < from) return { day: recordedDay(entry), unknown: true,
+          endpointDays: [from, to].filter(value => value !== null).map(dayAt) };
+        return { from, to, unknown: false };
+      }
+      const duration = minutes(entry.duration);
+      return { day: recordedDay(entry), duration, unknown: duration === null, endpointDays: [] };
+    });
+    return { intake, rest };
+  };
+  const reusable = memo?.key?.length === memoKey.length && memo.key.every((value, index) => value === memoKey[index]);
+  const records = reusable ? memo.records : read();
+  if (memo && !reusable) { memo.key = memoKey; memo.records = records; }
+  const feeding = records.intake.map(entry => ({ at: present(entry.at), day: entry.day }));
+  const sleeps = records.rest;
   const union = intervals => {
     const result = [];
     intervals.sort((a, b) => a.from - b.from || a.to - b.to);
@@ -2393,7 +2421,11 @@ class HaBabyTracker extends HTMLElement {
     const pl=this._lang==='pl',noRead=pl?'Brak uprawnień':'No read permission',empty=pl?'Brak wpisu':'No record',notice=this._savedRecordsReadNoticeV3(),hidden=this._hiddenFactV544();
     const why={[noRead]:pl?'Administrator nie udostępnił Ci tych wpisów.':'An administrator has not shared these records with you.',[empty]:pl?'Nie zapisano jeszcze żadnego wpisu. Dodaj pierwszy.':'Nothing saved yet. Add the first record.'};
     const text=(key,value)=>{const node=this.shadowRoot.querySelector('[data-baby-fact="'+key+'"]');if(node&&node.textContent!==value){node.textContent=value;node.title=value===hidden[0]?hidden[1]:why[value]||notice||value;}};
-    const baby=this.getCurrentBaby(),feedNow=Date.now(),latest=feature=>[...(this[feature+'Data'].get(baby)||[])].filter(row=>!(this._historyInstant(row)>feedNow+BABY_CLOCK_SKEW_MS)).sort((a,b)=>(this._historyInstant(b)||0)-(this._historyInstant(a)||0))[0];
+    const baby=this.getCurrentBaby(),feedNow=Date.now(),latest=feature=>{
+      let found,at;
+      for(const row of this[feature+'Data'].get(baby)||[]){const time=this._historyInstant(row)||0;if(!(time>feedNow+BABY_CLOCK_SKEW_MS)&&(at===undefined||time>at)){found=row;at=time;}}
+      return found;
+    };
     for(const category of ['feeding','diapers']){
       if(!this._permissionRuleV53(category,'visible')){text(category,hidden[0]);continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
@@ -2905,7 +2937,7 @@ class HaBabyTracker extends HTMLElement {
         }
         const entryId = event?.data?.entry_id;
         if (!entryId || entryId === this._currentBackendEntryId()) {
-          this._loadBackendData();
+          this._loadBackendData(event?.data?.category);
         }
       }, { type: 'ha_baby_tracker/subscribe' });
     } catch (e) {
@@ -2930,21 +2962,50 @@ class HaBabyTracker extends HTMLElement {
     }).catch(error => console.warn('Baby Tracker: connection recovery read failed', error));
   }
 
-  async _loadBackendData() {
+  // A rebuilt card has already drawn every list; unchanged markup only needs its lists.
+  _redrawV545() {
+    const html = this._lastHtml;
+    this.renderCard();
+    if (this._lastHtml === html) this.updateAllDisplays();
+  }
+
+  // Records of the selected child were read and later changes arrive through
+  // the subscription, so showing another tab needs no new read.
+  _backendCurrentV545() {
+    return !!this._backendAvailable && !!this._backendUnsubEvents && !this._backendLoading && !this._historyLoadFailed
+      && !this._savedRecordsReadNoticeV3() && !!this._currentBackendEntryId() && !this._backendUnreadV545?.size
+      && this._backendConfirmedV541 === this._currentBackendEntryId() + '|' + this._timerAuthorityEpochV3;
+  }
+
+  // `changed` is the category named by an update notice. Only that category is
+  // read again when the others are already confirmed; a category stays unread
+  // until a read of it succeeds, also when a newer read replaces this one.
+  async _loadBackendData(changed = null) {
     const hass = this.hass;
     const entryId = this._currentBackendEntryId();
     if (!this._backendAvailable || !hass?.callWS || !entryId) return;
     const context = this._timerAuthorityV3();
     const request = this._backendLoadSequence = (this._backendLoadSequence || 0) + 1;
+    const everyCategory = ['feeding', 'lactation', 'diapers', 'sleep', 'growth', 'bf_sessions'];
+    const confirmed = this._backendConfirmedV541 === entryId + '|' + this._timerAuthorityEpochV3;
+    // Any reply carries the running timers; read the shortest permitted list for them.
+    const timersOnly = changed === 'running_timers';
+    const partial = confirmed && !this._historyLoadFailed && (timersOnly || everyCategory.includes(changed));
+    const unread = this._backendUnreadV545 = new Set(partial ? this._backendUnreadV545 : everyCategory);
+    if (partial && !timersOnly) unread.add(changed);
     this._backendLoading = true;
     this._historyLoadFailed = false;
     this._syncBackupContextV3();
     this.updateAllDisplays();
     try {
       const baby = this.getCurrentBaby();
-      const allCategories = ['feeding', 'lactation', 'diapers', 'sleep', 'growth', 'bf_sessions'];
-      const categories = allCategories.filter(category => this._featureAllowedV53(category, 'read'));
-      for (const category of allCategories.filter(category => !categories.includes(category))) {
+      const permitted = everyCategory.filter(category => this._featureAllowedV53(category, 'read'));
+      let categories = permitted.filter(category => unread.has(category));
+      if (!categories.length) {
+        const size = category => (category === 'bf_sessions' ? this._bfSessions : this[category + 'Data'].get(baby))?.length || 0;
+        categories = permitted.slice().sort((a, b) => size(a) - size(b)).slice(0, 1);
+      }
+      for (const category of everyCategory.filter(category => !permitted.includes(category))) {
         if (category === 'bf_sessions') this._bfSessions = [];
         else this[category + 'Data'].set(baby, []);
       }
@@ -2974,10 +3035,10 @@ class HaBabyTracker extends HTMLElement {
       });
       this._historyLoadFailed = false;
       this._backendLoading = false;
+      unread.clear();
       this._backendConfirmedV541 = entryId + '|' + this._timerAuthorityEpochV3;
       if (runningTimers) this._applyBackendTimers(runningTimers);
-      this.updateAllDisplays();
-      this.renderCard();
+      this._redrawV545();
     } catch (e) {
       if (request === this._backendLoadSequence && this._timerAuthorityMatchesV3(context)) {
         this._backendConfirmedV541 = null;
@@ -3170,9 +3231,11 @@ class HaBabyTracker extends HTMLElement {
       timers[kind] = action === 'start' ? result.timer : null;
       this._applyBackendTimers(timers);
       if (action === 'stop') {
-        const records = kind === 'sleep' ? (this.sleepData.get(entryId) || []) : this._bfSessions;
-        if (!records.some(entry => entry.id === result.entry.id)) records.push(result.entry);
+        let records = kind === 'sleep' ? (this.sleepData.get(entryId) || []) : this._bfSessions;
+        // Always a new list: derived views are remembered per list.
+        if (!records.some(entry => entry.id === result.entry.id)) records = [...records, result.entry];
         if (kind === 'sleep') this.sleepData.set(entryId, records);
+        else this._bfSessions = records;
       }
       this.updateAllDisplays(); this.updateSleepTimerDisplay(); this.updateBreastfeedingDisplay();
       return true;
@@ -4778,13 +4841,13 @@ ${BABY_FAMILY_CSS}
             <h3 style="margin:0 0 12px;font-size:16px;font-weight:600">${this._lang === 'pl' ? 'Komendy głosowe' : 'Custom Sentences'}</h3>
             <p style="font-size:13px;color:var(--bento-text-secondary,#64748B);margin:0 0 16px">
               ${this._lang === 'pl'
-                ? 'Wygeneruj plik YAML z komendami g\u0142osowymi do sterowania Baby and Lactation Trackerem przez Assist. Skopiuj wygenerowany YAML i wklej do <code>custom_sentences/</code> w folderze konfiguracji HA.'
+                ? 'Wygeneruj plik YAML z komendami g\u0142osowymi do sterowania Baby and Lactation Trackerem przez asystenta głosowego (Assist). Skopiuj wygenerowany YAML i wklej do <code>custom_sentences/</code> w folderze konfiguracji HA.'
                 : 'Generate a YAML file with voice commands to control Baby and Lactation Tracker via Assist. Copy the generated YAML and paste into <code>custom_sentences/</code> in your HA config folder.'}
             </p>
 
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
               <label for="sentenceLangSelect" style="font-size:13px;font-weight:600;color:var(--bento-text,#1e293b)">
-                ${this._lang === 'pl' ? 'J\u0119zyk sentences:' : 'Sentences language:'}
+                ${this._lang === 'pl' ? 'Język komend:' : 'Sentences language:'}
               </label>
               <select id="sentenceLangSelect" style="padding:6px 12px;border-radius:8px;border:1px solid var(--bento-border,#e2e8f0);font-size:13px;background:var(--bento-card,#fff);color:var(--bento-text,#1e293b)">
                 ${this._renderLangOptions()}
@@ -4826,10 +4889,10 @@ ${BABY_FAMILY_CSS}
                     ? 'Skopiuj YAML i utw\u00F3rz plik <code>/config/custom_sentences/{lang}/baby.yaml</code>'
                     : 'Copy YAML and create file <code>/config/custom_sentences/{lang}/baby.yaml</code>'}</li>
                 <li>${this._lang === 'pl'
-                    ? 'Zrestartuj HA lub prze\u0142aduj custom sentences'
+                    ? 'Uruchom ponownie Home Assistant lub wczytaj ponownie własne komendy głosowe'
                     : 'Restart HA or reload custom sentences'}</li>
                 <li>${this._lang === 'pl'
-                    ? 'Testuj w <strong>Developer Tools > Assist</strong>'
+                    ? 'Sprawdź w menu <strong>Ustawienia → Narzędzia → Analizator zdań</strong> (w starszych wersjach: <strong>Narzędzia deweloperskie</strong>)'
                     : 'Test in <strong>Developer Tools > Assist</strong>'}</li>
               </ol>
             </div>
@@ -4840,7 +4903,7 @@ ${BABY_FAMILY_CSS}
               ${this._lang === 'pl' ? 'Integracja z HA' : 'HA Integration'}
             </h3>
             <div style="font-size:12px;line-height:1.8;color:var(--bento-text-secondary,#64748B)">
-              <div><strong>${this._lang === 'pl' ? 'Karta Lovelace:' : 'Lovelace Card:'}</strong>
+              <div><strong>${this._lang === 'pl' ? 'Karta dashboardu:' : 'Lovelace Card:'}</strong>
                 ${this._lang === 'pl'
                   ? 'Integracja Baby and Lactation Tracker rejestruje kart\u0119 automatycznie. Dodaj j\u0105 do dashboardu jako osobn\u0105 kart\u0119:'
                   : 'The Baby and Lactation Tracker integration registers the card automatically. Add it to your dashboard as a standalone card:'}
@@ -4848,7 +4911,7 @@ ${BABY_FAMILY_CSS}
               <pre style="background:#1e293b;color:#e2e8f0;padding:8px;border-radius:6px;font-size:11px;margin:4px 0">type: custom:ha-baby-tracker</pre>
               <div><strong>${this._lang === 'pl' ? 'Zapis danych:' : 'Storage:'}</strong>
                 ${this._lang === 'pl'
-                  ? (this._backendDetectionFailed ? 'Nie potwierdzono połączenia z Home Assistant. Zapis i eksport są wstrzymane; sprawdź połączenie i spróbuj ponownie.' : this._backendAvailable ? 'Dane zapisywane s\u0105 po stronie Home Assistant. Tryb lokalny pozostaje jako fallback bez integracji.' : 'Dane zapisywane s\u0105 lokalnie w przegl\u0105darce. Otwórz <em>Eksport danych (JSON)</em> i sprawdź wybrane pola w podglądzie przed pobraniem.')
+                  ? (this._backendDetectionFailed ? 'Nie potwierdzono połączenia z Home Assistant. Zapis i eksport są wstrzymane; sprawdź połączenie i spróbuj ponownie.' : this._backendAvailable ? 'Dane zapisywane s\u0105 po stronie Home Assistant. Bez integracji karta zapisuje dane tylko w tej przeglądarce.' : 'Dane zapisywane s\u0105 lokalnie w przegl\u0105darce. Otwórz <em>Eksport danych (JSON)</em> i sprawdź wybrane pola w podglądzie przed pobraniem.')
                   : (this._backendDetectionFailed ? 'The connection to Home Assistant was not confirmed. Saving and export are paused; check the connection and try again.' : this._backendAvailable ? 'Data is stored server-side in Home Assistant. Local browser storage remains as the no-backend fallback.' : 'Data is stored locally in your browser. Open <em>Export Data (JSON)</em> and review the selected fields in the preview before downloading.')}
               </div>
             </div>
@@ -4861,7 +4924,7 @@ ${BABY_FAMILY_CSS}
           <summary class="tip-banner-title">\u{1F4A1} ${this._lang === 'pl' ? 'Jak zacz\u0105\u0107?' : 'Getting started'}</summary>
           <ul>
             ${this._lang === 'pl' ? `
-            <li><strong>Zapis danych:</strong> ${this._backendDetectionFailed ? 'Nie potwierdzono połączenia z Home Assistant. Zapis i eksport są wstrzymane; sprawdź połączenie i spróbuj ponownie.' : this._backendAvailable ? 'dane zapisywane s\u0105 po stronie Home Assistant dla skonfigurowanego dziecka.' : 'dane zapisywane s\u0105 lokalnie w przegl\u0105darce (browser-scoped storage). Dane nie synchronizuj\u0105 si\u0119 mi\u0119dzy urz\u0105dzeniami.'}</li>
+            <li><strong>Zapis danych:</strong> ${this._backendDetectionFailed ? 'Nie potwierdzono połączenia z Home Assistant. Zapis i eksport są wstrzymane; sprawdź połączenie i spróbuj ponownie.' : this._backendAvailable ? 'dane zapisywane s\u0105 po stronie Home Assistant dla skonfigurowanego dziecka.' : 'dane zapisywane s\u0105 lokalnie w przegl\u0105darce, tylko na tym urz\u0105dzeniu. Dane nie synchronizuj\u0105 si\u0119 mi\u0119dzy urz\u0105dzeniami.'}</li>
             <li><strong>Zakładki:</strong> wybierz kategorię wpisu pod nagłówkiem. Podsumowania tygodnia znajdziesz w Historii, a zarządzanie dziećmi w Ustawieniach.</li>
             <li><strong>Dziecko:</strong> wybierz dziecko w nagłówku. Przy powtarzających się imionach sprawdź dodatkowy opis. Każde dziecko ma osobne wpisy i statystyki.</li>
             <li><strong>Wykresy:</strong> tygodniowe podsumowanie zapisanych karmień, pieluch i snu oraz osobne wykresy masy (kg) i wzrostu (cm). Wybierz okres i przełącz Wykres/Dane.</li>
@@ -4884,7 +4947,7 @@ ${BABY_FAMILY_CSS}
         </div>
     `;
 
-    const support = this._hass?.user?.is_admin && this.config?.show_support !== false && !supportDismissed() ? ownDonateFooter() : '';
+    const support = this._hass?.user?.is_admin && this.config?.show_support !== false && !supportDismissed() ? ownDonateFooter(this._lang === 'pl') : '';
     if (this._lastHtml === html + support + JSON.stringify(this.babies?.[this.selectedBaby]?.capabilities) + this._formatV53().key && sameFamilyContext) {
       _bindFamilyNavigation(this);
       this._syncDashboardPlacementV53();
@@ -4991,6 +5054,9 @@ ${BABY_FAMILY_CSS}
         // Refresh data for visible tab (fallback to full reload if per-tab loader not defined)
         if (typeof this._updateTabData === 'function') {
           this._updateTabData(this.selectedTab);
+        } else if (this._backendCurrentV545()) {
+          // Same redraw as after a read, without asking the server again.
+          window.setTimeout(() => this._redrawV545(), 0);
         } else if (typeof this._loadData === 'function') {
           this._loadData();
         }
@@ -5089,12 +5155,19 @@ ${BABY_FAMILY_CSS}
     if (key !== this._formatKeyV53) {
       this._formatKeyV53 = key;
       this._formatCacheV53 = createFormatUi.forHass({...h,locale:{...h.locale,language:h.locale?.language || h.language || this._t.locale}});
+      // One label per calendar day; a new key (language, zone, formats) starts empty.
+      const labels = new Map(), calendarDate = this._formatCacheV53.calendarDate;
+      this._formatCacheV53.calendarDate = (day, short = false) => {
+        const label = `${short}|${typeof day}|${day}`;
+        if (!labels.has(label)) labels.set(label, calendarDate(day, short));
+        return labels.get(label);
+      };
     }
     return this._formatCacheV53;
   }
 
   _numericCalendarV53() {
-    return new Intl.DateTimeFormat(this._formatV53().dateLanguage, {timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',numberingSystem:'latn'});
+    return _babyFormatter('DateTimeFormat', this._formatV53().dateLanguage, {timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',numberingSystem:'latn'});
   }
 
   _calendarFieldV53(id, day = '') {
@@ -5148,9 +5221,30 @@ ${BABY_FAMILY_CSS}
   _historyZone() {
     const zone = this.hass?.config?.time_zone;
     if (typeof zone === 'string') {
-      try { new Intl.DateTimeFormat('en', { timeZone: zone }); return zone; } catch (_) {}
+      try { _babyFormatter('DateTimeFormat', 'en', { timeZone: zone }); return zone; } catch (_) {}
     }
     return this._localZoneLabel();
+  }
+
+  // Instant and calendar day of one saved record. Records are replaced, never
+  // edited, so they are remembered per record object until the time zone of
+  // Home Assistant or of this browser changes.
+  _recordTimeV545(entry, zone) {
+    if (!entry || typeof entry !== 'object') return this._readRecordTimeV545(entry, zone);
+    let time = zone.times.get(entry);
+    if (!time) zone.times.set(entry, time = this._readRecordTimeV545(entry, zone));
+    return time;
+  }
+
+  _readRecordTimeV545(entry, zone) {
+    const day = this._entryLocalDay(entry, zone.name);
+    return { instant: this._historyInstant(entry), day, validDay: this._validCalendarDay(day) };
+  }
+
+  _recordZoneV545() {
+    const name = this._historyZone(), key = `${name}|${this._localZoneLabel()}`;
+    if (this._recordZoneCacheV545?.key !== key) this._recordZoneCacheV545 = { key, name, times: new WeakMap(), recent: new WeakMap() };
+    return this._recordZoneCacheV545;
   }
 
   _getHistoryState() {
@@ -5193,20 +5287,25 @@ ${BABY_FAMILY_CSS}
     return null;
   }
 
-  _compareHistoryRowsV53(a, b) {
-      if (a.day !== b.day) return a.day === null ? 1 : b.day === null ? -1 : b.day.localeCompare(a.day);
-      const aTime = a.instant === null ? _asText(a.sources[0].entry.time) : new Intl.DateTimeFormat('en-GB', { timeZone: this._historyZone(), hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(a.instant));
-      const bTime = b.instant === null ? _asText(b.sources[0].entry.time) : new Intl.DateTimeFormat('en-GB', { timeZone: this._historyZone(), hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(b.instant));
+  _compareHistoryRowsV53(a, b, zone = this._historyZone()) {
+      if (a.day !== b.day) return a.day === null ? 1 : b.day === null ? -1 : a.day < b.day ? 1 : -1;
       if (a.instant !== null && b.instant !== null) return b.instant - a.instant || b.index - a.index;
-      return bTime.localeCompare(aTime) || b.index - a.index;
+      const clock = row => row.sortClock ??= row.instant === null ? _asText(row.sources[0].entry.time)
+        : _babyFormatter('DateTimeFormat', 'en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(row.instant));
+      return clock(b).localeCompare(clock(a)) || b.index - a.index;
   }
 
   _recentEntriesV53(entries, limit, measurement = false) {
-    return entries.filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry))
+    const zone = this._recordZoneV545(), key = `${limit}|${measurement}|${entries.length}`;
+    const known = zone.recent.get(entries);
+    if (known?.key === key) return known.rows;
+    const rows = entries.filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry))
       .map((entry, index) => ({ index, sources: [{ entry }],
-        day: this._validCalendarDay(measurement ? entry.date : this._entryLocalDay(entry, this._historyZone())),
-        instant: measurement ? null : this._historyInstant(entry) }))
-      .sort((a, b) => this._compareHistoryRowsV53(a, b)).slice(0, limit).map(row => row.sources[0].entry);
+        day: measurement ? this._validCalendarDay(entry.date) : this._recordTimeV545(entry, zone).validDay,
+        instant: measurement ? null : this._recordTimeV545(entry, zone).instant }))
+      .sort((a, b) => this._compareHistoryRowsV53(a, b, zone.name)).slice(0, limit).map(row => row.sources[0].entry);
+    zone.recent.set(entries, { key, rows });
+    return rows;
   }
 
   _recentClockV53(entry) {
@@ -5218,14 +5317,19 @@ ${BABY_FAMILY_CSS}
   }
 
   _historyRows() {
-    const baby = this.getCurrentBaby();
+    const baby = this.getCurrentBaby(), zone = this._recordZoneV545();
     const rows = [];
     const pairs = new Map();
     const categories = [['feeding', this.feedingData.get(baby)], ['lactation', this.lactationData.get(baby)],
       ['diapers', this.diapersData.get(baby)], ['sleep', this.sleepData.get(baby)],
-      ['growth', this.growthData.get(baby)], ['bf_sessions', this._bfSessions]];
+      ['growth', this.growthData.get(baby)], ['bf_sessions', this._bfSessions]].filter(([category]) =>
+      !this._backendAvailable || (this._featureAllowedV53(category,'read') && this._featureAllowedV53(category,'visible')));
+    // The sorted list is reused until the child, a record list, the time zone
+    // or the permitted categories change. Filters and labels are applied later.
+    const key = [baby, zone, ...categories.flatMap(([category, entries]) => [category, entries, entries?.length])];
+    const known = this._historyRowsCacheV545;
+    if (known?.key.length === key.length && known.key.every((value, index) => value === key[index])) return known.rows;
     categories.forEach(([category, entries]) => {
-      if (this._backendAvailable && (!this._featureAllowedV53(category,'read') || !this._featureAllowedV53(category,'visible'))) return;
       (Array.isArray(entries) ? entries : []).forEach((entry, index) => {
         if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
         const type = category === 'bf_sessions' ? 'breastfeed' : category === 'sleep' ? 'sleep' : _asText(entry.type);
@@ -5237,23 +5341,31 @@ ${BABY_FAMILY_CSS}
         const paired = link && pairs.get(link);
         if (paired && !paired.sources.some(item => item.category === category)) {
           paired.sources.push(source);
-          if (!paired.day) paired.day = this._validCalendarDay(this._entryLocalDay(entry, this._historyZone()));
+          if (!paired.day) paired.day = this._recordTimeV545(entry, zone).validDay;
           return;
         }
         // A growth timestamp is save time; its measurement date is authoritative.
-        const day = this._validCalendarDay(category === 'growth' ? entry.date : this._entryLocalDay(entry, this._historyZone()));
-        const instant = category === 'growth' ? null : this._historyInstant(entry);
+        const day = category === 'growth' ? this._validCalendarDay(entry.date) : this._recordTimeV545(entry, zone).validDay;
+        const instant = category === 'growth' ? null : this._recordTimeV545(entry, zone).instant;
         const row = { key: `${category}:${index}`, category, type, day, instant, sources: [source], index: rows.length };
         rows.push(row);
         if (link && !pairs.has(link)) pairs.set(link, row);
       });
     });
-    return rows.sort((a, b) => this._compareHistoryRowsV53(a, b));
+    rows.sort((a, b) => this._compareHistoryRowsV53(a, b, zone.name));
+    // Record types in the order in which the sorted list first shows them.
+    const types = new Map();
+    for (const row of rows) for (const { category, type } of row.sources) {
+      const value = `${category}:${type}`;
+      if (!types.has(value)) types.set(value, { category, type });
+    }
+    this._historyRowsCacheV545 = { key, rows, types };
+    return rows;
   }
 
   _historyPage() {
     const state = this._getHistoryState();
-    const all = this._historyRows();
+    const all = this._historyRows(), zone = this._historyZone();
     const typed = all.filter(row => state.type === 'all' || row.sources.some(source => `${source.category}:${source.type}` === state.type));
     const undated = typed.filter(row => !row.day).length;
     const invalid = !!((state.from && !this._validCalendarDay(state.from)) || (state.to && !this._validCalendarDay(state.to)) || (state.from && state.to && state.from > state.to));
@@ -5264,8 +5376,8 @@ ${BABY_FAMILY_CSS}
         const from = this._historyInstant({ timestamp: entry.startTime });
         const to = this._historyInstant({ timestamp: entry.endTime });
         if (from !== null && to !== null && to > from) {
-          const first = this._entryLocalDay({ timestamp: from }, this._historyZone());
-          const last = this._entryLocalDay({ timestamp: to - 1 }, this._historyZone());
+          const first = this._entryLocalDay({ timestamp: from }, zone);
+          const last = this._entryLocalDay({ timestamp: to - 1 }, zone);
           return (!state.from || last >= state.from) && (!state.to || first <= state.to);
         }
       }
@@ -5320,7 +5432,7 @@ ${BABY_FAMILY_CSS}
     if (status.textContent !== text) status.textContent = text;
   }
 
-  _historyClockV53(row, { exact = false, repeated = false } = {}) {
+  _historyClockV53(row, { exact = false, repeated = false, ui = this._formatV53() } = {}) {
     if (row.instant === null) {
       const raw = _asText(row.sources[0].entry.time);
       if (exact) return raw;
@@ -5328,11 +5440,10 @@ ${BABY_FAMILY_CSS}
       return match && Number(match[1]) < 24 && Number(match[2]) < 60
         ? `${match[1].padStart(2, '0')}:${match[2]}` : '';
     }
-    const ui=this._formatV53();
     const options = { timeZone:ui.timeZone, hour:'2-digit', minute:'2-digit', hourCycle:ui.hourCycle };
     if (exact) options.second = '2-digit';
     if (exact || repeated) options.timeZoneName = 'shortOffset';
-    return new Intl.DateTimeFormat(ui.clockLanguage, options).format(new Date(row.instant));
+    return _babyFormatter('DateTimeFormat', ui.clockLanguage, options).format(new Date(row.instant));
   }
 
   _historyDayLabelV53(day) {
@@ -5351,7 +5462,7 @@ ${BABY_FAMILY_CSS}
     const unavailable = this._backendDetectionFailed || (!this._backendAvailable && this._backendDetecting) || this._historyLoadFailed || loading;
     const typeSelect = this.shadowRoot.getElementById('historyType');
     const types = new Map();
-    page.all.forEach(row => row.sources.forEach(source => types.set(`${source.category}:${source.type}`, `${this._historyCategoryLabel(source.category)} — ${this._historyTypeLabel(source.category, source.type)}`)));
+    this._historyRowsCacheV545.types.forEach((source, value) => types.set(value, `${this._historyCategoryLabel(source.category)} — ${this._historyTypeLabel(source.category, source.type)}`));
     // Keep a selected type visible after an empty response instead of silently
     // widening the user's filter. Stable options also keep the native popup.
     if (state.type !== 'all' && !types.has(state.type)) types.set(state.type, state.type);
@@ -5373,12 +5484,14 @@ ${BABY_FAMILY_CSS}
         fallback.disabled = false; fallback.focus({ preventScroll: true });
       }
     }
-    const clockInstants = new Map();
+    // Clock times repeated on one day (autumn clock change) show their offset;
+    // only the days on this page can need it.
+    const clockInstants = new Map(), pageDays = new Set(page.rows.map(row => row.day)), ui = this._formatV53();
     for (const row of page.all) {
-      if (row.instant === null) continue;
-      const clockKey = `${row.day}|${this._historyClockV53(row)}`;
+      if (row.instant === null || !pageDays.has(row.day)) continue;
+      const clockKey = `${row.day}|${this._historyClockV53(row, { ui })}`;
       if (!clockInstants.has(clockKey)) clockInstants.set(clockKey, new Set());
-      clockInstants.get(clockKey).add(this._historyClockV53(row, { repeated:true }));
+      clockInstants.get(clockKey).add(this._historyClockV53(row, { repeated:true, ui }));
     }
     let previousDay = Symbol('first');
     this._writeHtmlV541(results, unavailable ? '' : page.rows.length ? page.rows.map(row => {
@@ -5436,7 +5549,7 @@ ${BABY_FAMILY_CSS}
       const instant = new Date(stamp);
       if (timeZone) {
         try {
-          const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
+          const parts = _babyFormatter('DateTimeFormat', 'en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
           const part = type => parts.find(item => item.type === type)?.value;
           return `${part('year')}-${part('month')}-${part('day')}`;
         } catch (_) { /* Preserve the existing browser-day fallback. */ }
@@ -5874,8 +5987,8 @@ ${BABY_FAMILY_CSS}
     if (!listContainer) return;
     const icons = { wet: '💧', dirty: '💩', both: '💧💩' };
 
-    const today = this._entryLocalDay({timestamp:Date.now()}, this._historyZone());
-    const todayDiapers = diapers.filter(d => this._entryLocalDay(d, this._historyZone()) === today);
+    const zone = this._recordZoneV545(), today = this._entryLocalDay({timestamp:Date.now()}, zone.name);
+    const todayDiapers = diapers.filter(d => this._recordTimeV545(d, zone).day === today);
 
     const wetCount = todayDiapers.filter(d => d.type === 'wet' || d.type === 'both').length;
     const dirtyCount = todayDiapers.filter(d => d.type === 'dirty' || d.type === 'both').length;
@@ -5970,8 +6083,11 @@ ${BABY_FAMILY_CSS}
       feeding: { count: 0, volumeMl: null, unknownVolume: 0 },
       diapers: { count: 0, wet: 0, dirty: 0, unknownType: 0 },
       sleep: { count: 0, minutes: null, unknownDuration: 0 } };
+    const zone = this._recordZoneV545();
+    // A session is listed as a copy with its type; its time is remembered for the saved record.
+    const saved = new Map((this._bfSessions || BABY_NO_RECORDS).map(entry => [{ ...entry, type: 'breastfeed' }, entry]));
     const inWeek = entry => {
-      const day = this._validCalendarDay(this._entryLocalDay(entry,this._historyZone()));
+      const day = this._recordTimeV545(saved.get(entry) || entry, zone).validDay;
       if (!day) { result.undated++; return false; }
       return day >= start && day <= end;
     };
@@ -5981,7 +6097,7 @@ ${BABY_FAMILY_CSS}
     const links = new Set(feeding.filter(entry => entry.linkedId).map(entry => entry.linkedId));
     const combined = [...feeding, ...(this.lactationData.get(baby) || []).filter(entry =>
       entry.type === 'breastfeed' && (!entry.linkedId || !links.has(entry.linkedId))),
-      ...(this._bfSessions || []).map(entry => ({ ...entry, type: 'breastfeed' }))];
+      ...saved.keys()];
     const seen = new Set();
     combined.forEach(entry => {
       if (entry.linkedId && seen.has(entry.linkedId)) return;
@@ -6010,7 +6126,7 @@ ${BABY_FAMILY_CSS}
   }
 
   _displayNumber(value) {
-    return value === null ? '—' : new Intl.NumberFormat(this._lang === 'pl' ? 'pl-PL' : 'en-GB', { maximumFractionDigits: 2 }).format(value);
+    return value === null ? '—' : _babyFormatter('NumberFormat', this._lang === 'pl' ? 'pl-PL' : 'en-GB', { maximumFractionDigits: 2 }).format(value);
   }
 
   _localZoneLabel() {
@@ -6044,16 +6160,16 @@ ${BABY_FAMILY_CSS}
   _rhythmModelV53(now = Date.now(), offset = this._weeklyOffset || 0) {
     const baby = this.getCurrentBaby();
     return buildBabyRhythmV53({ now:Number(now), timeZone:this._historyZone(),
-      weekStart:this._rhythmWeekStartV53(), offset,
-      data:{ feeding:this.feedingData.get(baby) || [], lactation:this.lactationData.get(baby) || [],
-        diapers:this.diapersData.get(baby) || [], sleep:this.sleepData.get(baby) || [],
-        growth:this.growthData.get(baby) || [], bf_sessions:this._bfSessions || [],
+      weekStart:this._rhythmWeekStartV53(), offset, memo:this._rhythmMemoV545 ||= {},
+      data:{ feeding:this.feedingData.get(baby) || BABY_NO_RECORDS, lactation:this.lactationData.get(baby) || BABY_NO_RECORDS,
+        diapers:this.diapersData.get(baby) || BABY_NO_RECORDS, sleep:this.sleepData.get(baby) || BABY_NO_RECORDS,
+        growth:this.growthData.get(baby) || BABY_NO_RECORDS, bf_sessions:this._bfSessions || BABY_NO_RECORDS,
         running_timers:{ sleep:this.sleepStartTime ? { startTime:this.sleepStartTime } : null,
           bf:this._bfStartTime ? { startTime:this._bfStartTime } : null } } });
   }
 
   _rhythmTicksV53(day) {
-    const formatter = new Intl.DateTimeFormat('en-GB', { timeZone:this._historyZone(), hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+    const formatter = _babyFormatter('DateTimeFormat', 'en-GB', { timeZone:this._historyZone(), hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
     return [0,6,12,18,24].map(hour => {
       let instant = day.from + hour * 3600000;
       if (hour === 24) instant = day.to;
@@ -6081,7 +6197,7 @@ ${BABY_FAMILY_CSS}
     const elapsedText = elapsed === null ? (pl ? 'Brak zapisanego karmienia' : 'No feeding saved yet') : `${Math.floor(elapsed/60)} h ${elapsed%60} min`;
     const hours = minutes => minutes === null || minutes === undefined ? '—' : this._displayNumber(minutes/60);
     const dayLabel = day => this._formatV53().calendarDate(day,true);
-    const clock = at => this._historyClockV53({ instant:at, sources:[{entry:{}}] }, { repeated:true });
+    const ui = this._formatV53(), clock = at => this._historyClockV53({ instant:at, sources:[{entry:{}}] }, { repeated:true, ui });
     const unknown = pl ? 'Brak pełnego czasu' : 'Complete duration unknown';
     const summary = this._weeklySummary(this._weeklyOffset, new Date(now));
     const ticks = day => this._rhythmTicksV53(day).map(tick => `<span style="left:${tick.percent}%">${tick.label}</span>`).join('');
@@ -6105,7 +6221,7 @@ ${BABY_FAMILY_CSS}
       return `<section class="rhythm-bars" data-rhythm-series="${kind}"><h4>${_esc(label)}</h4><div class="rhythm-columns">${model.days.map((day,i)=>`<div class="rhythm-column" data-rhythm-bar="${day.day}" data-value="${values[i] === null ? '' : values[i]}">
         <span class="rhythm-bar-value">${kind === 'sleep' ? hours(values[i]) : values[i]}</span>
         <div class="rhythm-bar-space"><span class="rhythm-bar ${kind} ${day.isToday || day.isFuture ? 'partial' : ''} ${values[i] === null ? 'unknown' : ''}" style="height:${values[i] === null ? 100 : values[i] === 0 ? 0 : Math.max(2,90*values[i]/max)}%" title="${_esc(this._historyDayLabelV53(day.day))}: ${values[i] === null ? unknown : (kind === 'sleep' ? hours(values[i])+' h' : values[i])}"></span></div>
-        <span>${_esc(new Intl.DateTimeFormat(this._formatV53().dateLanguage,{timeZone:'UTC',weekday:'short'}).format(new Date(day.day+'T12:00:00Z')))}</span></div>`).join('')}</div></section>`;
+        <span>${_esc(_babyFormatter('DateTimeFormat', this._formatV53().dateLanguage,{timeZone:'UTC',weekday:'short'}).format(new Date(day.day+'T12:00:00Z')))}</span></div>`).join('')}</div></section>`;
     };
     const rhythmChanged = this._writeHtmlV541(container, `<div id="babyRhythmV53">
       <div class="rhythm-kpis"><div class="stat-card"><div class="stat-label">${pl ? 'Od karmienia' : 'Since feeding'}</div><div class="stat-value${elapsed === null ? ' is-empty' : ''}">${_esc(elapsedText)}</div>${current.futureFeedingCount ? `<p>${pl ? 'Sprawdź przyszłą datę karmienia.' : 'Check the future feeding date.'}</p>` : ''}</div>
@@ -6131,7 +6247,7 @@ ${BABY_FAMILY_CSS}
 
   _growthNumberV53(value, exact = false) {
     if (value === null) return '—';
-    return new Intl.NumberFormat(this._lang === 'pl' ? 'pl-PL' : 'en-GB',
+    return _babyFormatter('NumberFormat', this._lang === 'pl' ? 'pl-PL' : 'en-GB',
       { minimumFractionDigits:2, maximumFractionDigits:exact ? 20 : 2 }).format(value);
   }
 
@@ -6188,21 +6304,22 @@ ${BABY_FAMILY_CSS}
     const missing = pl ? 'Brak wartości' : 'Missing value';
     const undated = pl ? 'Nieznana data' : 'Unknown date';
     const empty = pl ? 'Brak pomiarów w wybranym okresie' : 'No measurements in this period';
+    const ui = this._formatV53();
     const chartsChanged = this._writeHtmlV541(container, ['weight', 'height'].map(type => {
       const rows = this._growthSeries(type);
       const points = this._growthGeometry(rows);
       const unit = type === 'weight' ? 'kg' : 'cm';
       const name = this._recordTypeLabel(type);
-      const labels = points.map(point => this._formatV53().calendarDate(point.day,true));
+      const labels = points.map(point => ui.calendarDate(point.day,true));
       const valueText = row => row.value === null ? missing : `${this._growthNumberV53(row.value)} ${unit}`;
-      const detail = row => `${this._formatV53().calendarDate(row.day) || undated} · ${row.value === null ? missing : this._growthNumberV53(row.value, true) + ' ' + unit}`;
+      const detail = row => `${ui.calendarDate(row.day) || undated} · ${row.value === null ? missing : this._growthNumberV53(row.value, true) + ' ' + unit}`;
       const selected = this._growthSelection?.baby === this.getCurrentBaby() && this._growthSelection?.type === type
         ? points.find(point => point.index === this._growthSelection.index) : null;
       // Break the line at missing measurements instead of implying interpolation.
       let segment = false;
-      const commands = [];
+      const commands = [], pointByIndex = new Map(points.map(point => [point.index, point]));
       rows.forEach(row => {
-        const point = points.find(item => item.index === row.index);
+        const point = pointByIndex.get(row.index);
         if (!point) { segment = false; return; }
         commands.push(`${segment ? 'L' : 'M'}${point.x},${point.y}`); segment = true;
       });
@@ -6638,7 +6755,7 @@ ${BABY_FAMILY_CSS}
     if (draft.includePrivate) included.push(pl ? 'Imiona i daty urodzenia dzieci — tylko ten eksport' : 'Child names and dates of birth — this export only');
     const excluded = [pl ? 'Notatki, dowolne teksty, identyfikatory HA, urządzeń i wpisów, surowa konfiguracja' : 'Notes, arbitrary text, HA/device/record identifiers and raw configuration',
       pl ? 'Tokeny, użytkownicy, adresy i nieodczytywalne surowe dane przeglądarki' : 'Tokens, users, addresses and unreadable raw browser data'];
-    if (scoped) excluded.push(pl ? 'Dzieci i kategorie bez uprawnień oraz wszystkie cache i starsze dane przeglądarki' : 'Children and categories without permission, and all browser caches and older browser data');
+    if (scoped) excluded.push(pl ? 'Dzieci i kategorie bez uprawnień oraz cała pamięć podręczna i starsze dane przeglądarki' : 'Children and categories without permission, and all browser caches and older browser data');
     if (!draft.includePrivate) excluded.push(pl ? 'Imiona i daty urodzenia dzieci' : 'Child names and dates of birth');
     const payload = { schema: 'ha-baby-tracker-reviewed-export-v1', exportDate: new Date().toISOString(),
       status: 'success', included, excluded, children: children.map(child => ({ alias: alias(identities, child.entry_id, 'Child '),
@@ -6806,8 +6923,8 @@ ${BABY_FAMILY_CSS}
   updateLactationDisplay() {
     const currentBaby = this.getCurrentBaby();
     const entries = this.lactationData.get(currentBaby) || [];
-    const today = this._entryLocalDay({timestamp:Date.now()}, this._historyZone());
-    const todayEntries = entries.filter(e => this._entryLocalDay(e, this._historyZone()) === today);
+    const zone = this._recordZoneV545(), today = this._entryLocalDay({timestamp:Date.now()}, zone.name);
+    const todayEntries = entries.filter(e => this._recordTimeV545(e, zone).day === today);
 
     const totalMl = todayEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const sessionCount = todayEntries.length;
@@ -6831,7 +6948,7 @@ ${BABY_FAMILY_CSS}
           ${e.amount ? ` \u2022 ${_esc(e.amount)} ml` : ''}
           <div style="font-size:12px;color:var(--bento-text-secondary,#64748b)">${_esc(e.notes || '')}</div>
         </div>
-        <div style="font-size:12px;color:var(--bento-text-secondary,#64748b);white-space:nowrap">${_esc(this._recentClockV53(e))}${this._entryLocalDay(e, this._historyZone()) !== today ? ` · ${_esc(this._recentDayV53(e))}` : ''}</div>
+        <div style="font-size:12px;color:var(--bento-text-secondary,#64748b);white-space:nowrap">${_esc(this._recentClockV53(e))}${this._recordTimeV545(e, zone).day !== today ? ` · ${_esc(this._recentDayV53(e))}` : ''}</div>
       </div>
     `).join('') || `<div style="text-align:center;padding:20px;color:var(--bento-text-secondary)">${this._lang === 'pl' ? 'Brak wpisów' : 'No entries'}</div>`);
   }

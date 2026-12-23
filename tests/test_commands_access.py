@@ -51,7 +51,7 @@ class CommandsTests(IsolatedAsyncioTestCase):
                 await self.hook()
             return {'feeding': [{'amount': 100}], 'diapers': [], 'running_timers': {
                 'sleep': {'startTime': 1}, 'bf': {'startTime': 2}}}
-        self.storage.async_get_state = get_state
+        self.storage.async_read_state = get_state
         self.hass = SimpleNamespace(data={'ha_baby_tracker': {'stores': {'a': self.storage}}},
             auth=SimpleNamespace(async_get_user=get_user), state='running')
         self.commands = self.mod.BabyCommands(self.hass, self.storage)
