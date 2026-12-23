@@ -5,11 +5,12 @@
 
 <!-- marketing-gallery -->
 <p align="center">
-  <a href="docs/screenshots/marketing/showcase-01.jpg"><img src="docs/screenshots/marketing/showcase-01-800.jpg" alt="The week at a glance" width="400"></a>
-  <a href="docs/screenshots/marketing/showcase-02.jpg"><img src="docs/screenshots/marketing/showcase-02-800.jpg" alt="Growth on track" width="400"></a><br>
-  <a href="docs/screenshots/marketing/showcase-03.jpg"><img src="docs/screenshots/marketing/showcase-03-800.jpg" alt="Sleep, timed" width="400"></a>
-  <a href="docs/screenshots/marketing/showcase-04.jpg"><img src="docs/screenshots/marketing/showcase-04-800.jpg" alt="Feeding and pumping" width="400"></a>
+  <a href="docs/screenshots/marketing/showcase-01.jpg"><img src="docs/screenshots/marketing/showcase-01-800.jpg" alt="Seven days of saved sleep and feeding times on one daily timeline" width="400"></a>
+  <a href="docs/screenshots/marketing/showcase-02.jpg"><img src="docs/screenshots/marketing/showcase-02-800.jpg" alt="Weight and height charts over six months" width="400"></a><br>
+  <a href="docs/screenshots/marketing/showcase-03.jpg"><img src="docs/screenshots/marketing/showcase-03-800.jpg" alt="Running sleep timer and today's sleep total" width="400"></a>
+  <a href="docs/screenshots/marketing/showcase-04.jpg"><img src="docs/screenshots/marketing/showcase-04-800.jpg" alt="List of pumping and breastfeeding sessions with side and duration" width="400"></a>
 </p>
+<p align="center"><sub>Pictures are rendered from the card with sample data for a made-up child.</sub></p>
 <!-- /marketing-gallery -->
 
 Track feedings, lactation, diapers, sleep, and growth for each child in Home Assistant.
@@ -129,52 +130,18 @@ before starting another export.
 
 ## Screenshots
 
-Version 5.3 candidate, installed in Home Assistant with a synthetic QA child.
-Tile opens the diary, Compact keeps three labelled entry actions, and Full
-retains every journal tab. The mobile images show the top 720 pixels of a
-390×800 viewport; lower entry forms remain available by scrolling.
+The card with sample data for a made-up child, rendered from the bundled card file
+outside Home Assistant.
 
-| English · light | Polski · dark |
-|---|---|
-| ![Tile, Compact and Full, English light](docs/screenshots/card-variants-light.png) | ![Kafelek, Kompaktowy i pełny dziennik, Polski dark](docs/screenshots/card-variants-dark.png) |
+**Tile**, **Compact** and **Full diary** views (the top of the Full diary is shown):
 
-![Seven-day rhythm aligned with the hour axis](docs/screenshots/card-rhythm-light.png)
+![Tile, Compact and Full diary views, light theme in English](docs/screenshots/card-variants-light.png)
 
-The rhythm uses saved sleep intervals and feeding times. Current/future days
-and incomplete coverage remain explicit; synthetic samples do not establish
-continuous diary coverage. Images are unmodified native captures. See
-[image provenance](docs/screenshots/manifest-v53.json).
+![Tile, Compact and Full diary views, dark theme in Polish](docs/screenshots/card-variants-dark.png)
 
-<details>
-<summary>Archived version 5.1 screenshots</summary>
+**Daily rhythm** in History: saved sleep and feeding times for seven days.
 
-| Light | Dark |
-|---|---|
-| ![Feeding tab, light theme](docs/screenshots/card-feeding-light.png) | ![Feeding tab, dark theme](docs/screenshots/card-feeding-dark.png) |
-
-*Version 5.1 on installed Home Assistant with synthetic QA Alex and QA Sam
-profiles: English light and Polish dark views, saved-record weekly summaries,
-active breastfeeding timer, entry form and recent feedings. No household data
-appears in these images. Dark mode follows your Home Assistant theme.*
-
-<details>
-<summary>Growth, complete history and reviewed export</summary>
-
-| Separate weight and height charts | The same measurements as data |
-|---|---|
-| ![Weight in kg and height in cm, with dated gaps](docs/screenshots/card-growth-light.png) | ![Matching measurement dates, values and missing records](docs/screenshots/card-growth-data-light.png) |
-
-| History with active timers and filters | Exact export preview, private fields off |
-|---|---|
-| ![Complete saved history, active timers and older results](docs/screenshots/card-history-light.png) | ![Native JSON export review with included and excluded fields](docs/screenshots/card-export-light.png) |
-
-The history timers remain visible while filtering saved records. Missing growth
-values stay explicit in Data and break chart lines instead of becoming zero.
-The export preview shows the exact reviewed file before Save.
-
-</details>
-
-</details>
+![Seven-day rhythm of sleep and feeding aligned with the hour axis](docs/screenshots/card-rhythm-light.png)
 
 ## What changed in v5
 
