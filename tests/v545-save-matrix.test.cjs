@@ -402,7 +402,12 @@ test('the bar of an Undo that is always refused can be closed and does not come 
  const {f,server}=await start(t,[{}]);server.normal=true;let card=f.card;fillFeeding(card);at(card,'addFeedingBtn').click();await wait();
  assert.equal(floating(card).querySelectorAll('button').length,1,'an ordinary Undo ends by itself');
  server.write=()=>{throw error('unauthorized');};
- for(let i=0;i<2;i++){floating(card).querySelector('button').click();await wait();}
+ const view=card.ownerDocument.defaultView,clear=view.clearTimeout,own=[];
+ for(let i=0;i<2;i++){
+  const button=floating(card).querySelector('button'),cleared=[];view.clearTimeout=id=>{cleared.push(id);clear.call(view,id);};
+  button.click();view.clearTimeout=clear;own.push(cleared[0]);await wait();
+ }
+ assert.ok(own[0]!==true&&own[0],'the first tap clears the timer of its bar');assert.equal(own[1],0,'the failed bar has none; true would clear timer 1 of the page');
  const [undo,close]=floating(card).querySelectorAll('button');assert.equal(undo.textContent,'Undo');assert.equal(close.textContent,'Close');
  close.click();assert.equal(floating(card),null);card._lastHtml='';card.renderCard();assert.equal(floating(card),null,'a redraw');
  card.remove();await wait();card=await again(t,f,{});assert.equal(floating(card),null,'a new card');assert.equal(server.kept.a.length,2);

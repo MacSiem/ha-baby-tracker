@@ -3358,7 +3358,7 @@ class HaBabyTracker extends HTMLElement {
     box.append(failed?pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.':pl?'Zapisano wpis.':'Entry saved.',button);button.type='button';button.textContent=pl?'Cofnij':'Undo';button.style.whiteSpace='nowrap';button.style.flex='none';
     const say=(card,left)=>card._offerUndoV544(records,baby,card._timerAuthorityV3(),left);
     this._saidV545(say);
-    const timer=failed||window.setTimeout(()=>box.remove(),left);
+    const timer=failed?0:window.setTimeout(()=>box.remove(),left);
     button.addEventListener('click',async()=>{
       if(button.disabled||!this._sameReaderV545(context))return;button.disabled=true;window.clearTimeout(timer);this._unsayV545();
       const done=await this._undoSavedV545(records,baby);box.remove();
