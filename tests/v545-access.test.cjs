@@ -185,3 +185,15 @@ test('while Home Assistant starts the card says so instead of naming missing per
  assert.match(f.card.shadowRoot.textContent,/not connected yet/);assert.doesNotMatch(f.card.shadowRoot.textContent,/No permission to run/);
  f.server.registered=true;f.server.state='RUNNING';await f.advance(5000);assert.deepEqual(f.kids(),['a']);assert.doesNotMatch(f.card.shadowRoot.textContent,/not connected yet/);
 });
+
+const unreadable=[{entry_id:'b',reason:'damaged',message:{en:'The diary cannot be read<b>: Ola.',pl:'Nie można odczytać dziennika: Ola.'}}];
+test('a diary file that cannot be read is named on the card instead of an empty diary',async t=>{
+ const text=f=>[...f.card.shadowRoot.querySelectorAll('p')].map(p=>p.textContent).join(' ');
+ let f=await open(t,{kids:['b'],cfg:[{child:'b'}]});assert.deepEqual(f.kids(),['b']);
+ f.server.kids=[];f.server.unreadable=unreadable;await f.notice();
+ assert.match(text(f),/The diary cannot be read<b>: Ola/);assert.doesNotMatch(text(f),/unavailable|No children/);assert.equal(f.card.shadowRoot.querySelector('#addDiapersBtn'),null);
+ f.server.kids=['b'];f.server.unreadable=[];await f.notice();assert.deepEqual(f.kids(),['b']);assert.doesNotMatch(text(f),/cannot be read/);
+ f=await open(t,{kids:[]});assert.match(text(f),/No children/);f.server.unreadable=unreadable;await f.advance(MIN);assert.match(text(f),/cannot be read/,'also without a notice');
+ f=await open(t);f.server.unreadable=unreadable;await f.notice();assert.deepEqual(f.kids(),['a']);assert.match(text(f),/cannot be read/,'next to a child that works');
+ f=await open(t,{cfg:[{child:'a'}]});f.server.unreadable=unreadable;await f.notice();assert.doesNotMatch(text(f),/cannot be read/,'not on the card of another child');
+});

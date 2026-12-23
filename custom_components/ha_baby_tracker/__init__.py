@@ -12,7 +12,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
@@ -24,6 +24,7 @@ from .const import (
     DATA_REMINDERS,
     DATA_SERVICES_REGISTERED,
     DATA_STORES,
+    DATA_UNREADABLE,
     DATA_WS_REGISTERED,
     DOMAIN,
     EVENT_ENTRY_ADDED,
@@ -60,6 +61,7 @@ from .frontend import (
     async_unregister_card,
     async_unregister_panel,
 )
+from .safe_store import StoreUnreadableError
 from .storage import BabyTrackerStorage, storage_issue_id
 from .notifications import ReminderNotifier, async_remove_reminders
 from .retained import (
@@ -182,13 +184,6 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
     bucket = hass.data.setdefault(DOMAIN, {})
     stores = bucket.setdefault(DATA_STORES, {})
 
-    storage = BabyTrackerStorage(hass, entry.entry_id)
-    await storage.async_load()
-    await _async_retained_on_setup(hass, entry, storage)
-    stores[entry.entry_id] = storage
-
-    _async_register_child_device(hass, entry)
-
     if not bucket.get(DATA_WS_REGISTERED):
         async_register_commands(hass)
         bucket[DATA_WS_REGISTERED] = True
@@ -205,6 +200,28 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
         if not bucket.get(DATA_PANEL_REGISTERED):
             bucket[DATA_PANEL_REGISTERED] = await async_register_panel(hass)
     _async_register_services(hass)
+
+    # The card is served by now, so it can say what is wrong with the files.
+    storage = BabyTrackerStorage(hass, entry.entry_id)
+    unreadable = bucket.setdefault(DATA_UNREADABLE, {})
+    try:
+        await storage.async_load()
+        await storage.async_get_feature_access()
+        await _async_retained_on_setup(hass, entry, storage)
+    except StoreUnreadableError as err:
+        if unreadable.get(entry.entry_id) != (err.reason, err.what):
+            unreadable[entry.entry_id] = (err.reason, err.what)
+            _notify_children_changed(hass)
+        raise ConfigEntryNotReady(
+            str(err), translation_domain=DOMAIN, translation_key=f"{err.what}_{err.reason}") from err
+    except ValueError as err:
+        raise ConfigEntryNotReady(str(err)) from err
+    unreadable.pop(entry.entry_id, None)
+    stores[entry.entry_id] = storage
+    # A file that becomes unreadable later: the reload ends in the error above.
+    storage.on_unreadable = lambda: hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    _async_register_child_device(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
@@ -257,6 +274,15 @@ def _notify_children_changed(hass: HomeAssistant) -> None:
     async_dispatcher_send(hass, SIGNAL_CHILDREN_CHANGED)
 
 
+@callback
+def _release_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    bucket = hass.data.get(DOMAIN, {})
+    bucket.get(DATA_PANEL_REQUESTERS, set()).discard(entry.entry_id)
+    if not bucket.get(DATA_PANEL_REQUESTERS) and bucket.get(DATA_PANEL_REGISTERED):
+        async_unregister_panel(hass)
+        bucket[DATA_PANEL_REGISTERED] = False
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a child, preserving shared state when platform unload fails."""
     async with _lifecycle_lock(hass):
@@ -280,10 +306,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 bucket[DATA_FRONTEND_REGISTERED] = False
                 bucket.pop(DATA_FRONTEND_CLEANUP_PENDING, None)
         stores.pop(entry.entry_id, None)
-        bucket.get(DATA_PANEL_REQUESTERS, set()).discard(entry.entry_id)
-        if not bucket.get(DATA_PANEL_REQUESTERS) and bucket.get(DATA_PANEL_REGISTERED):
-            async_unregister_panel(hass)
-            bucket[DATA_PANEL_REGISTERED] = False
+        _release_panel(hass, entry)
         if entry.disabled_by is not None:
             _notify_children_changed(hass)
         _LOGGER.debug("HA Baby Tracker unloaded child %s (%s)", entry.title, entry.entry_id)
@@ -296,6 +319,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     The copy can be restored by adding the child again within RETAINED_DAYS.
     If the copy cannot be saved, the child's files stay on disk untouched.
     """
+    hass.data.get(DOMAIN, {}).get(DATA_UNREADABLE, {}).pop(entry.entry_id, None)
+    _release_panel(hass, entry)
     _notify_children_changed(hass)
     storage = BabyTrackerStorage(hass, entry.entry_id)
     try:

@@ -28,6 +28,7 @@ from .const import (
 )
 from .notifications import async_send_test, available_notify_services
 from .model import RETAINED_DAYS, retained_option_label
+from .safe_store import StoreUnreadableError
 from .retained import CONF_RESTORE_DIARY, async_list_retained
 
 CONF_DATE_OF_BIRTH = "date_of_birth"
@@ -49,12 +50,16 @@ class BabyTrackerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Handle the user setup step."""
+        errors: dict[str, str] = {}
         if self._retained is None:
             # A diary kept from a removed child can be restored (5.4.4).
-            self._retained = await async_list_retained(self.hass)
+            try:
+                self._retained = await async_list_retained(self.hass)
+            except StoreUnreadableError:
+                self._retained = {}
+                errors["base"] = "kept_diaries_unreadable"
             if self._retained:
                 return await self.async_step_restore()
-        errors: dict[str, str] = {}
         restoring = self._retained.get(self._restore_id) if self._restore_id else None
 
         if user_input is not None:

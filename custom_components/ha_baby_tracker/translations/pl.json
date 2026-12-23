@@ -30,7 +30,8 @@
     },
     "error": {
       "name_required": "Podaj imię dziecka.",
-      "name_exists": "Inne dziecko ma już to imię."
+      "name_exists": "Inne dziecko ma już to imię.",
+      "kept_diaries_unreadable": "Nie można odczytać dzienników zachowanych po usuniętych dzieciach, więc nie da się ich tu wybrać. Ich plik jest zachowany. Aby przywrócić dziennik, przerwij, napraw plik (README: Nie można odczytać pliku dziennika) i dodaj dziecko ponownie. Zatwierdź, aby zacząć nowy, pusty dziennik."
     },
     "abort": {
       "already_configured": "Dziecko o tej nazwie jest już skonfigurowane.",
@@ -418,6 +419,18 @@
     },
     "sleep_action_required": {
       "message": "Wybierz akcję start albo stop albo podaj początek i koniec snu."
+    },
+    "diary_damaged": {
+      "message": "Plik dziennika jest uszkodzony. Home Assistant zachował go pod inną nazwą. Przywróć kopię zapasową albo potwierdź komunikat w Problemach, aby zacząć pusty dziennik."
+    },
+    "diary_unreadable": {
+      "message": "Nie można odczytać pliku dziennika (uprawnienia, błąd dysku lub nowsza wersja). Plik nie został zmieniony."
+    },
+    "access_damaged": {
+      "message": "Plik z zasadami dostępu jest uszkodzony. Home Assistant zachował go pod inną nazwą. Przywróć kopię zapasową albo potwierdź komunikat w Problemach, aby zacząć z domyślnymi zasadami."
+    },
+    "access_unreadable": {
+      "message": "Nie można odczytać pliku z zasadami dostępu (uprawnienia, błąd dysku lub nowsza wersja). Plik nie został zmieniony."
     }
   }
 }

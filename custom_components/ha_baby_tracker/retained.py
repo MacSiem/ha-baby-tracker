@@ -28,6 +28,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .safe_store import DAMAGED, SafeStore, StoreUnreadableError
 from .model import RETAINED_DAYS, diary_entry_count, diary_is_empty, normalize_state, retained_is_expired
 
 _LOGGER = logging.getLogger(__name__)
@@ -76,8 +77,18 @@ def _lock(hass: HomeAssistant) -> asyncio.Lock:
     return hass.data[_LOCK]
 
 
-def _store(hass: HomeAssistant) -> Store:
-    return Store(hass, RETAINED_STORE_VERSION, RETAINED_STORE_KEY, private=True, atomic_writes=True)
+def _is_retained(data: Any) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("diaries"), dict) \
+        and all(isinstance(item, dict) for item in data["diaries"].values())
+
+
+def _store(hass: HomeAssistant) -> SafeStore:
+    return SafeStore(hass, RETAINED_STORE_VERSION, RETAINED_STORE_KEY, valid=_is_retained)
+
+
+def _mark_store(hass: HomeAssistant) -> Store:
+    """Which file this module wrote last, so that one put back from a backup is recognized."""
+    return Store(hass, 1, f"{RETAINED_STORE_KEY}_mark", private=True, atomic_writes=True)
 
 
 def _utcnow() -> datetime:
@@ -86,9 +97,7 @@ def _utcnow() -> datetime:
 
 async def _load(hass: HomeAssistant) -> dict[str, Any]:
     raw = await _store(hass).async_load()
-    diaries = raw.get("diaries") if isinstance(raw, dict) else None
-    return {"diaries": {str(key): value for key, value in diaries.items() if isinstance(value, dict)}
-            if isinstance(diaries, dict) else {}}
+    return {"diaries": dict(raw["diaries"]) if raw else {}}
 
 
 async def _save(hass: HomeAssistant, data: dict[str, Any]) -> None:
@@ -96,10 +105,9 @@ async def _save(hass: HomeAssistant, data: dict[str, Any]) -> None:
     if not data["diaries"]:
         await store.async_remove()
         return
-    await store.async_save(data)
-    # Confirm with a fresh Store, as for the child's own records.
-    if await _store(hass).async_load() != data:
-        raise ValueError("Retained diary save could not be confirmed")
+    # Confirmed with a fresh Store, as for the child's own records.
+    await store.async_save_confirmed(data)
+    await _mark_store(hass).async_save({"file": store.mark})
 
 
 async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: Any,
@@ -120,7 +128,12 @@ async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: A
     }
     diary_id = uuid4().hex
     async with _lock(hass):
-        data = await _load(hass)
+        try:
+            data = await _load(hass)
+        except StoreUnreadableError as err:
+            if err.reason != DAMAGED:
+                raise
+            data = {"diaries": {}}  # Home Assistant keeps the damaged file under another name
         data["diaries"][diary_id] = item
         await _save(hass, data)
     _create_issue(hass, diary_id, item)
@@ -173,15 +186,20 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
 
     A copy whose issue was shown but no longer exists was confirmed for deletion
     in Repairs while Baby Tracker was not loaded (no child left), so it goes now.
+    A file that Baby Tracker did not write itself was put back by the user: its
+    copies get their issue again instead.
     """
     registry = ir.async_get(hass)
     async with _lock(hass):
-        data = await _load(hass)
+        store = _store(hass)
+        data = {"diaries": dict((await store.async_load() or {"diaries": {}})["diaries"])}
+        mark = await _mark_store(hass).async_load()
+        own = isinstance(mark, dict) and mark.get("file") == store.mark
         confirmed, created = [], False
         for diary_id, item in data["diaries"].items():
             if registry.async_get_issue(DOMAIN, retained_issue_id(diary_id)) is not None:
                 continue
-            if item.get("issue"):
+            if item.get("issue") and own:
                 confirmed.append(diary_id)
             else:
                 item["issue"] = created = True

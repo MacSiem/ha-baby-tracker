@@ -6,6 +6,7 @@ from homeassistant.util import dt as dt_util
 from .commands import notify_update
 from .const import signal_child_updated
 from .native import BabyNativeEntity
+from .safe_store import StoreUnreadableError
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -28,7 +29,12 @@ class SleepSwitch(BabyNativeEntity, SwitchEntity):
         self.hass.async_create_task(self._refresh())
 
     async def _refresh(self):
-        state = await self.storage.async_read_state()
+        try:
+            state = await self.storage.async_read_state()
+        except StoreUnreadableError:
+            self._attr_available = False  # the child is being reloaded and shows why
+            self.async_write_ha_state()
+            return
         self._attr_is_on = bool(state['running_timers'].get('sleep'))
         self.async_write_ha_state()
 

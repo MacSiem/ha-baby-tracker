@@ -28,7 +28,7 @@ async function open(t,{cards=1,kids=['a'],cfg=[],components,before}={}) {
  const callWS=async r=>{
   if(r.type==='get_config')return {state:server.state,components:server.registered?['ha_baby_tracker']:[]};
   server.log.push(r.type.split('/')[1]);if(!server.registered)unknown();
-  if(r.type.endsWith('list_children'))return {version:'5.4.5',children:(server.loaded?server.kids:[]).map(id=>({entry_id:id,name:id==='a'?'Ala':'Ola',date_of_birth:'2026-01-01',capabilities:{revision:0,can_manage:false,features:structuredClone(server.features)}}))};
+  if(r.type.endsWith('list_children'))return {version:'5.4.5',...(server.unreadable?{unreadable:server.unreadable}:{}),children:(server.loaded?server.kids:[]).map(id=>({entry_id:id,name:id==='a'?'Ala':'Ola',date_of_birth:'2026-01-01',capabilities:{revision:0,can_manage:false,features:structuredClone(server.features)}}))};
   if(server.denied.includes(r.entry_id))refuse('unauthorized');if(!server.loaded||!server.kids.includes(r.entry_id))refuse('invalid_payload');
   if(!r.type.endsWith('get_data'))return server.write(r);
   if(!server.features[r.category==='bf_sessions'?'feeding':r.category].read)refuse('unauthorized');

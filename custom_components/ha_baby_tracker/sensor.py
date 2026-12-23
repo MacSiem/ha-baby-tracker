@@ -22,6 +22,7 @@ from .model import (
     entry_timestamp_ms,
     last_entry_datetime,
 )
+from .safe_store import StoreUnreadableError
 from .storage import BabyTrackerStorage
 from .daily import daily_summary, feeding_records
 
@@ -104,7 +105,10 @@ class BabyTrackerSensorBase(SensorEntity):
 
     async def async_refresh(self) -> None:
         """Refresh from Store and write state."""
-        await self.async_update()
+        try:
+            await self.async_update()
+        except StoreUnreadableError:
+            self._attr_available = False  # the child is being reloaded and shows why
         self.async_write_ha_state()
 
 

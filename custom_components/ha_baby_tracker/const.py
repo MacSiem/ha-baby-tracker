@@ -55,3 +55,5 @@ CONF_FEEDING_REMINDER = "feeding_reminder_hours"
 CONF_DIAPER_REMINDER = "diaper_reminder_hours"
 CONF_NOTIFY_SERVICES = "notify_services"
 DATA_REMINDERS = "reminders"
+# Children whose diary or access file cannot be read: {entry_id: (reason, what)}.
+DATA_UNREADABLE = "unreadable"

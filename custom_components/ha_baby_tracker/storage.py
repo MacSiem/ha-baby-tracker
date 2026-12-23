@@ -11,10 +11,10 @@ from typing import Any
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, STORAGE_VERSION
 from .feature_access import default_feature_access, validate_feature_access
+from .safe_store import SafeStore, StoreUnreadableError
 from .model import (
     CATEGORIES,
     CATEGORY_BF_SESSIONS,
@@ -56,6 +56,11 @@ CATEGORY_LABELS = {
 RECENT_SAVES_LIMIT = 20
 
 
+def _is_diary(data: Any) -> bool:
+    return isinstance(data, dict) and all(
+        isinstance(data.get(category), (list, type(None))) for category in CATEGORIES)
+
+
 def storage_issue_id(entry_id: str) -> str:
     """Return the Repairs issue ID for one child's storage capacity."""
     return f"{ISSUE_STORAGE_NEAR_LIMIT}_{entry_id}"
@@ -68,14 +73,13 @@ class BabyTrackerStorage:
         """Bind storage to a Home Assistant instance and config entry."""
         self.hass = hass
         self.entry_id = entry_id
-        self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}",
-            private=True, atomic_writes=True,
-        )
+        self._store = SafeStore(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}", valid=_is_diary)
         self._lock = asyncio.Lock()
         self.command_lock = asyncio.Lock()
         self._policy_lock = asyncio.Lock()
-        self._policy_store = Store(hass, 1, f"{DOMAIN}.{entry_id}.access", private=True, atomic_writes=True)
+        self._policy_store = SafeStore(hass, 1, f"{DOMAIN}.{entry_id}.access", what="access")
+        # Called once when a loaded child's file can no longer be read.
+        self.on_unreadable = None
         self._policy_data = None
         self._data: dict[str, Any] | None = None
         self._capacity_key: tuple | None = None
@@ -344,11 +348,13 @@ class BabyTrackerStorage:
             current = await self._ensure_loaded_locked()
             if not diary_is_empty(current):
                 return False
+            # The access rules first: a restore that stops halfway is repeated
+            # only while the child has no records.
+            if isinstance(access, dict):
+                async with self._policy_lock:
+                    self._policy_data = None
+                    await self._policy_store.async_save_confirmed(deepcopy(access))
             await self._async_save_locked(normalize_state(state))
-        if isinstance(access, dict):
-            async with self._policy_lock:
-                await self._policy_store.async_save(deepcopy(access))
-                self._policy_data = None
         return True
 
     async def async_remove(self) -> None:
@@ -363,8 +369,14 @@ class BabyTrackerStorage:
     async def async_get_feature_access(self):
         """Independent per-child policy; unreadable/invalid data never grants defaults."""
         async with self._policy_lock:
+            try:
+                if self._policy_data is not None and await self._policy_store.async_replaced():
+                    self._policy_data = None
+                raw = await self._policy_store.async_load() if self._policy_data is None else None
+            except StoreUnreadableError:
+                self._report_unreadable()
+                raise
             if self._policy_data is None:
-                raw = await self._policy_store.async_load()
                 self._policy_data = deepcopy(raw) if raw is not None else {"policy": default_feature_access(), "revision": 0}
             raw = self._policy_data
             try:
@@ -391,11 +403,7 @@ class BabyTrackerStorage:
                 raise ValueError("Cannot save while Home Assistant is stopping")
             candidate = {"policy": clean, "revision": expected_revision + 1}
             try:
-                await self._policy_store.async_save(candidate)
-                saved = await Store(self.hass, 1, f"{DOMAIN}.{self.entry_id}.access",
-                    private=True, atomic_writes=True).async_load()
-                if saved != candidate:
-                    raise ValueError("Policy save could not be confirmed")
+                await self._policy_store.async_save_confirmed(candidate)
             except (HomeAssistantError, OSError, ValueError) as err:
                 self._policy_data = None
                 raise ValueError("Policy save failed; reload before retry") from err
@@ -405,11 +413,23 @@ class BabyTrackerStorage:
 
     async def _ensure_loaded_locked(self) -> dict[str, Any]:
         """Load storage while the caller holds the lock."""
+        try:
+            if self._data is not None and await self._store.async_replaced():
+                # A copy from a backup was put back while Home Assistant runs.
+                self._data = None
+            loaded = await self._store.async_load() if self._data is None else None
+        except StoreUnreadableError:
+            self._report_unreadable()
+            raise
         if self._data is None:
-            loaded = await self._store.async_load()
             self._data = normalize_state(loaded)
             self._sync_capacity_issue(self._data)
         return self._data
+
+    def _report_unreadable(self) -> None:
+        report, self.on_unreadable = self.on_unreadable, None
+        if report is not None:
+            report()
 
     async def _async_save_locked(self, data: dict[str, Any]) -> None:
         """Acknowledge a mutation only after Store can read back the saved state."""
@@ -418,15 +438,7 @@ class BabyTrackerStorage:
         if self.hass.state is CoreState.stopping:
             raise ValueError("Cannot save while Home Assistant is stopping")
         try:
-            await self._store.async_save(data)
-            # A fresh Store cannot return this instance's pending write buffer.
-            # async_save invalidates HA's preload cache before attempting a write.
-            persisted = await Store(
-                self.hass, STORAGE_VERSION, f"{DOMAIN}.{self.entry_id}",
-                private=True, atomic_writes=True,
-            ).async_load()
-            if persisted != data:
-                raise ValueError("Storage save could not be confirmed")
+            await self._store.async_save_confirmed(data)
         except (HomeAssistantError, OSError, ValueError) as err:
             self._data = None
             raise ValueError("Storage save failed; retry after checking Home Assistant storage") from err

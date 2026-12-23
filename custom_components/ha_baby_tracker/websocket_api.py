@@ -15,6 +15,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 
 from .const import (
     DATA_STORES,
+    DATA_UNREADABLE,
     DOMAIN,
     EVENT_ENTRY_ADDED,
     SIGNAL_CHILDREN_CHANGED,
@@ -24,6 +25,34 @@ from .const import (
 from .model import CATEGORIES, TIMER_BF, TIMER_SLEEP, summarize_migration_plan, validate_entry_payload
 from .storage import BabyTrackerStorage, plan_local_migration
 from .commands import Actor, BabyCommands, notify_update
+
+
+_WAY_OUT = {
+    ("damaged", "en"): " Home Assistant kept the damaged file. An administrator can put back a copy from a backup, or"
+        " start {fresh} by confirming the notice in Settings → System → Repairs, and then use Reload in"
+        " Settings → Devices & services → Baby Tracker.",
+    ("damaged", "pl"): " Home Assistant zachował uszkodzony plik. Administrator może przywrócić go z kopii zapasowej albo"
+        " zacząć {fresh}, potwierdzając komunikat w Ustawienia → System → Problemy, a potem wybrać Wczytaj ponownie w"
+        " Ustawienia → Urządzenia oraz usługi → Baby Tracker.",
+    ("unreadable", "en"): " The file is unchanged and nothing is saved until it can be read: check its permissions and"
+        " the disk, or update Baby Tracker if a newer version wrote it. The card tries again by itself.",
+    ("unreadable", "pl"): " Plik jest bez zmian i nic nie jest zapisywane, dopóki nie da się go odczytać: sprawdź jego"
+        " uprawnienia i dysk albo zaktualizuj Baby Tracker, jeśli zapisała go nowsza wersja. Karta sama spróbuje ponownie.",
+}
+_CANNOT_READ = {
+    ("diary", "en"): ("The diary cannot be read{name}.", "an empty diary"),
+    ("diary", "pl"): ("Nie można odczytać dziennika{name}.", "pusty dziennik"),
+    ("access", "en"): ("The access rules cannot be read{name}.", "with the default access rules"),
+    ("access", "pl"): ("Nie można odczytać zasad dostępu{name}.", "z domyślnymi zasadami dostępu"),
+}
+UNREADABLE_TEXTS = {
+    (what, reason): {
+        language: _CANNOT_READ[what, language][0] + _WAY_OUT[reason, language].replace(
+            "{fresh}", _CANNOT_READ[what, language][1])
+        for language in ("en", "pl")
+    }
+    for what in ("diary", "access") for reason in ("damaged", "unreadable")
+}
 
 
 def _stores(hass: HomeAssistant) -> dict[str, BabyTrackerStorage]:
@@ -103,6 +132,19 @@ def _ws_subscribe(
     connection.send_result(msg["id"])
 
 
+def _unreadable_children(hass: HomeAssistant, user) -> list[dict[str, Any]]:
+    """Children whose files cannot be read, with the text for the card; names only for administrators."""
+    children = []
+    for entry_id, (reason, what) in hass.data[DOMAIN].get(DATA_UNREADABLE, {}).items():
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.disabled_by is not None or user is None or user.is_active is not True:
+            continue
+        name = f": {entry.title}" if user.is_admin is True else ""
+        children.append({"entry_id": entry_id, "reason": reason, "message": {
+            language: text.replace("{name}", name) for language, text in UNREADABLE_TEXTS[what, reason].items()}})
+    return children
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list_children",
     vol.Optional("purpose"): vol.In(("panel", "card"))})
 @websocket_api.async_response
@@ -152,8 +194,9 @@ async def _ws_list_children(
             continue
         if fresh['can_manage'] or any(ops.get('visible') for ops in fresh['features'].values()):
             current_children.append({**child, 'capabilities': fresh})
+    unreadable = _unreadable_children(hass, current_user)
     # "version" lets the card detect a stale cached/legacy bundle (5.4.0+).
-    connection.send_result(msg["id"], {"children": current_children, "version": VERSION})
+    connection.send_result(msg["id"], {"children": current_children, "unreadable": unreadable, "version": VERSION})
 
 
 @websocket_api.websocket_command(

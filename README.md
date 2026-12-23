@@ -798,6 +798,22 @@ Removing a child (**Settings → Devices & services → Baby Tracker → ⋮ →
 
 **Usuwanie dziecka.** Usunięcie dziecka nie kasuje od razu jego dziennika. Wszystkie wpisy i zasady dostępu są przechowywane przez 30 dni. Gdy ponownie dodasz dziecko, Baby Tracker zapyta, czy przywrócić zachowany dziennik (opisany jako imię · liczba wpisów · data usunięcia, np. „Ola · 12 · 2026-12-16”), czy zacząć nowy, pusty. Każdy zachowany dziennik widać w **Ustawienia → System → Problemy** (np. „Dziennik Ola jest zachowany do 2027-01-15”); po wybraniu go zobaczysz, jak go przywrócić, i możesz potwierdzić, aby **usunąć go od razu**. Po 30 dniach zachowana kopia jest usuwana na stałe, więc jeśli potrzebujesz danych dłużej, najpierw je wyeksportuj. Gdy nie ma już żadnego dziecka, po ponownym uruchomieniu Home Assistant nie wczytuje Baby Tracker: potwierdzenie w Problemach zadziała, ale sam dziennik zostanie usunięty dopiero przy następnym uruchomieniu Baby Tracker (po dodaniu dziecka).
 
+### A diary file that cannot be read
+
+Each child's diary is the file `.storage/ha_baby_tracker.<ID>` in the Home Assistant configuration folder, its access rules are in the same name with `.access`, and diaries kept after removing a child are in `ha_baby_tracker.retained`. When a child's file cannot be read, the card and **Settings → Devices & services → Baby Tracker** say so. The child stays unavailable and nothing is written over the file.
+
+- **Damaged file.** Home Assistant renames it to `….corrupt.<time>` and shows a notice in **Settings → System → Repairs**. To get the diary back, put a copy from a backup in its place under the original name, then select **⋮ → Reload** at the child. To start with an empty diary instead, confirm the notice in Repairs and select **Reload**. The damaged file stays where it is.
+- **No permission, disk error or a file from a newer version.** Correct the permissions, check the disk, or update Baby Tracker. Baby Tracker tries again by itself; **Reload** tries at once.
+- **Putting back a copy from a backup** works while Home Assistant runs; no restart is needed. Records saved after that backup are not in it.
+- **Without access to the files** you can remove the child and add it again. The unreadable file stays on disk, and the new child starts with an empty diary.
+
+**Nie można odczytać pliku dziennika.** Dziennik każdego dziecka to plik `.storage/ha_baby_tracker.<ID>` w folderze konfiguracji Home Assistant, zasady dostępu są w pliku o tej samej nazwie z końcówką `.access`, a dzienniki zachowane po usunięciu dziecka w `ha_baby_tracker.retained`. Gdy pliku dziecka nie da się odczytać, mówi o tym karta oraz **Ustawienia → Urządzenia oraz usługi → Baby Tracker**. Dziecko jest wtedy niedostępne, a plik nie jest nadpisywany.
+
+- **Uszkodzony plik.** Home Assistant zmienia jego nazwę na `….corrupt.<czas>` i pokazuje komunikat w **Ustawienia → System → Problemy**. Aby odzyskać dziennik, wstaw w to miejsce kopię zapasową pod pierwotną nazwą i wybierz przy dziecku **⋮ → Wczytaj ponownie**. Aby zacząć pusty dziennik, potwierdź komunikat w Problemach i wybierz **Wczytaj ponownie**. Uszkodzony plik zostaje na dysku.
+- **Brak uprawnień, błąd dysku lub plik z nowszej wersji.** Popraw uprawnienia, sprawdź dysk albo zaktualizuj Baby Tracker. Baby Tracker sam spróbuje ponownie; **Wczytaj ponownie** robi to od razu.
+- **Kopię zapasową** możesz wstawić przy działającym Home Assistant, bez ponownego uruchamiania. Nie ma w niej wpisów zapisanych po jej utworzeniu.
+- **Bez dostępu do plików** możesz usunąć dziecko i dodać je ponownie. Nieczytelny plik zostaje na dysku, a nowe dziecko zaczyna z pustym dziennikiem.
+
 ## FAQ
 
 **Do all family members see the same data?**

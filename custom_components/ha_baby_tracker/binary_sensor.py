@@ -13,6 +13,7 @@ from homeassistant.helpers.event import async_track_time_change
 
 from .const import DATA_STORES, DOMAIN, MANUFACTURER, MODEL, signal_child_updated
 from .model import TIMER_SLEEP
+from .safe_store import StoreUnreadableError
 from .storage import BabyTrackerStorage
 
 
@@ -72,7 +73,10 @@ class SleepingBinarySensor(BinarySensorEntity):
 
     async def async_refresh(self) -> None:
         """Refresh from Store and write state."""
-        await self.async_update()
+        try:
+            await self.async_update()
+        except StoreUnreadableError:
+            self._attr_available = False  # the child is being reloaded and shows why
         self.async_write_ha_state()
 
     async def async_update(self) -> None:

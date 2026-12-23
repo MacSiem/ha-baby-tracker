@@ -30,7 +30,8 @@
     },
     "error": {
       "name_required": "Enter a child name.",
-      "name_exists": "Another child already uses this name."
+      "name_exists": "Another child already uses this name.",
+      "kept_diaries_unreadable": "Diaries kept from removed children cannot be read, so they cannot be offered here. Their file is kept. To restore one, stop here, repair the file (README: A diary file that cannot be read) and add the child again. Submit to start with a new, empty diary."
     },
     "abort": {
       "already_configured": "A child with this name is already configured.",
@@ -418,6 +419,18 @@
     },
     "sleep_action_required": {
       "message": "Choose action start or stop, or give both start and end of the sleep."
+    },
+    "diary_damaged": {
+      "message": "The diary file is damaged. Home Assistant kept it under another name. Put back a copy from a backup, or confirm the notice in Repairs to start an empty diary."
+    },
+    "diary_unreadable": {
+      "message": "The diary file cannot be read (permissions, disk error or a newer version). It was not changed."
+    },
+    "access_damaged": {
+      "message": "The file with the access rules is damaged. Home Assistant kept it under another name. Put back a copy from a backup, or confirm the notice in Repairs to start with the default rules."
+    },
+    "access_unreadable": {
+      "message": "The file with the access rules cannot be read (permissions, disk error or a newer version). It was not changed."
     }
   }
 }

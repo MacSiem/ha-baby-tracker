@@ -2657,6 +2657,8 @@ class HaBabyTracker extends HTMLElement {
         const quick=root.querySelector('[data-quick-tab="'+tab+'"]');if(quick)quick.disabled=true;
       }
     }
+    const unreadable = this._unreadableTextV545();
+    if (unreadable) root.querySelector('.card')?.insertAdjacentHTML('afterbegin', `<p class="baby-locked" role="note">${unreadable.replaceAll('</p><p>', '<br>')}</p>`);
     if (['feeding','diapers','sleep'].some(feature => !this._permissionRuleV53(feature,'read') || !this._visibleTabV53(feature))) replace(root.querySelector('#weeklyStats'));
     if (['feeding','lactation','diapers','sleep','growth'].some(feature => !this._permissionRuleV53(feature,'read') || !this._visibleTabV53(feature))) {
       const heading=root.querySelector('#history-tab > h3');if(heading)heading.textContent=this._lang==='pl'?'Historia dozwolonych wpisów':'History of permitted records';
@@ -2723,6 +2725,7 @@ class HaBabyTracker extends HTMLElement {
       window.clearTimeout(this._backendRetryTimerV3);
       this._backendRetryTimerV3 = null;
       const visibleChildren = this._withHeldV545(this._visibleChildrenV545(result.children));
+      this._unreadableV545 = result.unreadable || [];
       this._backendChildren = visibleChildren;
       this.babies = visibleChildren.map((child) => ({
         name: child.name, entry_id: child.entry_id, device_id: child.device_id, date_of_birth: child.date_of_birth,
@@ -2836,6 +2839,13 @@ class HaBabyTracker extends HTMLElement {
   }
 
   // The integration answered, but there is no child to show.
+  // Files that cannot be read, in the integration's words.
+  _unreadableTextV545() {
+    const id = this.config?.child;
+    return (this._unreadableV545 || []).filter(item => !id || item.entry_id === id)
+      .map(item => _esc(item.message?.[this._lang === 'pl' ? 'pl' : 'en'] || '')).join('</p><p>');
+  }
+
   _childAbsentV545() {
     return this._backendAvailable && this._backendChecked && !this._currentBackendEntryId();
   }
@@ -2936,7 +2946,8 @@ class HaBabyTracker extends HTMLElement {
       this._heldV545 = held;
       const facts = list => JSON.stringify(list.map(child => [child.entry_id, child.name, child.date_of_birth, child.capabilities])
         .sort((a, b) => a[0] < b[0] ? -1 : 1));
-      if (facts(this._withHeldV545(listed)) !== facts(this._backendChildren)) {
+      if (facts(this._withHeldV545(listed)) !== facts(this._backendChildren)
+        || JSON.stringify(result.unreadable || []) !== JSON.stringify(this._unreadableV545 || [])) {
         this._accessStaleV545 = false;
         this._invalidateBackendAccessV53();
         this._ensureBackend(result);
@@ -3227,7 +3238,6 @@ class HaBabyTracker extends HTMLElement {
         const map = this[category + 'Data'];
         if (!previous.has(map)) previous.set(map, { existed: map.has(baby), records: map.get(baby) });
         const existing = map.get(baby) || [];
-        // The subscription may have delivered the persisted record before this reply.
         const records = existing.filter(item => !entry.id || item.id !== entry.id);
         if (category === 'lactation') records.unshift(entry);
         else records.push(entry);
@@ -3763,7 +3773,7 @@ class HaBabyTracker extends HTMLElement {
       this._lastSmallStructureV53 = null;
       const notice = `<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);font:14px var(--ha-font-family-body,system-ui)}</style><ha-card><p role=\"status\">${this._backendAccessPendingV53 || (!this._backendChecked&&this._backendDetecting&&!this._backendAvailable)
         ? (this._lang === 'pl' ? 'Sprawdzanie dostępu…' : 'Checking access…')
-        : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.')}</p></ha-card>`;
+        : this._unreadableTextV545() || (this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.'))}</p></ha-card>`;
       this._featureAccessV53?.stop(); this.shadowRoot.querySelector('[data-feature-access-v53]')?.remove();
       const exportContainer = this.shadowRoot.querySelector('[data-ha-tools-export]');
       if (exportContainer) {
@@ -4768,7 +4778,6 @@ ${BABY_FAMILY_CSS}
     if (key !== this._formatKeyV53) {
       this._formatKeyV53 = key;
       this._formatCacheV53 = createFormatUi.forHass({...h,locale:{...h.locale,language:h.locale?.language || h.language || this._t.locale}});
-      // One label per calendar day; a new key (language, zone, formats) starts empty.
       const labels = new Map(), calendarDate = this._formatCacheV53.calendarDate;
       this._formatCacheV53.calendarDate = (day, short = false) => {
         const label = `${short}|${typeof day}|${day}`;
@@ -5698,7 +5707,6 @@ ${BABY_FAMILY_CSS}
       diapers: { count: 0, wet: 0, dirty: 0, unknownType: 0 },
       sleep: { count: 0, minutes: null, unknownDuration: 0 } };
     const zone = this._recordZoneV545();
-    // A session is listed as a copy with its type; its time is remembered for the saved record.
     const saved = new Map((this._bfSessions || BABY_NO_RECORDS).map(entry => [{ ...entry, type: 'breastfeed' }, entry]));
     const inWeek = entry => {
       const day = this._recordTimeV545(saved.get(entry) || entry, zone).validDay;
@@ -5888,7 +5896,6 @@ ${BABY_FAMILY_CSS}
   _growthGeometry(rows) {
     const known = rows.filter(row => row.day && row.value !== null);
     if (!known.length) return [];
-    // Date-only values represent calendar days, so DST must not distort the x-axis.
     const dayNumber = day => Date.parse(`${day}T00:00:00Z`) / 86400000;
     const times = known.map(row => dayNumber(row.day));
     const minTime = Math.min(...times), maxTime = Math.max(...times);
@@ -6324,7 +6331,6 @@ ${BABY_FAMILY_CSS}
             || !reply.running_timers || typeof reply.running_timers !== 'object') throw Error('Unconfirmed category');
           data[reply.category] = reply.data;
         }
-        // Timers can change during these reads; never claim a coherent snapshot then.
         if (replies.some(reply => JSON.stringify(reply.running_timers) !== JSON.stringify(replies[0].running_timers))) throw Error('Timers changed');
         return { entry_id: child.entry_id, name: child.name, date_of_birth: child.date_of_birth, data, running_timers: replies[0].running_timers };
       }));
@@ -6332,7 +6338,6 @@ ${BABY_FAMILY_CSS}
     if (!active()) return { status: 'no_data' };
     const pl = this._lang === 'pl', identities = new Map(), records = new Map();
     const alias = (map, key, prefix) => { if (!map.has(key)) map.set(key, prefix + (map.size + 1)); return map.get(key); };
-    // Cache keys are HA entry IDs or arbitrary legacy strings.
     const identity = value => alias(identities, String(value ?? ''), 'Child ');
     const numeric = value => typeof value === 'number' && Number.isFinite(value);
     const day = value => {
@@ -6349,7 +6354,6 @@ ${BABY_FAMILY_CSS}
       if (Object.hasOwn(input, 'time')) out.time = typeof input.time === 'string' && /^\d{2}:\d{2}(?::\d{2})?$/.test(input.time) ? input.time : null;
       if (Object.hasOwn(input, 'type')) out.type = ['bottle','breast','solid','breastfeed','pump','manual','supplement','wet','dirty','both','mixed','sleep','weight','height','headCirc'].includes(input.type) ? input.type : 'unknown';
       if (Object.hasOwn(input, 'side')) out.side = ['left','right','both'].includes(input.side) ? input.side : null;
-      // Preserve links between related entries without arbitrary identifier strings.
       for (const key of ['id','linkedId']) if (typeof input[key] === 'string' || numeric(input[key])) out[key] = alias(records, String(input[key]), 'Record ');
       return out;
     };
