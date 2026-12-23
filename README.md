@@ -804,15 +804,21 @@ Each child's diary is the file `.storage/ha_baby_tracker.<ID>` in the Home Assis
 
 - **Damaged file.** Home Assistant renames it to `….corrupt.<time>` and shows a notice in **Settings → System → Repairs**. To get the diary back, put a copy from a backup in its place under the original name, then select **⋮ → Reload** at the child. To start with an empty diary instead, confirm the notice in Repairs and select **Reload**. The damaged file stays where it is.
 - **No permission, disk error or a file from a newer version.** Correct the permissions, check the disk, or update Baby Tracker. Baby Tracker tries again by itself; **Reload** tries at once.
-- **Putting back a copy from a backup** works while Home Assistant runs; no restart is needed. Records saved after that backup are not in it.
-- **Without access to the files** you can remove the child and add it again. The unreadable file stays on disk, and the new child starts with an empty diary.
+- **Putting back a copy from a backup** works while Home Assistant runs; no restart is needed. Baby Tracker checks the file right before each save and refuses to save over a file that was replaced since it was read. Only a copy that lands during the save itself (a fraction of a second) can still be overwritten; to rule that out, stop Home Assistant first. Records saved after that backup are not in it.
+- **Unreadable access rules** (`.access`). If you remove such a child, its diary is kept for 30 days like any other. After you restore it, only administrators see it until an administrator saves new access rules.
+- **Data this version does not know.** If a file holds unknown fields or access rules that are not valid, which the next save would drop, Baby Tracker first copies the file once to `….before.<time>` next to it and writes the name of the copy to the log. The log never contains diary content.
+- **Who sees the message.** Administrators, and household members whose access rules for that child can be read and allow them to see it. The child's name is shown to administrators only.
+- **Without access to the files** you can remove the child and add it again. An unreadable diary file stays on disk, and the new child starts with an empty diary.
 
 **Nie można odczytać pliku dziennika.** Dziennik każdego dziecka to plik `.storage/ha_baby_tracker.<ID>` w folderze konfiguracji Home Assistant, zasady dostępu są w pliku o tej samej nazwie z końcówką `.access`, a dzienniki zachowane po usunięciu dziecka w `ha_baby_tracker.retained`. Gdy pliku dziecka nie da się odczytać, mówi o tym karta oraz **Ustawienia → Urządzenia oraz usługi → Baby Tracker**. Dziecko jest wtedy niedostępne, a plik nie jest nadpisywany.
 
 - **Uszkodzony plik.** Home Assistant zmienia jego nazwę na `….corrupt.<czas>` i pokazuje komunikat w **Ustawienia → System → Problemy**. Aby odzyskać dziennik, wstaw w to miejsce kopię zapasową pod pierwotną nazwą i wybierz przy dziecku **⋮ → Wczytaj ponownie**. Aby zacząć pusty dziennik, potwierdź komunikat w Problemach i wybierz **Wczytaj ponownie**. Uszkodzony plik zostaje na dysku.
 - **Brak uprawnień, błąd dysku lub plik z nowszej wersji.** Popraw uprawnienia, sprawdź dysk albo zaktualizuj Baby Tracker. Baby Tracker sam spróbuje ponownie; **Wczytaj ponownie** robi to od razu.
-- **Kopię zapasową** możesz wstawić przy działającym Home Assistant, bez ponownego uruchamiania. Nie ma w niej wpisów zapisanych po jej utworzeniu.
-- **Bez dostępu do plików** możesz usunąć dziecko i dodać je ponownie. Nieczytelny plik zostaje na dysku, a nowe dziecko zaczyna z pustym dziennikiem.
+- **Kopię zapasową** możesz wstawić przy działającym Home Assistant, bez ponownego uruchamiania. Baby Tracker sprawdza plik tuż przed każdym zapisem i odmawia zapisu, gdy plik podmieniono po odczycie. Nadpisana może zostać tylko kopia wstawiona w trakcie samego zapisu (ułamek sekundy); aby to wykluczyć, najpierw zatrzymaj Home Assistant. W kopii nie ma wpisów zapisanych po jej utworzeniu.
+- **Nieczytelne zasady dostępu** (`.access`). Gdy usuniesz takie dziecko, jego dziennik jest przechowywany przez 30 dni jak każdy inny. Po przywróceniu widzą go tylko administratorzy, dopóki administrator nie zapisze nowych zasad dostępu.
+- **Dane, których ta wersja nie zna.** Gdy plik zawiera nieznane pola lub nieprawidłowe zasady dostępu, które zniknęłyby przy następnym zapisie, Baby Tracker najpierw raz kopiuje plik do `….before.<czas>` obok niego i zapisuje nazwę kopii w logu. W logu nie ma treści dziennika.
+- **Kto widzi komunikat.** Administratorzy oraz domownicy, którym czytelne zasady dostępu pozwalają widzieć to dziecko. Imię dziecka widzą tylko administratorzy.
+- **Bez dostępu do plików** możesz usunąć dziecko i dodać je ponownie. Nieczytelny plik dziennika zostaje na dysku, a nowe dziecko zaczyna z pustym dziennikiem.
 
 ## FAQ
 

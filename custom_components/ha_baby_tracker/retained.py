@@ -95,13 +95,13 @@ def _utcnow() -> datetime:
     return datetime.now(tz=timezone.utc)
 
 
-async def _load(hass: HomeAssistant) -> dict[str, Any]:
-    raw = await _store(hass).async_load()
-    return {"diaries": dict(raw["diaries"]) if raw else {}}
+async def _load(store: SafeStore) -> dict[str, Any]:
+    raw = await store.async_load() or {}
+    return {**raw, "diaries": dict(raw.get("diaries") or {})}
 
 
-async def _save(hass: HomeAssistant, data: dict[str, Any]) -> None:
-    store = _store(hass)
+async def _save(hass: HomeAssistant, store: SafeStore, data: dict[str, Any]) -> None:
+    """Save with the Store that read the file: it refuses when another file was put there since."""
     if not data["diaries"]:
         await store.async_remove()
         return
@@ -128,14 +128,15 @@ async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: A
     }
     diary_id = uuid4().hex
     async with _lock(hass):
+        store = _store(hass)
         try:
-            data = await _load(hass)
+            data = await _load(store)
         except StoreUnreadableError as err:
             if err.reason != DAMAGED:
                 raise
             data = {"diaries": {}}  # Home Assistant keeps the damaged file under another name
         data["diaries"][diary_id] = item
-        await _save(hass, data)
+        await _save(hass, store, data)
     _create_issue(hass, diary_id, item)
     return diary_id
 
@@ -144,7 +145,8 @@ async def async_list_retained(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """Return retained diaries (without their records), newest first, after expiry."""
     await async_purge_expired(hass)
     async with _lock(hass):
-        data = await _load(hass)
+        store = _store(hass)
+        data = await _load(store)
     ordered = sorted(data["diaries"].items(), key=lambda item: str(item[1].get("removed_at")), reverse=True)
     return {key: {field: value for field, value in item.items() if field not in ("data", "access")}
             for key, item in ordered}
@@ -152,15 +154,16 @@ async def async_list_retained(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
 
 async def async_get_retained(hass: HomeAssistant, diary_id: str) -> dict[str, Any] | None:
     async with _lock(hass):
-        item = (await _load(hass))["diaries"].get(str(diary_id))
+        item = (await _load(_store(hass)))["diaries"].get(str(diary_id))
     return deepcopy(item) if item is not None else None
 
 
 async def async_discard_retained(hass: HomeAssistant, diary_id: str) -> None:
     async with _lock(hass):
-        data = await _load(hass)
+        store = _store(hass)
+        data = await _load(store)
         if data["diaries"].pop(str(diary_id), None) is not None:
-            await _save(hass, data)
+            await _save(hass, store, data)
     _delete_issue(hass, str(diary_id))
 
 
@@ -168,14 +171,15 @@ async def async_purge_expired(hass: HomeAssistant, now: datetime | None = None) 
     """Delete retained copies older than RETAINED_DAYS; return how many went."""
     current = now or _utcnow()
     async with _lock(hass):
-        data = await _load(hass)
+        store = _store(hass)
+        data = await _load(store)
         expired = [key for key, item in data["diaries"].items()
                    if retained_is_expired(item, current, days=RETAINED_DAYS)]
         for key in expired:
             data["diaries"].pop(key)
             _delete_issue(hass, key)
         if expired:
-            await _save(hass, data)
+            await _save(hass, store, data)
             _LOGGER.info("Deleted %s Baby Tracker diaries removed more than %s days ago",
                          len(expired), RETAINED_DAYS)
     return len(expired)
@@ -192,7 +196,7 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
     registry = ir.async_get(hass)
     async with _lock(hass):
         store = _store(hass)
-        data = {"diaries": dict((await store.async_load() or {"diaries": {}})["diaries"])}
+        data = await _load(store)
         mark = await _mark_store(hass).async_load()
         own = isinstance(mark, dict) and mark.get("file") == store.mark
         confirmed, created = [], False
@@ -207,7 +211,7 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
         for diary_id in confirmed:
             data["diaries"].pop(diary_id)
         if confirmed or created:
-            await _save(hass, data)
+            await _save(hass, store, data)
         if confirmed:
             _LOGGER.info("Deleted %s kept Baby Tracker diaries confirmed in Repairs", len(confirmed))
     for domain, issue_id in list(registry.issues):

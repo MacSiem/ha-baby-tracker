@@ -57,7 +57,7 @@ class RetainedDiaryTests(unittest.TestCase):
         remove = source[source.index("async def async_remove_entry"):source.index("async def _async_options_updated")]
         self.assertLess(remove.index("async_retain_diary("), remove.index("await storage.async_remove()"))
         # The copy failing keeps the files: the removal sits in the else branch.
-        self.assertIn("else:\n        await storage.async_remove()", remove)
+        self.assertIn("else:\n        try:\n            await storage.async_remove()", remove)
         retained = (COMPONENT / "retained.py").read_text(encoding="utf-8")
         self.assertIn("private=True, atomic_writes=True", retained)
 

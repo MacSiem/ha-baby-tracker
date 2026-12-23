@@ -13,7 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN, STORAGE_VERSION
-from .feature_access import default_feature_access, validate_feature_access
+from .feature_access import admin_only_feature_access, default_feature_access, validate_feature_access
 from .safe_store import SafeStore, StoreUnreadableError
 from .model import (
     CATEGORIES,
@@ -61,6 +61,24 @@ def _is_diary(data: Any) -> bool:
         isinstance(data.get(category), (list, type(None))) for category in CATEGORIES)
 
 
+def _diary_loses(data: dict[str, Any]) -> bool:
+    """Whether ``normalize_state`` leaves out something that this file holds."""
+    timers = data.get("running_timers") or data.get("_runningTimers")
+    if timers and (not isinstance(timers, dict) or set(timers) - {TIMER_SLEEP, TIMER_BF}):
+        return True
+    if data.get("running_timers") and data.get("_runningTimers"):
+        return True
+    return bool(set(data) - {*CATEGORIES, "running_timers", "_runningTimers"})
+
+
+def _access_loses(data: Any) -> bool:
+    try:
+        validate_feature_access(data["policy"])
+    except (KeyError, TypeError, ValueError):
+        return True
+    return bool(set(data) - {"policy", "revision"})
+
+
 def storage_issue_id(entry_id: str) -> str:
     """Return the Repairs issue ID for one child's storage capacity."""
     return f"{ISSUE_STORAGE_NEAR_LIMIT}_{entry_id}"
@@ -73,14 +91,15 @@ class BabyTrackerStorage:
         """Bind storage to a Home Assistant instance and config entry."""
         self.hass = hass
         self.entry_id = entry_id
-        self._store = SafeStore(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}", valid=_is_diary)
+        self._store = SafeStore(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}", valid=_is_diary, loses=_diary_loses)
         self._lock = asyncio.Lock()
         self.command_lock = asyncio.Lock()
         self._policy_lock = asyncio.Lock()
-        self._policy_store = SafeStore(hass, 1, f"{DOMAIN}.{entry_id}.access", what="access")
+        self._policy_store = SafeStore(hass, 1, f"{DOMAIN}.{entry_id}.access", what="access", loses=_access_loses)
         # Called once when a loaded child's file can no longer be read.
         self.on_unreadable = None
         self._policy_data = None
+        self._keep_access_file = False
         self._data: dict[str, Any] | None = None
         self._capacity_key: tuple | None = None
         # Saves confirmed since Home Assistant started, newest last. Each item
@@ -335,11 +354,21 @@ class BabyTrackerStorage:
             return {**outcome, "running_timers": deepcopy(merged["running_timers"])}
 
     async def async_snapshot(self) -> tuple[dict[str, Any], Any]:
-        """Records and the raw access rules, read from disk, for a retained copy."""
+        """Records and the raw access rules, read from disk, for a retained copy.
+
+        Rules that cannot be read must not cost the diary, nor open it to the
+        household: the copy is then for administrators until new rules are saved.
+        """
         async with self._lock:
             data = deepcopy(await self._ensure_loaded_locked())
         async with self._policy_lock:
-            access = await self._policy_store.async_load()
+            try:
+                access = await self._policy_store.async_load()
+            except StoreUnreadableError:
+                self._keep_access_file = True
+                access = {}
+        if access is not None and not (isinstance(access, dict) and access):
+            access = {"policy": admin_only_feature_access(), "revision": 0}
         return data, deepcopy(access)
 
     async def async_restore_retained(self, state: Any, access: Any) -> bool:
@@ -358,10 +387,13 @@ class BabyTrackerStorage:
         return True
 
     async def async_remove(self) -> None:
-        """Remove this child's Store file."""
+        """Remove this child's Store files, except one that could not be read."""
         async with self._lock:
+            for store in (self._store, self._policy_store):
+                await store.async_keep_copy()
             await self._store.async_remove()
-            await self._policy_store.async_remove()
+            if not self._keep_access_file:
+                await self._policy_store.async_remove()
             self._policy_data = None
             self._data = None
             self._recent_saves = []

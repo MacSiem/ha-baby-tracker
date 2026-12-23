@@ -30,6 +30,12 @@ def default_feature_access():
     return {'schema': 1, 'features': {}}
 
 
+def admin_only_feature_access():
+    """Return a policy that gives every operation to administrators only."""
+    return {'schema': 1, 'features': {feature: {operation: {'mode': 'admin'} for operation in operations}
+                                      for feature, operations in _CATALOG.items()}}
+
+
 def _bounded_json(value):
     """Bound traversal before serialization; reject cycles and non-JSON values.
 

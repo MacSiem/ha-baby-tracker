@@ -599,7 +599,7 @@ function _rememberFamilyFocus(card) {
   const active = card.shadowRoot?.activeElement;
   const nav = card.shadowRoot?.querySelector(FAMILY_NAV);
   if (active?.id === 'babySelect') return { child:true, key:active.value };
-  if (active?.matches('.baby-button[data-baby-key],.baby-btn[data-baby-key]')) {
+  if (active?.matches('.baby-button[data-baby-key]')) {
     const attribute = active.matches('.baby-button') ? 'data-index' : 'data-baby';
     return { child:true, attribute, index:Number(active.getAttribute(attribute)), key:active.getAttribute('data-baby-key') };
   }
@@ -697,6 +697,8 @@ function _rememberBabyManualFields(card) {
 // Home Assistant rebuilds the dashboard after a restart; the new card takes
 // over what was typed. Only in this page's memory.
 const BABY_DRAFTS = new Map();
+// Saves under way by the same key: a rebuilt card waits for the result.
+const BABY_SAVES = new Map();
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
     const field=card.shadowRoot.getElementById(saved.id);if(!field||field.disabled)continue;
@@ -724,7 +726,7 @@ small, code, pre { font-size:12px !important; }
 
 /* Keep primary text readable in both HA schemes, including bright user accents. */
 .btn-primary, .btn-primary:hover { background:#1d4ed8 !important; border-color:#1d4ed8 !important; color:#fff !important; }
-.stat-lbl, .list-item-time, .history-meta { font-size:12px; }
+.list-item-time { font-size:12px; }
 button { white-space:normal; overflow-wrap:break-word; }
 label:has(input[type=checkbox]), label:has(input[type=radio]) { display:flex !important; align-items:center; gap:8px; min-height:44px; }
 input[type=checkbox], input[type=radio] { flex:0 0 auto; width:16px !important; height:16px; min-width:16px; }
@@ -2049,7 +2051,7 @@ class HaBabyTracker extends HTMLElement {
   _renderSmallV53() {
     this._featureAccessV53?.stop();this.shadowRoot.querySelector('[data-feature-access-v53]')?.remove();
     const variant=this._variantV53(),child=this.babies[this.selectedBaby],pl=this._lang==='pl';
-    const signature=JSON.stringify([variant,this._childKey(this.selectedBaby),child.capabilities,this.config?.title,this._lang,this._formatV53().key]);
+    const signature=JSON.stringify([variant,this._childKey(this.selectedBaby),child.capabilities,this.config?.title,this._lang,this._formatV53().key,this._unreadableTextV545()]);
     if(signature===this._lastSmallStructureV53){this._updateSmallFactsV53();return;}
     this._lastSmallStructureV53=signature;
     const title=this.config?.title||child.name||this._t.title,accessible=(pl?'Dziennik dziecka — ':'Baby diary — ')+this._childOptionLabel(this.selectedBaby);
@@ -2060,6 +2062,7 @@ class HaBabyTracker extends HTMLElement {
     const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-overlay]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]');
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
+    this._noteUnreadableV545(template.content);
     this.shadowRoot.insertBefore(template.content,exporting);
     this.shadowRoot.querySelector('[data-baby-open]')?.addEventListener('click',event=>this._openDiaryV53(null,event.currentTarget));
     for(const button of this.shadowRoot.querySelectorAll('[data-baby-quick]'))button.addEventListener('click',event=>{if(!button.disabled)this._quickActionV54(button.dataset.babyQuick,event.currentTarget);});
@@ -2618,9 +2621,7 @@ class HaBabyTracker extends HTMLElement {
     this._backendAccessPendingV53 = true;
     this._backendChildren = [];
     this.babies = [];
-    for (const name of ['feeding', 'lactation', 'diapers', 'sleep', 'growth']) this[name + 'Data'].clear();
-    this._bfSessions = [];
-    this._applyBackendTimers({ sleep: null, bf: null });
+    this._clearRecordsV545();
     this._backupRevisionV3++;
     this._backupDialogV3?.contextChanged();
     this._lastHtml = '';
@@ -2657,8 +2658,7 @@ class HaBabyTracker extends HTMLElement {
         const quick=root.querySelector('[data-quick-tab="'+tab+'"]');if(quick)quick.disabled=true;
       }
     }
-    const unreadable = this._unreadableTextV545();
-    if (unreadable) root.querySelector('.card')?.insertAdjacentHTML('afterbegin', `<p class="baby-locked" role="note">${unreadable.replaceAll('</p><p>', '<br>')}</p>`);
+    this._noteUnreadableV545(root);
     if (['feeding','diapers','sleep'].some(feature => !this._permissionRuleV53(feature,'read') || !this._visibleTabV53(feature))) replace(root.querySelector('#weeklyStats'));
     if (['feeding','lactation','diapers','sleep','growth'].some(feature => !this._permissionRuleV53(feature,'read') || !this._visibleTabV53(feature))) {
       const heading=root.querySelector('#history-tab > h3');if(heading)heading.textContent=this._lang==='pl'?'Historia dozwolonych wpisów':'History of permitted records';
@@ -2738,9 +2738,7 @@ class HaBabyTracker extends HTMLElement {
       this._backendAvailable = true;
       this._adoptDraftV545();
       if (!this.babies.length) {
-        for (const name of ['feeding', 'lactation', 'diapers', 'sleep', 'growth']) this[name + 'Data'].clear();
-        this._bfSessions = [];
-        this._applyBackendTimers({ sleep: null, bf: null });
+        this._clearRecordsV545();
         this.renderCard();
         await this._subscribeBackendEvents();
         return;
@@ -2844,6 +2842,14 @@ class HaBabyTracker extends HTMLElement {
     const id = this.config?.child;
     return (this._unreadableV545 || []).filter(item => !id || item.entry_id === id)
       .map(item => _esc(item.message?.[this._lang === 'pl' ? 'pl' : 'en'] || '')).join('</p><p>');
+  }
+
+  _noteUnreadableV545(root) {
+    const text = this._unreadableTextV545();
+    const card = text && root.querySelector('ha-card');
+    if (!card) return;
+    if (this._variantV53() === 'tile') card.style.flexWrap = 'wrap';
+    card.insertAdjacentHTML('afterbegin', `<p class="baby-locked" role="note" style="flex:1 0 100%;margin:4px">${text.replaceAll('</p><p>', '<br>')}</p>`);
   }
 
   _childAbsentV545() {
@@ -2987,10 +2993,14 @@ class HaBabyTracker extends HTMLElement {
     this._scheduleReadRetryV545();
   }
 
-  _hideRecordsV545() {
+  _clearRecordsV545() {
     for (const name of ['feeding', 'lactation', 'diapers', 'sleep', 'growth']) this[name + 'Data'].clear();
     this._bfSessions = [];
     this._applyBackendTimers({ sleep: null, bf: null });
+  }
+
+  _hideRecordsV545() {
+    this._clearRecordsV545();
     this._historyLoadFailed = true;
     this._backupRevisionV3++;
     this._backupDialogV3?.contextChanged();
@@ -3034,10 +3044,31 @@ class HaBabyTracker extends HTMLElement {
     if (fields.length) this._draftV545 = { entry, user, fields };
   }
 
-  _draftKeyV545({ entry, user }) { return JSON.stringify([entry, user, this.config]); }
+  _draftKeyV545({ entry, user } = { entry: this._currentBackendEntryId(), user: this._hass?.user?.id }) {
+    return JSON.stringify([entry, user, this.config]);
+  }
+
+  // The saved form's text must not come back; other forms keep theirs.
+  _dropSavedDraftV545(key, form) {
+    const last = BABY_DRAFTS.get(key);
+    for (const draft of [this._draftV545, last?.draft]) if (draft) draft.fields = draft.fields.filter(({ id }) => !id.startsWith(form));
+    if (!this._draftV545?.fields.length) this._draftV545 = null;
+    if (!last?.draft.fields.length) BABY_DRAFTS.delete(key);
+  }
 
   _adoptDraftV545() {
-    const last = BABY_DRAFTS.get(this._draftKeyV545({ entry: this._currentBackendEntryId(), user: this._hass?.user?.id }));
+    const key = this._draftKeyV545(), last = BABY_DRAFTS.get(key), saving = !this._entryWritePending && BABY_SAVES.get(key);
+    if (saving) {
+      saving.then(ok => {
+        if (!this.isConnected || key !== this._draftKeyV545()) return;
+        this._keepDraftV545();
+        this._adoptDraftV545();
+        this._lastHtml = '';
+        this.renderCard();
+        if (!ok) this._showSaveError();
+      });
+      return;
+    }
     if (this._draftV545 || !last || Date.now() - last.at > 900000) return;
     this._draftV545 = last.draft;
     if (this._visibleTabV53(last.tab)) this.selectedTab = last.tab;
@@ -3218,8 +3249,14 @@ class HaBabyTracker extends HTMLElement {
     const baby = this.getCurrentBaby();
     if (this._entryWritePending || (this._backendAvailable && (!baby
       || entries.some(item => !this._featureAllowedV53(item.category, 'execute'))))) return false;
-    const context = this._timerAuthorityV3();
+    const context = this._timerAuthorityV3(), key = this._draftKeyV545();
+    if (BABY_SAVES.has(key)) {
+      this._showToast(this._lang === 'pl' ? 'Poprzedni wpis jest jeszcze zapisywany.' : 'The previous entry is still being saved.', 'info');
+      return false;
+    }
     this._entryWritePending = true;
+    let confirmed = false, settle;
+    if (this._backendAvailable) BABY_SAVES.set(key, new Promise(resolve => { settle = resolve; }));
     const previous = new Map();
     try {
       let saved = entries;
@@ -3229,9 +3266,15 @@ class HaBabyTracker extends HTMLElement {
           entry_id: this._currentBackendEntryId(),
           entries,
         });
-        if (!this._timerAuthorityMatchesV3(context)) return false;
-        saved = result.entries;
-        if (!Array.isArray(saved) || saved.length !== entries.length) throw new Error('Missing save acknowledgement');
+        saved = result?.entries;
+        confirmed = Array.isArray(saved) && saved.length === entries.length;
+        if (confirmed) this._dropSavedDraftV545(key, entries[0].category);
+        if (!this._timerAuthorityMatchesV3(context)) {
+          // Left the view meanwhile: the records are read again on return.
+          this._queueBackendReadRecoveryV3();
+          return confirmed && key === this._draftKeyV545();
+        }
+        if (!confirmed) throw new Error('Missing save acknowledgement');
       }
       for (const { category, entry } of saved) {
         if (this._backendAvailable && (!this._featureAllowedV53(category, 'read') || entry?.redacted === true)) continue;
@@ -3258,6 +3301,7 @@ class HaBabyTracker extends HTMLElement {
       return false;
     } finally {
       this._entryWritePending = false;
+      if (settle) { BABY_SAVES.delete(key); settle(confirmed); }
     }
   }
 
@@ -3909,11 +3953,6 @@ canvas { max-width: 100% !important; height: auto !important; width: auto !impor
 /* Pagination */
 /* Empty state */
 .empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; }
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--bento-border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--bento-text-muted); }
 /* ===== END BENTO LIGHT MODE ===== */
         :host { --primary-text: var(--primary-text-color, #212121); --secondary-text: var(--secondary-text-color, #727272); --card-bg: var(--card-background-color, #ffffff); --primary: var(--primary-color, #1976d2); --divider: var(--divider-color, #e0e0e0); --surface: var(--ha-card-background, #ffffff); }
         .card { background: var(--bento-card); border-radius: var(--bento-radius-md) !important; padding: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--bento-text); overflow: hidden; position: relative; }
@@ -3972,7 +4011,7 @@ canvas { max-width: 100% !important; height: auto !important; width: auto !impor
 .tab-content.active { display: block; animation: fadeSlideIn 0.3s ease-out; }
 button, .btn, .btn-s { padding: 9px 16px; border: 1.5px solid var(--bento-border); background: var(--bento-card); color: var(--bento-text); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
 button:hover, .btn:hover, .btn-s:hover { background: var(--bento-bg); border-color: var(--bento-primary); color: var(--bento-primary); }
-button.active, .btn.active, .btn-act { background: var(--bento-primary); color: white; border-color: var(--bento-primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
+button.active, .btn.active { background: var(--bento-primary); color: white; border-color: var(--bento-primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
 .btn-primary { padding: 9px 16px; background: var(--bento-primary); color: white; border: 1.5px solid var(--bento-primary); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; transition: var(--bento-transition); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25); }
 .btn-primary:hover { background: var(--bento-primary-hover); border-color: var(--bento-primary-hover); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35); transform: translateY(-1px); }
 .btn-secondary { padding: 9px 16px; background: var(--bento-card); color: var(--bento-text); border: 1.5px solid var(--bento-border); border-radius: var(--bento-radius-sm); cursor: pointer; font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif; transition: var(--bento-transition); }
@@ -3990,8 +4029,6 @@ textarea { min-height: 80px; resize: vertical; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: var(--bento-bg); border-radius: var(--bento-radius-sm); padding: 16px; border: 1px solid var(--bento-border); transition: var(--bento-transition); text-align: center; }
 .stat-card:hover { border-color: var(--bento-primary); box-shadow: var(--bento-shadow-md); transform: translateY(-1px); }
-.stat-card.online { border-left: 3px solid var(--bento-success); }
-.stat-card.offline { border-left: 3px solid var(--bento-error); }
 .stat-value { font-size: 24px; font-weight: 700; color: var(--bento-primary); line-height: 1.2; }
 .stat-label { font-size: 12px; color: var(--bento-text-secondary); font-weight: 500; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
 .table { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px; }
@@ -4006,23 +4043,16 @@ textarea { min-height: 80px; resize: vertical; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .list-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--bento-border); display: flex; align-items: center; gap: 10px; transition: var(--bento-transition); font-family: 'Inter', sans-serif; }
 .list-item:hover { background: rgba(59, 130, 246, 0.04); }
-.list-item.selected { background: rgba(59, 130, 246, 0.08); border-left: 3px solid var(--bento-primary); }
 .details { background: var(--bento-bg); border-radius: var(--bento-radius-sm); padding: 16px; border: 1px solid var(--bento-border); }
-.column { min-width: 260px; background: var(--bento-bg); border-radius: var(--bento-radius-sm); padding: 12px; border: 1px solid var(--bento-border); }
-.calendar { margin-top: 16px; }
 .name { font-weight: 500; color: var(--bento-text); flex: 1; }
 .baby-selector { display: flex; gap: 8px; margin-bottom: 16px; }
 canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); margin-bottom: 16px; }
 .empty, .empty-state { text-align: center; padding: 48px 24px; color: var(--bento-text-secondary); font-size: 14px; font-family: 'Inter', sans-serif; }
-.controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
 .list { border: 1px solid var(--bento-border); border-radius: var(--bento-radius-sm); overflow: hidden; }
 .config-section { padding: 16px; background: var(--bento-bg, #f8fafc); border: 1px solid var(--bento-border, #e2e8f0); border-radius: 10px; }
 .config-section h3 { color: var(--bento-text, #1e293b); }
 .config-section code { background: rgba(59, 130, 246, 0.08); color: var(--bento-primary, #3B82F6); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
 @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--bento-border); border-radius: 3px; }
@@ -4030,7 +4060,6 @@ canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); bord
 @media (max-width: 768px) {
   .card { padding: 16px; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .column { min-width: unset; }
 }
 /* Tips banner */
 .tip-banner { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(59,130,246,0.03)); border: 1.5px solid rgba(59,130,246,0.2); border-radius: var(--bento-radius-md) !important; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; position: relative; }
@@ -4046,7 +4075,6 @@ canvas { width: 100%; height: 200px; border: 1px solid var(--bento-border); bord
           .tab { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
           .card { padding: 14px; }
           .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-          .column { min-width: unset; }
           h2 { font-size: 18px; }
           h3 { font-size: 15px; }
         }
@@ -5261,13 +5289,12 @@ ${BABY_FAMILY_CSS}
     this.updateAllDisplays();
   }
 
+  _clearFormV545(values) {
+    for (const id in values) { const field = this.shadowRoot.getElementById(id); if (field) field.value = values[id]; }
+  }
+
   clearFeedingForm() {
-    const _ft = this.shadowRoot.getElementById('feedingType');
-    const _fa = this.shadowRoot.getElementById('feedingAmount');
-    const _fn = this.shadowRoot.getElementById('feedingNotes');
-    if (_ft) _ft.value = 'breast';
-    if (_fa) _fa.value = '';
-    if (_fn) _fn.value = '';
+    this._clearFormV545({ feedingType: 'breast', feedingAmount: '', feedingNotes: '' });
     this.setDefaultTimes();
   }
 
@@ -5290,10 +5317,7 @@ ${BABY_FAMILY_CSS}
   }
 
   clearDiapersForm() {
-    const _dty = this.shadowRoot.getElementById('diapersType');
-    const _dn = this.shadowRoot.getElementById('diapersNotes');
-    if (_dty) _dty.value = 'wet';
-    if (_dn) _dn.value = '';
+    this._clearFormV545({ diapersType: 'wet', diapersNotes: '' });
     this.setDefaultTimes();
   }
 
@@ -5383,10 +5407,7 @@ ${BABY_FAMILY_CSS}
     };
     if (!await this._saveEntries([{ category: 'sleep', entry: sleep }]) || baby !== this.getCurrentBaby()) return;
 
-    const _sft = this.shadowRoot.getElementById('sleepFromTime');
-    const _stt = this.shadowRoot.getElementById('sleepToTime');
-    if (_sft) _sft.value = '';
-    if (_stt) _stt.value = '';
+    this._clearFormV545({ sleepFromTime: '', sleepToTime: '' });
     this.updateAllDisplays();
   }
 
@@ -5409,8 +5430,7 @@ ${BABY_FAMILY_CSS}
   }
 
   clearGrowthForm() {
-    const _gv = this.shadowRoot.getElementById('growthValue');
-    if (_gv) _gv.value = '';
+    this._clearFormV545({ growthValue: '' });
     this.setDefaultTimes();
   }
 
@@ -6532,10 +6552,7 @@ ${BABY_FAMILY_CSS}
   }
 
   clearLactationForm() {
-    const sr = this.shadowRoot;
-    if (sr.getElementById('lactationDuration')) sr.getElementById('lactationDuration').value = '';
-    if (sr.getElementById('lactationAmount')) sr.getElementById('lactationAmount').value = '';
-    if (sr.getElementById('lactationNotes')) sr.getElementById('lactationNotes').value = '';
+    this._clearFormV545({ lactationDuration: '', lactationAmount: '', lactationNotes: '' });
   }
 
   updateLactationDisplay() {

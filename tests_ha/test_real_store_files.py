@@ -302,3 +302,129 @@ async def test_a_disk_error_is_never_reported_as_saved(hass, disk, hass_ws_clien
     with patch.object(storage.Store, "_async_write_data", fail):
         reply = await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW)
     assert not reply["success"] and await ids(client) == []
+
+
+@pytest.mark.parametrize("side", SIDES)
+@pytest.mark.parametrize("kind", ["damaged", "newer", DENIED])
+async def test_a_diary_with_unreadable_access_rules_is_kept_for_administrators(
+        hass, disk, hass_ws_client, hass_read_only_access_token, side, kind):
+    path, body = await put(disk, side, kind, suffix=".access", data={"policy": POLICY, "revision": 4})
+    disk.write("good")
+    await setup(hass, child(hass))
+    await hass.config_entries.async_remove(ENTRY)
+    await hass.async_block_till_done()
+    assert kept(disk, body)
+    assert not disk.file().exists(), "the diary is not left behind without a child"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["step_id"] == "restore"
+    diary = next(iter(json.loads(disk.file(entry="retained").read_text())["data"]["diaries"]))
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"diary": diary})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "QA"})
+    await hass.async_block_till_done()
+    entry = result["result"].entry_id
+    admin, household = await hass_ws_client(hass), await hass_ws_client(hass, hass_read_only_access_token)
+    assert await ids(admin, entry) == ["old"]
+    assert (await ask(household, "list_children"))["result"]["children"] == []
+    assert (await ids(household, entry))["code"] == "unauthorized"
+    # New rules open it again, by an administrator's decision only.
+    assert (await ask(admin, "set_feature_access", entry_id=entry, expected_revision=0,
+                      policy={"schema": 1, "features": {}}))["success"]
+    assert await ids(household, entry) == ["old"]
+
+
+async def test_a_file_put_there_during_a_save_is_not_written_over(hass, disk, hass_ws_client):
+    await disk.start()
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    client = await hass_ws_client(hass)
+    assert (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    store = hass.data[DOMAIN]["stores"][ENTRY]
+
+    async def put_back():
+        """After the diary was read for this save, before it is written."""
+        disk.file().unlink()
+        disk.write("good")
+
+    with pytest.raises(ValueError):
+        await store.async_add_entry("diapers", dict(NEW), before_save=put_back)
+    assert '"old"' in disk.file().read_text()
+    assert await ids(client) == ["old"]
+    assert (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    assert len(await ids(client)) == 2
+
+
+async def test_a_disabled_child_with_an_unreadable_file_is_told_to_open_cards(hass, disk, hass_ws_client):
+    await disk.start()
+    disk.write("newer")
+    assert await setup(hass, child(hass)) is ConfigEntryState.SETUP_RETRY
+    client = await hass_ws_client(hass)
+    assert (await ask(client, "subscribe"))["success"]
+    from homeassistant.config_entries import ConfigEntryDisabler
+    await hass.config_entries.async_set_disabled_by(ENTRY, ConfigEntryDisabler.USER)
+    await hass.async_block_till_done()
+    told = await client.receive_json(timeout=2)
+    assert told["event"] == {"data": {"category": "access_policy"}}
+    assert (await ask(client, "list_children"))["result"]["unreadable"] == []
+
+
+@pytest.mark.parametrize("rules, hears", [
+    (None, True),
+    ({feature: {"visible": {"mode": "admin"}} for feature in
+      ("feeding", "lactation", "diapers", "sleep", "growth", "history", "export")}, False),
+    ("unreadable", False),
+])
+async def test_only_those_who_may_see_the_child_hear_about_its_file(
+        hass, disk, hass_ws_client, hass_read_only_access_token, rules, hears):
+    await disk.start()
+    disk.write("newer")
+    if rules is not None:
+        disk.write("newer" if rules == "unreadable" else "good", suffix=".access",
+                   data={"policy": {"schema": 1, "features": rules}, "revision": 1})
+    assert await setup(hass, child(hass)) is ConfigEntryState.SETUP_RETRY
+    admin, household = await hass_ws_client(hass), await hass_ws_client(hass, hass_read_only_access_token)
+    [told] = (await ask(admin, "list_children"))["result"]["unreadable"]
+    assert "QA" in told["message"]["en"]
+    listed = (await ask(household, "list_children"))["result"]["unreadable"]
+    assert [item["entry_id"] for item in listed] == ([ENTRY] if hears else [])
+    assert "QA" not in json.dumps(listed)
+    assert (await ask(household, "list_children", purpose="panel"))["result"]["unreadable"] == []
+
+
+@pytest.mark.parametrize("data, suffix", [
+    ({"diapers": [OLD], "vaccines": [{"id": "secret"}]}, ""),
+    ({"diapers": [OLD], "running_timers": {"nap": {"startTime": 1}}}, ""),
+    ({"policy": {"schema": 1, "features": {"vaccines": {}}}, "revision": 1}, ".access"),
+])
+async def test_a_file_with_unknown_data_is_copied_once_before_it_is_written(
+        hass, disk, hass_ws_client, caplog, data, suffix):
+    await disk.start()
+    path = disk.write("good", suffix=suffix, data=data)
+    body = path.read_text()
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    client = await hass_ws_client(hass)
+    copies = lambda: [item for item in disk.path.iterdir() if ".before." in item.name]  # noqa: E731
+    assert not copies(), "reading alone copies nothing"
+    for revision in (1, 2):
+        command = ("set_feature_access", {"expected_revision": revision, "policy": {"schema": 1, "features": {}}}) \
+            if suffix else ("add_entry", {"category": "diapers", "entry": NEW})
+        assert (await ask(client, command[0], entry_id=ENTRY, **command[1]))["success"]
+    [copy] = copies()
+    assert copy.read_text() == body and copy.stat().st_mode & 0o777 == 0o600
+    assert copy.name in caplog.text and "secret" not in caplog.text and "vaccines" not in caplog.text
+
+
+async def test_a_removed_child_keeps_the_unknown_data_and_a_failed_copy_stops_the_save(hass, disk, hass_ws_client):
+    await disk.start()
+    body = disk.write("good", data={"diapers": [OLD], "vaccines": [1]}).read_text()
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    client = await hass_ws_client(hass)
+    with patch("custom_components.ha_baby_tracker.safe_store.shutil.copy2", side_effect=OSError("full")):
+        assert not (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    assert disk.file().read_text() == body
+    # A file deleted after it was read has nothing to copy and does not block saving.
+    assert await ids(client) == ["old"]
+    disk.file().unlink()
+    assert (await ask(client, "add_entry", entry_id=ENTRY, category="diapers", entry=NEW))["success"]
+    disk.write("good", data={"diapers": [OLD], "vaccines": [1]})
+    await hass.config_entries.async_remove(ENTRY)
+    await hass.async_block_till_done()
+    assert kept(disk, body) and not disk.file().exists()

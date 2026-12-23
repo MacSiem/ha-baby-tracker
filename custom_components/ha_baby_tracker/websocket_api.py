@@ -24,7 +24,8 @@ from .const import (
 )
 from .model import CATEGORIES, TIMER_BF, TIMER_SLEEP, summarize_migration_plan, validate_entry_payload
 from .storage import BabyTrackerStorage, plan_local_migration
-from .commands import Actor, BabyCommands, notify_update
+from .commands import Actor, BabyCommands, may_read_child, notify_update
+from .feature_access import effective_feature_capabilities
 
 
 _WAY_OUT = {
@@ -132,13 +133,26 @@ def _ws_subscribe(
     connection.send_result(msg["id"])
 
 
-def _unreadable_children(hass: HomeAssistant, user) -> list[dict[str, Any]]:
-    """Children whose files cannot be read, with the text for the card; names only for administrators."""
+def _unreadable_children(hass: HomeAssistant, user, purpose=None) -> list[dict[str, Any]]:
+    """Children whose files cannot be read, with the text for the card; names only for administrators.
+
+    Others hear only about a child they may see, by rules that could be read.
+    """
     children = []
-    for entry_id, (reason, what) in hass.data[DOMAIN].get(DATA_UNREADABLE, {}).items():
+    if user is None or user.is_active is not True:
+        return children
+    for entry_id, (reason, what, policy) in hass.data[DOMAIN].get(DATA_UNREADABLE, {}).items():
         entry = hass.config_entries.async_get_entry(entry_id)
-        if entry is None or entry.disabled_by is not None or user is None or user.is_active is not True:
+        if entry is None or entry.disabled_by is not None:
             continue
+        if user.is_admin is not True:
+            if policy is None or not may_read_child(hass, entry_id, user):
+                continue
+            features = effective_feature_capabilities(
+                policy, user_id=user.id, is_active=True, is_admin=False)
+            if not (features["panel"]["visible"] if purpose == "panel"
+                    else any(ops.get("visible") for ops in features.values())):
+                continue
         name = f": {entry.title}" if user.is_admin is True else ""
         children.append({"entry_id": entry_id, "reason": reason, "message": {
             language: text.replace("{name}", name) for language, text in UNREADABLE_TEXTS[what, reason].items()}})
@@ -194,7 +208,7 @@ async def _ws_list_children(
             continue
         if fresh['can_manage'] or any(ops.get('visible') for ops in fresh['features'].values()):
             current_children.append({**child, 'capabilities': fresh})
-    unreadable = _unreadable_children(hass, current_user)
+    unreadable = _unreadable_children(hass, current_user, msg.get("purpose"))
     # "version" lets the card detect a stale cached/legacy bundle (5.4.0+).
     connection.send_result(msg["id"], {"children": current_children, "unreadable": unreadable, "version": VERSION})
 

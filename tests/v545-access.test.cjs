@@ -197,3 +197,43 @@ test('a diary file that cannot be read is named on the card instead of an empty 
  f=await open(t);f.server.unreadable=unreadable;await f.notice();assert.deepEqual(f.kids(),['a']);assert.match(text(f),/cannot be read/,'next to a child that works');
  f=await open(t,{cfg:[{child:'a'}]});f.server.unreadable=unreadable;await f.notice();assert.doesNotMatch(text(f),/cannot be read/,'not on the card of another child');
 });
+for(const variant of ['compact','tile'])test(`a ${variant} card without a chosen child names a diary that cannot be read next to one that works`,async t=>{
+ const f=await open(t,{cfg:[{variant}]}),text=()=>f.card.shadowRoot.querySelector('ha-card').textContent;assert.doesNotMatch(text(),/cannot be read/);
+ f.server.unreadable=unreadable;await f.notice();assert.match(text(),/The diary cannot be read<b>: Ola/);assert.ok(f.card.shadowRoot.querySelector('[data-baby-open]'));
+ f.server.unreadable=[];await f.notice();assert.doesNotMatch(text(),/cannot be read/);
+});
+
+// "Save", then away from the view before Home Assistant answers.
+const saving=async t=>{
+ const f=await open(t),sent=[];let answer;
+ f.server.write=r=>{sent.push(r);return new Promise((resolve,reject)=>{answer=async ok=>{
+  if(!ok)reject(Object.assign(Error('disk'),{code:'invalid_payload'}));
+  else {const saved=r.entries.map((item,i)=>({...item,entry:{...item.entry,id:'n'+sent.length+i}}));for(const {category,entry} of saved)f.server.store[category].push(entry);resolve({entries:saved});for(const send of [...f.server.live])send({data:{entry_id:'a',category:'diapers'}});}
+  await wait();};});};
+ await f.tab('diapers');f.field('feedingNotes').value='other form';f.field('diapersNotes').value='typed';
+ f.field('addDiapersBtn').click();await wait();assert.equal(sent.length,1);
+ const field=(card,id='diapersNotes')=>card.shadowRoot.getElementById(id);
+ const leave=async()=>{f.card.remove();await wait();},back=async()=>{f.w.document.body.append(f.card);await wait();return f.card;};
+ const rebuilt=async()=>{const card=f.w.document.createElement('ha-baby-tracker');f.w.document.body.append(card);card.setConfig({show_help:false,show_support:false});card.hass=f.hass;await wait();t.after(()=>card.remove());card.selectedTab='diapers';card.renderCard();return card;};
+ const tap=async card=>{field(card,'addDiapersBtn').click();await wait();};
+ return {f,sent,answer:ok=>answer(ok),field,leave,back,rebuilt,tap};
+};
+for(const how of ['back','rebuilt']){
+ test(`a record saved while the view was left is not offered for a second save (${how})`,async t=>{
+  for(const when of ['answered away','answered after the return']){
+   const s=await saving(t);await s.leave();if(when==='answered away')await s.answer(true);
+   const card=await s[how]();
+   if(when!=='answered away'){await s.tap(card);assert.equal(s.sent.length,1,'one save at a time');await s.answer(true);}
+   assert.equal(s.field(card).value,'',when);assert.equal(s.f.records(card),1,when);
+   assert.equal(s.field(card,'feedingNotes').value,'other form','another form keeps its text');
+   const later=await(card.remove(),wait(),s.rebuilt());assert.equal(s.field(later).value,'','not later either');
+  }
+ });
+ test(`a save that failed while the view was left keeps the text (${how})`,async t=>{
+  for(const early of [true,false]){
+   const s=await saving(t);await s.leave();if(early)await s.answer(false);const card=await s[how]();if(!early)await s.answer(false);
+   assert.equal(s.field(card).value,'typed');assert.equal(s.f.records(card),0);if(!early)assert.match(card.shadowRoot.textContent,/Save was not confirmed/);
+   s.tap(card);await wait();assert.equal(s.sent.length,2,'and can be saved again');
+  }
+ });
+}

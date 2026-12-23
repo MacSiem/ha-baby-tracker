@@ -27,6 +27,14 @@ def native_entity_ids(hass, entry_id):
     return [entry.entity_id for entry in er.async_entries_for_config_entry(registry, entry_id)]
 
 
+def may_read_child(hass, entry_id, user):
+    """Home Assistant's own rights of this user to the child's entities."""
+    ids = native_entity_ids(hass, entry_id)
+    if not ids:
+        return user.permissions.access_all_entities('read')
+    return all(user.permissions.check_entity(eid, 'read') for eid in ids)
+
+
 class BabyCommands:
     """Keep policy changes and admitted mutations in one per-child lane."""
     def __init__(self, hass, storage):
@@ -195,9 +203,7 @@ class BabyCommands:
         if (not self._current() or user is None or user.is_active is not True
                 or not isinstance(state, dict) or state.get('revision') != revision):
             raise PermissionError('Baby access changed')
-        ids = native_entity_ids(self.hass, self.entry_id)
-        if (not ids and not user.permissions.access_all_entities('read')
-                or any(not user.permissions.check_entity(eid, 'read') for eid in ids)):
+        if not may_read_child(self.hass, self.entry_id, user):
             raise PermissionError('Baby resource access denied')
         result = effective_feature_capabilities(state['policy'], user_id=user.id,
             is_active=user.is_active, is_admin=user.is_admin)

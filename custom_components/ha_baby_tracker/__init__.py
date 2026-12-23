@@ -5,16 +5,17 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import date, datetime, time, timezone
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -186,6 +187,7 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
 
     if not bucket.get(DATA_WS_REGISTERED):
         async_register_commands(hass)
+        async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, partial(_unreadable_child_disabled, hass))
         bucket[DATA_WS_REGISTERED] = True
 
     if not bucket.get(DATA_FRONTEND_REGISTERED) or bucket.get(DATA_FRONTEND_CLEANUP_PENDING):
@@ -209,8 +211,9 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
         await storage.async_get_feature_access()
         await _async_retained_on_setup(hass, entry, storage)
     except StoreUnreadableError as err:
-        if unreadable.get(entry.entry_id) != (err.reason, err.what):
-            unreadable[entry.entry_id] = (err.reason, err.what)
+        found = (err.reason, err.what, await _known_access_rules(storage))
+        if unreadable.get(entry.entry_id) != found:
+            unreadable[entry.entry_id] = found
             _notify_children_changed(hass)
         raise ConfigEntryNotReady(
             str(err), translation_domain=DOMAIN, translation_key=f"{err.what}_{err.reason}") from err
@@ -241,6 +244,23 @@ async def _async_setup_entry_locked(hass: HomeAssistant, entry: ConfigEntry) -> 
     _notify_children_changed(hass)
     _LOGGER.debug("HA Baby Tracker set up child %s (%s)", entry.title, entry.entry_id)
     return True
+
+
+async def _known_access_rules(storage: BabyTrackerStorage) -> dict[str, Any] | None:
+    """The rules that say which household members may hear about this child; None: administrators only."""
+    try:
+        access = await storage.async_get_feature_access()
+    except ValueError:
+        return None
+    return access["policy"] if access["status"] == "ready" else None
+
+
+@callback
+def _unreadable_child_disabled(hass: HomeAssistant, _change: Any, entry: ConfigEntry) -> None:
+    """Home Assistant does not unload a child that never got set up, so open cards hear about it here."""
+    if entry.domain == DOMAIN and entry.disabled_by is not None \
+            and hass.data.get(DOMAIN, {}).get(DATA_UNREADABLE, {}).pop(entry.entry_id, None):
+        _notify_children_changed(hass)
 
 
 async def _async_retained_on_setup(hass: HomeAssistant, entry: ConfigEntry, storage: BabyTrackerStorage) -> None:
@@ -332,7 +352,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         _LOGGER.warning("Baby Tracker kept the files of %s because its diary could not be retained",
                         entry.title, exc_info=True)
     else:
-        await storage.async_remove()
+        try:
+            await storage.async_remove()
+        except Exception:  # noqa: BLE001 - the copy is safe; leftovers must not stop the removal
+            _LOGGER.warning("Baby Tracker could not delete the old files of %s", entry.title, exc_info=True)
     try:
         await async_remove_reminders(hass, entry.entry_id)
     except Exception:  # noqa: BLE001 - leftovers must not stop the removal
