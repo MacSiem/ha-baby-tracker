@@ -23,6 +23,7 @@ ENTRY = "child-one"
 OLD = {"id": "old", "type": "wet", "time": "08:00", "timestamp": 1_760_000_000_000}
 NEW = {"type": "dirty", "time": "09:00", "timestamp": 1_760_003_600_000}
 SIDES = ("running", "restarted")
+DENIED = pytest.param("denied", marks=pytest.mark.skipif(os.geteuid() == 0, reason="root reads every file"))
 
 
 @pytest.fixture
@@ -136,7 +137,7 @@ async def test_a_good_file_is_read_written_reloaded_and_kept(hass, disk, hass_ws
 
 
 @pytest.mark.parametrize("side", SIDES)
-@pytest.mark.parametrize("kind", ["damaged", "newer", "denied"])
+@pytest.mark.parametrize("kind", ["damaged", "newer", DENIED])
 async def test_an_unreadable_file_is_an_error_not_an_empty_diary(hass, disk, hass_ws_client, side, kind):
     path, body = await put(disk, side, kind)
     item = child(hass)
@@ -175,7 +176,7 @@ async def test_after_the_repairs_notice_a_damaged_diary_starts_empty(hass, disk,
 
 
 @pytest.mark.parametrize("side", SIDES)
-@pytest.mark.parametrize("kind", ["good", "damaged", "newer", "denied"])
+@pytest.mark.parametrize("kind", ["good", "damaged", "newer", DENIED])
 async def test_remove_the_child_and_add_it_again(hass, disk, hass_ws_client, side, kind):
     _path, body = await put(disk, side, kind)
     item = child(hass)
@@ -197,7 +198,7 @@ async def test_remove_the_child_and_add_it_again(hass, disk, hass_ws_client, sid
         assert kept(disk, body)
 
 
-@pytest.mark.parametrize("kind", ["good", "damaged", "newer", "denied"])
+@pytest.mark.parametrize("kind", ["good", "damaged", "newer", DENIED])
 async def test_a_file_put_back_under_a_loaded_child(hass, disk, hass_ws_client, kind):
     await disk.start()
     item = child(hass)
@@ -221,7 +222,7 @@ POLICY = {"schema": 1, "features": {"diapers": {"read": {"mode": "admin"}, "exec
 
 
 @pytest.mark.parametrize("side", SIDES)
-@pytest.mark.parametrize("kind", ["good", "damaged", "newer", "denied"])
+@pytest.mark.parametrize("kind", ["good", "damaged", "newer", DENIED])
 async def test_access_rules(hass, disk, hass_ws_client, hass_read_only_access_token, side, kind):
     path, body = await put(disk, side, kind, suffix=".access", data={"policy": POLICY, "revision": 4})
     disk.write("good")
@@ -249,7 +250,7 @@ RETAINED = {"diaries": {"kept": {"name": "QA", "date_of_birth": None, "removed_a
 
 
 @pytest.mark.parametrize("side", SIDES)
-@pytest.mark.parametrize("kind", ["good", "damaged", "newer", "denied"])
+@pytest.mark.parametrize("kind", ["good", "damaged", "newer", DENIED])
 async def test_kept_diaries(hass, disk, side, kind):
     _path, body = await put(disk, side, kind, entry="retained", data=RETAINED)
     disk.write("good")

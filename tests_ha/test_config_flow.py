@@ -151,8 +151,10 @@ async def test_reconfigure_reloads_the_entry_exactly_once_without_warning(
     assert setups == [entry.entry_id]
     assert entry.state.value == "loaded"
     assert hass.config_entries.async_get_entry(entry.entry_id).title == "Ola B"
-    assert "update listener" not in caplog.text
-    assert "should use it for scheduling a reload" not in caplog.text
+    # Without asyncio's note about a slow task, which names the listener on a busy machine.
+    logged = "\n".join(record.getMessage() for record in caplog.records if record.name != "asyncio")
+    assert "update listener" not in logged
+    assert "should use it for scheduling a reload" not in logged
 
     # Submitting the same details again changes nothing and does not reload.
     result = await hass.config_entries.flow.async_init(
