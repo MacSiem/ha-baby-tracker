@@ -161,3 +161,11 @@ test('a change of one child does not drop another one that is reloading',async t
  f.server.features.export={visible:true,read:false,execute:false};await f.card._checkAccessV545();await wait();
  assert.equal(f.card.babies[0].capabilities.features.export.read,false);assert.deepEqual(f.kids(),['a','b']);
 });
+
+for(const variant of ['compact','tile'])test(`a ${variant} card is drawn again after its child was away, after a changed rule and after a restart`,async t=>{
+ const f=await open(t,{cfg:[{variant}]}),drawn=()=>{assert.doesNotMatch(f.card.shadowRoot.textContent,/Checking access|unavailable|No available/);assert.ok(f.card.shadowRoot.querySelector('[data-baby-open]'));};
+ await f.add();drawn();f.server.kids=[];await f.notice();assert.equal(f.card.shadowRoot.querySelector('[data-baby-open]'),null);
+ f.server.kids=['a'];await f.notice();assert.equal(f.records(),1);drawn();
+ f.server.features.export={visible:true,read:false,execute:false};await f.notice();drawn();
+ f.server.registered=false;f.drop();f.reconnect();await wait();f.server.registered=true;await f.advance(MIN);drawn();
+});

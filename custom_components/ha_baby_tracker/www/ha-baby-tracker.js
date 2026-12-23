@@ -3747,6 +3747,7 @@ class HaBabyTracker extends HTMLElement {
     if (!this.selectedTab) this.selectedTab = 'feeding';
     if ((this.panel&&!this._backendAvailable) || this._backendAccessPendingV53 || (!this._backendChecked&&this._backendDetecting&&!this._backendAvailable) || this._configuredChildMissingV53 || (this._backendAvailable && !this.babies?.length)) {
       this._lastHtml = '';
+      this._lastSmallStructureV53 = null;
       const notice = `<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);font:14px var(--ha-font-family-body,system-ui)}</style><ha-card><p role=\"status\">${this._backendAccessPendingV53 || (!this._backendChecked&&this._backendDetecting&&!this._backendAvailable)
         ? (this._lang === 'pl' ? 'Sprawdzanie dostępu…' : 'Checking access…')
         : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.')}</p></ha-card>`;
