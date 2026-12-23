@@ -347,7 +347,7 @@ Tylko integracja daje:
   `ha_baby_tracker_entry_added` dla każdego dziecka, do automatyzacji i Assist;
 - [akcje](#actions-services) do automatyzacji, np. `log_feeding`, `log_diaper`,
   `log_sleep`, `log_growth`, `start_timer`, `stop_timer` i `undo_last`;
-- panel boczny i **Dodaj do dashboardu**;
+- panel boczny i **Dodaj do pulpitu**;
 - zasady dostępu domowników dla każdego dziecka.
 
 HACS zostawia zainstalowany wpis w jego kategorii, więc wpis Dashboard nie
@@ -363,7 +363,7 @@ pobierze integracji:
 4. Odśwież przeglądarkę.
 
 Nie kopiujesz plików i nie edytujesz zasobów: integracja sama dodaje kartę do
-dashboardów, a karty zachowują ustawienia. Między krokami 1 i 3 karty pokazują
+pulpitów, a karty zachowują ustawienia. Między krokami 1 i 3 karty pokazują
 błąd („Custom element doesn't exist”).
 
 **Wpisy z przeglądarki** nie przenoszą się same. Otwórz kartę jako administrator

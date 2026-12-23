@@ -18,7 +18,15 @@ for(const [lang,label,dismiss] of [['pl','Opcjonalne wsparcie dla HA Tools','Ukr
 for(const backend of [true,false]) test(`Polish Settings and help use Home Assistant names and plain Polish (${backend?'integration':'card only'})`,async t=>{
  const root=await open(t,'pl',backend),copy=root.querySelector('ha-card').cloneNode(true);copy.querySelectorAll('style,pre,code').forEach(node=>node.remove());
  const text=copy.textContent;
- assert.doesNotMatch(text,/sentences|Developer Tools|fallback|browser-scoped|Lovelace|storage/i);
- assert.match(text,/Ustawienia → Narzędzia → Analizator zdań/);assert.match(text,/Język komend:/);
+ assert.doesNotMatch(text,/sentences|Developer Tools|fallback|browser-scoped|Lovelace|storage|dashboard/i);
+ assert.match(text,/Ustawienia → Narzędzia → Asystent \(w starszych wersjach: Narzędzia deweloperskie → Assist\)/);assert.match(text,/Język komend:/);
  assert.match(text,backend?/Bez integracji karta zapisuje dane tylko w tej przeglądarce\./:/lokalnie w przeglądarce/);
+});
+test('English voice steps name the current and the older Home Assistant page',async t=>{
+ assert.match((await open(t,'en')).textContent,/Test in Settings → Tools → Assist \(in older versions: Developer tools → Assist\)/);
+});
+test('no Polish text of the card says dashboard',()=>{
+ const text=source.replace(/\\u([0-9a-f]{4})/gi,(_,code)=>String.fromCharCode(parseInt(code,16)));
+ const polish=[...text.matchAll(/'(?:[^'\\\n]|\\.)*'/g)].map(match=>match[0]).filter(value=>/dashboard/i.test(value)&&(/[ąćęłńóśźż]/i.test(value)||/dashboard(u|y|ów|em|zie)\b/i.test(value)||/Dodaj/.test(value)));
+ assert.deepEqual(polish,[]);
 });

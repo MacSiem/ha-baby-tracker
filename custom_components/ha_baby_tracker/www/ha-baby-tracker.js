@@ -1638,7 +1638,7 @@ function createBabyDiaryV53({host,getHass,getConfig,getSourceKey}) {
 if(typeof module!=='undefined'&&module.exports)module.exports={createBabyDiaryV53};
 // END BABY ACCESS ha-baby-diary
 
-// BEGIN BABY ACCESS ha-tools-dashboard-placement source-sha256=27cd296aaaa7ce4061b49ad53f77a614464660fefea539473ec18c6b5d2cc160
+// BEGIN BABY ACCESS ha-tools-dashboard-placement source-sha256=b10b0cfaabf5a121411c78e1c42132862840398509441202ee19386d073b1e03
 // Native HA dialog-manager (frontend 20260826.7) owns this transient session.
 // Its provideHass subscription supplies current identity after Lovelace replaces
 // the initiating card. Neither an old card nor a cached hass authorizes Undo.
@@ -1951,15 +1951,15 @@ function createDashboardPlacementV53({host, getHass, getCardConfig,
     });
   }
   const messages = {
-    select: ['Choose an existing dashboard.', 'Wybierz istniejący dashboard.'],
+    select: ['Choose an existing dashboard.', 'Wybierz istniejący pulpit.'],
     loading: ['Loading…', 'Wczytywanie…'],
     ready: ['Preview only. Add saves this card to the selected place.', 'To podgląd. Dodaj zapisze kartę w wybranym miejscu.'],
     saving: ['Saving once and checking the result…', 'Jednorazowy zapis i sprawdzanie wyniku…'],
-    confirmed: ['Save confirmed. Undo is available while nobody changes this dashboard.', 'Zapis potwierdzony. Cofnij jest dostępne, dopóki nikt nie zmieni tego dashboardu.'],
+    confirmed: ['Save confirmed. Undo is available while nobody changes this dashboard.', 'Zapis potwierdzony. Cofnij jest dostępne, dopóki nikt nie zmieni tego pulpitu.'],
     undone: ['Original configuration restored and confirmed.', 'Przywrócenie pierwotnej konfiguracji potwierdzone.'],
-    conflict: ['Dashboard changed. Nothing was overwritten. Reopen to review the current version.', 'Dashboard zmienił się. Niczego nie nadpisano. Otwórz ponownie, aby sprawdzić bieżącą wersję.'],
+    conflict: ['Dashboard changed. Nothing was overwritten. Reopen to review the current version.', 'Pulpit zmienił się. Niczego nie nadpisano. Otwórz ponownie, aby sprawdzić bieżącą wersję.'],
     unconfirmed: ['Save unconfirmed. Do not repeat Add. Check the result using read only.', 'Zapis niepotwierdzony. Nie powtarzaj Dodaj. Sprawdź wynik przez sam odczyt.'],
-    error: ['Cannot load or compare the dashboard. Reopen to review it.', 'Nie można wczytać lub porównać dashboardu. Otwórz ponownie, aby go sprawdzić.'],
+    error: ['Cannot load or compare the dashboard. Reopen to review it.', 'Nie można wczytać lub porównać pulpitu. Otwórz ponownie, aby go sprawdzić.'],
     readonly: ['Read-only here: YAML, strategy, occupied Panel or unsupported layout. Use the native HA editor.', 'Tutaj tylko odczyt: YAML, strategia, zajęty Panel lub nieobsługiwany układ. Użyj natywnego edytora HA.'],
     previewerror: ['Card preview unavailable. Add is disabled.', 'Podgląd karty jest niedostępny. Dodaj jest wyłączone.']
   };
@@ -1980,11 +1980,11 @@ function createDashboardPlacementV53({host, getHass, getCardConfig,
     if (!s || !dialog || !current(s)) return;
     dialog.style.colorScheme=getHass()?.themes?.darkMode?'dark':'light';
     const q = selector => dialog.querySelector(selector);
-    q('h2').textContent = text('Add to dashboard', 'Dodaj do dashboardu');
+    q('h2').textContent = text('Add to dashboard', 'Dodaj do pulpitu');
     q('[data-label-dashboard]').textContent = text('Dashboard', 'Dashboard');
     q('[data-label-view]').textContent = text('View', 'Widok'); q('[data-label-section]').textContent = text('Section', 'Sekcja');
     q('[data-preview-label]').textContent = text('Card preview (destination layout may resize it)', 'Podgląd karty (układ miejsca docelowego może zmienić rozmiar)');
-    q('[data-limit]').textContent = (cancelledWrite ? text('A previous save was cancelled while pending and may have completed. Inspect the dashboard in HA before another Add. ', 'Poprzedni zapis anulowano w trakcie i mógł się zakończyć. Przed kolejnym Dodaj sprawdź dashboard w HA. ') : '') + text('You can undo this addition until this window closes.', 'Możesz cofnąć dodanie karty do zamknięcia tego okna.');
+    q('[data-limit]').textContent = (cancelledWrite ? text('A previous save was cancelled while pending and may have completed. Inspect the dashboard in HA before another Add. ', 'Poprzedni zapis anulowano w trakcie i mógł się zakończyć. Przed kolejnym Dodaj sprawdź pulpit w HA. ') : '') + text('You can undo this addition until this window closes.', 'Możesz cofnąć dodanie karty do zamknięcia tego okna.');
     q('[role=status]').textContent = text(...messages[s.status]);
     const selected = s.dashboards.findIndex(d => d.url_path === s.target);
     options(q('[data-dashboard]'), [['',text('Choose…','Wybierz…')],...s.dashboards.map((d,i)=>[String(i),d.title])], selected < 0 ? '' : selected);
@@ -2001,7 +2001,7 @@ function createDashboardPlacementV53({host, getHass, getCardConfig,
     q('[data-reconcile]').textContent = text('Check result (read only)','Sprawdź wynik (tylko odczyt)');
     q('[data-reconcile]').hidden = !s.tx || !!s.tx.confirmed; q('[data-reconcile]').disabled = running || s.writing;
     q('[data-cancel]').textContent = text('Cancel','Anuluj');
-    const native = q('[data-native]'); native.textContent = text('Open dashboard in Home Assistant','Otwórz dashboard w Home Assistant');
+    const native = q('[data-native]'); native.textContent = text('Open dashboard in Home Assistant','Otwórz pulpit w Home Assistant');
     native.hidden = s.target === undefined;
     native.setAttribute('href', s.target === undefined ? '/lovelace' : `/${s.target || 'lovelace'}`);
   }
@@ -2050,7 +2050,7 @@ dialog[data-ha-tools-placement]{box-sizing:border-box;width:min(640px,calc(100vw
         if (!current(s, intent)) return;
         if (!Array.isArray(result)) throw Error('invalid_dashboards');
         const mode = getHass()?.panels?.lovelace?.config?.mode;
-        const list = mode === 'storage' || mode === 'yaml' ? [{url_path:null,title:text('Default dashboard','Domyślny dashboard'),mode}] : [];
+        const list = mode === 'storage' || mode === 'yaml' ? [{url_path:null,title:text('Default dashboard','Domyślny pulpit'),mode}] : [];
         for (const d of result) if (object(d) && typeof d.url_path === 'string' && pathOK(d.url_path) && !list.some(v=>v.url_path===d.url_path)) {
           list.push({url_path:d.url_path,title:typeof d.title === 'string' ? d.title : d.url_path,mode:d.mode});
         }
@@ -2221,7 +2221,7 @@ class HaBabyTracker extends HTMLElement {
     }
     const pl=this._lang==='pl';footer.querySelector('[data-baby-variant-label]').textContent=pl?'Widok karty':'Card view';
     for(const [id,en,polish] of [['tile','Tile','Kafelek'],['compact','Compact','Kompaktowy'],['full','Full diary','Pełny dziennik']])footer.querySelector('option[value="'+id+'"]').textContent=pl?polish:en;
-    footer.querySelector('[data-baby-dashboard-add]').textContent=pl?'Dodaj do dashboardu':'Add to dashboard';
+    footer.querySelector('[data-baby-dashboard-add]').textContent=pl?'Dodaj do pulpitu':'Add to dashboard';
     if(this._dashboardPlacementMountV53&&this._dashboardPlacementMountV53.parentNode!==root)root.append(this._dashboardPlacementMountV53);
     this._dashboardPlacementV53?.update();
   }
@@ -3620,7 +3620,7 @@ class HaBabyTracker extends HTMLElement {
       'timery snu i karmienia piersią prowadzone przez Home Assistant, widoczne na każdym urządzeniu',
       'czujniki, przyciski i zdarzenie dla każdego dziecka do automatyzacji i Assist',
       'akcje do automatyzacji, np. zapis karmienia, pieluchy, snu i pomiarów, timery i cofnięcie wpisu',
-      'panel boczny i dodawanie karty do dashboardu',
+      'panel boczny i dodawanie karty do pulpitu',
       'zasady dostępu domowników dla każdego dziecka',
     ] : [
       'records stored in Home Assistant and shared by all devices and household members (without it they stay in this browser only)',
@@ -4809,7 +4809,7 @@ ${BABY_FAMILY_CSS}
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${this.babies.map(b => `<div>${_esc(b.name)}</div>`).join('')}
         </div>
-        ${this.hass?.user?.is_admin ? `<a class="manage-children-link" href="/config/integrations/dashboard" style="color:var(--bento-primary,#3B82F6)">${this._lang === 'pl' ? 'Zarządzaj dziećmi w Home Assistant' : 'Manage children in Home Assistant'}</a>` : `<div class="baby-locked" aria-disabled="true"><button type="button" disabled>${this._lang === 'pl' ? '🔒 Zarządzaj dziećmi · 🔒 Dostęp domowników · 🔒 Dodaj do dashboardu' : '🔒 Manage children · 🔒 Household access · 🔒 Add to dashboard'}</button><p>${this._lang === 'pl' ? 'Tylko administrator może dodawać dzieci, zmieniać, kto widzi i zapisuje ich wpisy, oraz dodawać kartę do dashboardu (Ustawienia Home Assistant i ta zakładka po zalogowaniu jako administrator).' : 'Only an administrator can add children, change who sees and logs their records, and add the card to a dashboard (Home Assistant settings, and this tab when signed in as an administrator).'}</p></div>`}
+        ${this.hass?.user?.is_admin ? `<a class="manage-children-link" href="/config/integrations/dashboard" style="color:var(--bento-primary,#3B82F6)">${this._lang === 'pl' ? 'Zarządzaj dziećmi w Home Assistant' : 'Manage children in Home Assistant'}</a>` : `<div class="baby-locked" aria-disabled="true"><button type="button" disabled>${this._lang === 'pl' ? '🔒 Zarządzaj dziećmi · 🔒 Dostęp domowników · 🔒 Dodaj do pulpitu' : '🔒 Manage children · 🔒 Household access · 🔒 Add to dashboard'}</button><p>${this._lang === 'pl' ? 'Tylko administrator może dodawać dzieci, zmieniać, kto widzi i zapisuje ich wpisy, oraz dodawać kartę do pulpitu (Ustawienia Home Assistant i ta zakładka po zalogowaniu jako administrator).' : 'Only an administrator can add children, change who sees and logs their records, and add the card to a dashboard (Home Assistant settings, and this tab when signed in as an administrator).'}</p></div>`}
         ` : `
         <div id="children-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${this.babies.map((b, i) => `
@@ -4892,8 +4892,8 @@ ${BABY_FAMILY_CSS}
                     ? 'Uruchom ponownie Home Assistant lub wczytaj ponownie własne komendy głosowe'
                     : 'Restart HA or reload custom sentences'}</li>
                 <li>${this._lang === 'pl'
-                    ? 'Sprawdź w menu <strong>Ustawienia → Narzędzia → Analizator zdań</strong> (w starszych wersjach: <strong>Narzędzia deweloperskie</strong>)'
-                    : 'Test in <strong>Developer Tools > Assist</strong>'}</li>
+                    ? 'Sprawdź w menu <strong>Ustawienia → Narzędzia → Asystent</strong> (w starszych wersjach: <strong>Narzędzia deweloperskie → Assist</strong>)'
+                    : 'Test in <strong>Settings → Tools → Assist</strong> (in older versions: <strong>Developer tools → Assist</strong>)'}</li>
               </ol>
             </div>
           </div>
@@ -4903,9 +4903,9 @@ ${BABY_FAMILY_CSS}
               ${this._lang === 'pl' ? 'Integracja z HA' : 'HA Integration'}
             </h3>
             <div style="font-size:12px;line-height:1.8;color:var(--bento-text-secondary,#64748B)">
-              <div><strong>${this._lang === 'pl' ? 'Karta dashboardu:' : 'Lovelace Card:'}</strong>
+              <div><strong>${this._lang === 'pl' ? 'Karta pulpitu:' : 'Lovelace Card:'}</strong>
                 ${this._lang === 'pl'
-                  ? 'Integracja Baby and Lactation Tracker rejestruje kart\u0119 automatycznie. Dodaj j\u0105 do dashboardu jako osobn\u0105 kart\u0119:'
+                  ? 'Integracja Baby and Lactation Tracker rejestruje kart\u0119 automatycznie. Dodaj j\u0105 do pulpitu jako osobn\u0105 kart\u0119:'
                   : 'The Baby and Lactation Tracker integration registers the card automatically. Add it to your dashboard as a standalone card:'}
               </div>
               <pre style="background:#1e293b;color:#e2e8f0;padding:8px;border-radius:6px;font-size:11px;margin:4px 0">type: custom:ha-baby-tracker</pre>
