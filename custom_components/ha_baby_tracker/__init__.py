@@ -52,6 +52,7 @@ from .model import (
     TIMER_BF,
     TIMER_SLEEP,
     build_sleep_entry_from_timer,
+    last_occurrence,
 )
 from .frontend import (
     async_register_card,
@@ -663,8 +664,7 @@ def _parse_service_time(value: Any = None) -> datetime:
     if "T" in raw:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=now.tzinfo)
-    parsed_time = time.fromisoformat(raw)
-    return datetime.combine(now.date(), parsed_time, tzinfo=now.tzinfo)
+    return last_occurrence(time.fromisoformat(raw), now)
 
 
 def _datetime_ms(value: datetime) -> int:

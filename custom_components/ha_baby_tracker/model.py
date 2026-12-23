@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
-from datetime import date, datetime, timezone, tzinfo
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from typing import Any
 from uuid import uuid4
 
@@ -331,6 +331,23 @@ def last_entry_datetime(
     if not known:
         return None
     return _datetime_from_epoch_ms(max(known), tz)
+
+
+def last_occurrence(clock: time, now: datetime) -> datetime:
+    """The last time Home Assistant's clock showed this hour, as in the card.
+
+    More than CLOCK_SKEW_MS ahead of now means yesterday. Of an hour that comes
+    twice (autumn) the latest one counts; a skipped one (spring) moves on.
+    """
+    limit = now.timestamp() + CLOCK_SKEW_MS / 1000
+    for day in (now.date(), now.date() - timedelta(days=1)):
+        both = [datetime.combine(day, clock.replace(fold=fold), tzinfo=now.tzinfo) for fold in (0, 1)]
+        real = [item for item in both if item.astimezone(timezone.utc).astimezone(now.tzinfo).replace(tzinfo=None, fold=0)
+                == item.replace(tzinfo=None, fold=0)] or both[:1]
+        past = [item for item in real if item.timestamp() <= limit]
+        if past:
+            return max(past, key=datetime.timestamp)
+    return both[0]
 
 
 def build_sleep_entry_from_timer(

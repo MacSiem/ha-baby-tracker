@@ -1,0 +1,143 @@
+"use strict";
+// Six rules of 5.4.5: a confirmed save is not saved again, a failure stays under its
+// button, an entry has the hour that was typed, nothing moves under the finger on
+// other tabs, no wish is lost without a trace, and the focus never lands on Stop by itself.
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {open,wait}=require('./helpers/live-card.cjs');
+
+const at=(card,id)=>card.shadowRoot.getElementById(id);
+const bar=card=>card.shadowRoot.querySelector('[data-baby-bar]');
+const focus=card=>card.shadowRoot.activeElement;
+const said=card=>[...card.shadowRoot.querySelectorAll('[role=alert],[role=status]')].map(x=>x.textContent).join('|');
+const set=(card,id,value)=>{at(card,id).value=value;at(card,id).dispatchEvent(new (card.ownerDocument.defaultView.Event)('input',{bubbles:true,composed:true}));};
+
+// `now` and `zone`: the clock of the browser and the zone of Home Assistant. `answer` decides how a write ends.
+async function start(t,{now,zone='UTC',cfg=[{}],tab}={}) {
+ const f=await open(t,{cards:cfg.length,cfg}),{w,card}=f,s={f,card,calls:[],sent:[],answer:null,timers:{sleep:null,bf:null},kept:f.server.store};
+ if(now){let clock=Date.parse(now);w.Date.now=()=>clock;const advance=f.advance;f.advance=ms=>{clock+=ms;return advance(ms);};s.clock=value=>{clock=Date.parse(value);};}
+ const ask=f.hass.callWS,callWS=async r=>{const name=r.type.split('/')[1];
+  if(!/^(add_|delete_|timer_)/.test(name)){const reply=await ask(r);if(reply?.running_timers)reply.running_timers={...s.timers};return reply;}
+  s.calls.push(name);s.sent.push(structuredClone(r));let reply;const answer=s.answer;if(answer==='refuse')throw Object.assign(Error('no'),{code:'unknown_error'});
+  if(name==='add_entries')reply={entry_id:r.entry_id,entries:r.entries.map(({category,entry})=>{if(!s.kept[category].some(x=>x.id===entry.id))s.kept[category].push({...entry});return {category,entry:{...entry}};})};
+  else if(name==='delete_entry'){const rows=s.kept[r.category],i=rows.findIndex(x=>x.id===r.record_id);if(i>=0)rows.splice(i,1);reply={deleted:i>=0};}
+  else if(name==='timer_start')reply={entry_id:r.entry_id,timer:s.timers[r.kind]={startTime:w.Date.now(),...(r.side?{side:r.side}:{})}};
+  else{const entry={id:'t'+s.calls.length,...s.timers[r.kind],duration:0};s.timers[r.kind]=null;reply={entry_id:r.entry_id,category:r.kind==='sleep'?'sleep':'bf_sessions',entry};}
+  if(answer)await answer;if(s.answer==='lost')throw 3;return reply;};
+ for(const c of f.cards)c.hass={...f.hass,callWS,config:{time_zone:zone}};await wait();
+ s.hold=()=>{let release;s.answer=new Promise(r=>{release=r;});return how=>{s.answer=how||null;release();return wait();};};
+ s.tap=async(node,x=0,y=0)=>{node.dispatchEvent(new w.MouseEvent('click',{bubbles:true,composed:true,cancelable:true,detail:1,clientX:x,clientY:y}));await wait();};
+ s.changed=async category=>{for(const send of [...f.server.live])send({data:{entry_id:'a',category}});await wait();};
+ s.show=async name=>{card.selectedTab=name;card._lastHtml='';card.renderCard();await wait();};
+ if(tab)await s.show(tab);return s;
+}
+
+for(const [name,button,note] of [['diapers','addDiapersBtn','diapersNotes'],['lactation','addLactationBtn','lactationNotes']])test(`1. ${name}: a save confirmed by a read after a lost reply is not saved again`,async t=>{
+ for(const gap of [50,500,900,1400]){
+  const s=await start(t,{tab:name}),{f,card}=s,count=()=>s.kept[name].length;set(card,note,'x');
+  s.answer='lost';await s.tap(at(card,button));s.answer=null;await s.changed(name);
+  assert.equal(at(card,note).value,'');assert.match(said(card),/Entry saved\./);assert.doesNotMatch(said(card),/not confirmed/,'one message, not two');
+  await f.advance(gap);await s.tap(at(card,button));assert.equal(count(),1,`again after ${gap} ms`);
+  set(card,note,'new text');await s.tap(at(card,button));assert.equal(count(),2,'typing makes it a new entry at once');
+ }
+ const s=await start(t,{tab:name});s.answer='lost';await s.tap(at(s.card,button));s.answer=null;await s.changed(name);
+ await s.f.advance(5000);s.f.drop();await wait();s.f.reconnect();await wait();await s.f.advance(300);const before=s.kept[name].length;
+ await s.tap(at(s.card,button));assert.equal(s.kept[name].length,before,'300 ms after the connection is back');
+ await s.f.advance(1500);await s.tap(at(s.card,button));assert.equal(s.kept[name].length,before+1,'on purpose, later');
+});
+
+test('2. a failed save stays in the page under its button until the next try or Close',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,add=()=>at(card,'addDiapersBtn'),error=()=>card.shadowRoot.querySelector('[role=alert]');
+ s.answer='refuse';await s.tap(add());assert.match(error().textContent,/Save was not confirmed/);
+ assert.equal(error().previousElementSibling,add().closest('.button-group'));assert.equal(error().style.position,'');
+ await f.advance(60000);assert.ok(error()?.isConnected,'still there after a minute');
+ card._lastHtml='';card.renderCard();assert.match(error().textContent,/Save was not confirmed/,'and after a redraw');
+ error().querySelector('button').focus();await s.tap(error().querySelector('button'));assert.equal(error(),null);assert.equal(focus(card),add());
+ card._lastHtml='';card.renderCard();assert.equal(error(),null,'closed for good');
+ await f.advance(600);await s.tap(add());assert.ok(error());s.answer=null;await f.advance(100);await s.tap(add());
+ assert.equal(error(),null);assert.match(bar(card).textContent,/Entry saved/);assert.equal(s.kept.diapers.length,1);
+});
+
+test('2. a tap where the button was before the page made room for the message is the next try',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,add=at(card,'addDiapersBtn');let top=600;
+ add.getBoundingClientRect=()=>({left:0,top,width:100,height:44,right:100,bottom:top+44});
+ s.answer='refuse';await s.tap(add,50,620);top=520;s.answer=null;await f.advance(300);await s.tap(bar(card).firstElementChild,50,620);
+ assert.equal(s.kept.diapers.length,1);
+});
+
+test('3. an entry has the hour that was typed, in the zone of Home Assistant',async t=>{
+ // [now, typed, instant, hint]
+ for(const [now,typed,expected,hint] of [
+  ['2026-12-23T21:07:00Z','07:15','2026-12-23T06:15:00Z',''],
+  ['2026-12-22T23:20:00Z','23:40','2026-12-22T22:40:00Z','yesterday 23:40'],
+  ['2026-12-23T09:00:00Z','10:05','2026-12-23T09:05:00Z',''],
+  ['2026-12-23T09:00:00Z','10:06','2026-12-22T09:06:00Z','yesterday 10:06'],
+  ['2026-10-25T02:30:00Z','02:30','2026-10-25T01:30:00Z',''],
+  ['2026-10-25T00:40:00Z','02:30','2026-10-25T00:30:00Z',''],
+  ['2026-03-29T03:00:00Z','02:30','2026-03-29T01:30:00Z',''],
+ ])for(const [name,field,button] of [['diapers','diapersTime','addDiapersBtn'],['feeding','feedingTime','addFeedingBtn'],['lactation','lactationTime','addLactationBtn']]){
+  const s=await start(t,{now,zone:'Europe/Warsaw',tab:name}),{card}=s;set(card,field,typed);
+  const text=card.shadowRoot.querySelector(`[data-baby-when="${field}"]`).textContent,cell=[now,typed,name].join(' ');
+  assert.equal(/yesterday \d\d:\d\d/.exec(text)?.[0]||'',hint,cell+': said before saving');
+  if(name==='feeding')set(card,'feedingAmount','10');if(name==='lactation')set(card,'lactationDuration','10');
+  await s.tap(at(card,button));const row=s.kept[name][0];assert.ok(row,cell);
+  assert.equal(new Date(row.timestamp??row.ts).toISOString().replace('.000',''),expected,cell);assert.equal(row.time,typed,cell);
+  if(row.date)assert.equal(row.date,new Date(Date.parse(expected)).toLocaleDateString('en-CA',{timeZone:'Europe/Warsaw'}),cell);
+ }
+});
+
+test('3. an untouched hour is the hour of saving, and a retry keeps the first one',async t=>{
+ const s=await start(t,{now:'2026-12-23T10:00:00Z',zone:'America/New_York',tab:'diapers'}),{card}=s;
+ assert.equal(at(card,'diapersTime').value,'05:00','the clock of Home Assistant, not of the phone');
+ s.clock('2026-12-23T12:30:00Z');await s.tap(at(card,'addDiapersBtn'));assert.equal(s.kept.diapers[0].time,'07:30');assert.equal(s.kept.diapers[0].timestamp,Date.parse('2026-12-23T12:30:00Z'));
+ await s.f.advance(1500);s.answer='refuse';set(card,'diapersNotes','n');await s.tap(at(card,'addDiapersBtn'));const sent=s.sent.at(-1).entries[0].entry;
+ s.answer=null;await s.f.advance(120000);await s.tap(at(card,'addDiapersBtn'));assert.equal(s.kept.diapers.length,2);assert.deepEqual([s.kept.diapers[1].id,s.kept.diapers[1].timestamp],[sent.id,sent.timestamp]);
+});
+
+test('3. a sleep typed by hand has the full date in the zone of Home Assistant and ends when it ended',async t=>{
+ const s=await start(t,{now:'2026-12-23T10:00:00Z',zone:'America/New_York',tab:'sleep'}),{card}=s;
+ assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/Sleep From( · time in America\/New_York)?$/);
+ card._formatV53=(f=>()=>({...f.call(card),timeZone:'Europe/Warsaw'}))(card._formatV53);set(card,'sleepFromTime','2026-12-22T22:00');assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/ · time in America\/New_York$/);set(card,'sleepToTime','2026-12-23T01:00');await s.tap(at(card,'addSleepBtn'));const [row]=s.kept.sleep;
+ assert.equal(row.startTime,Date.parse('2026-12-23T03:00:00Z'));assert.equal(row.endTime,Date.parse('2026-12-23T06:00:00Z'));assert.equal(row.timestamp,row.endTime);assert.equal(row.date,'2026-12-22');
+});
+
+test('4. on another tab the message lies over the title and moves nothing',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s;
+ for(const answer of [null,'refuse']){
+  const release=s.hold();await s.tap(at(card,'addDiapersBtn'));await f.tab('history');s.answer=answer;
+  if(answer){await release();}else await release();
+  if(answer){await f.tab('diapers');await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));await f.tab('history');}
+  assert.equal(bar(card).parentElement,card.shadowRoot.querySelector('.card-header'));assert.ok(bar(card).hasAttribute('data-away'));
+  assert.match([...card.shadowRoot.querySelectorAll('style')].map(x=>x.textContent).join(''),/\[data-baby-bar\]\[data-away\] \{ position:absolute/);
+  assert.equal(at(card,'history-tab').querySelector('[data-baby-bar]'),null);
+  await f.tab('diapers');assert.ok(!bar(card).hasAttribute('data-away'));assert.equal(bar(card).previousElementSibling,at(card,'addDiapersBtn').closest('.button-group'));
+ }
+});
+
+test('5. End Sleep works 300 to 900 ms after Start, a double tap still starts once',async t=>{
+ for(const gap of [100,200,300,600,900]){
+  const s=await start(t,{tab:'sleep'}),{f,card}=s,place=(id,on)=>{at(card,id).getBoundingClientRect=()=>on?{left:0,top:100,width:100,height:44}:{left:0,top:0,width:0,height:0};};
+  place('startSleepBtn',true);await s.tap(at(card,'startSleepBtn'),50,120);place('startSleepBtn',false);place('stopSleepBtn',true);
+  await f.advance(gap);await s.tap(at(card,'stopSleepBtn'),50,120);assert.deepEqual(s.calls,gap<300?['timer_start']:['timer_start','timer_stop'],gap+' ms');
+ }
+});
+
+test('5. a second entry 1.2 s later is saved with a slow answer too; a run of taps is one entry',async t=>{
+ for(const reply of [0,300]){
+  const s=await start(t,{tab:'diapers'}),{f,card}=s,add=()=>at(card,'addDiapersBtn');
+  for(let i=0;i<2;i++){const release=s.hold();await s.tap(add());await f.advance(reply);await release();await f.advance(1200-reply);}
+  assert.equal(s.kept.diapers.length,2,`answer after ${reply} ms`);
+ }
+ const s=await start(t,{tab:'diapers'});for(let i=0;i<8;i++){await s.tap(at(s.card,'addDiapersBtn'));await s.f.advance(300);}
+ assert.equal(s.kept.diapers.length,1,'8 taps, 300 ms apart');
+});
+
+test('5. a press during a slow save says that the save is still under way',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,release=s.hold();await s.tap(at(card,'addDiapersBtn'));await f.advance(1000);await s.tap(at(card,'addDiapersBtn'));
+ assert.match(said(card),/still being saved/);await release();assert.equal(s.kept.diapers.length,1);
+});
+
+test('6. a sleep started elsewhere does not put the focus on End Sleep; the own press does',async t=>{
+ const s=await start(t,{tab:'sleep'}),{f,card}=s;at(card,'startSleepBtn').focus();s.timers.sleep={startTime:f.w.Date.now()};await s.changed('running_timers');
+ assert.equal(at(card,'stopSleepBtn').style.display,'block');assert.equal(focus(card)?.dataset.tab,'sleep');
+ const own=await start(t,{tab:'sleep'});at(own.card,'startSleepBtn').focus();await own.tap(at(own.card,'startSleepBtn'));assert.equal(focus(own.card)?.id,'stopSleepBtn');
+});

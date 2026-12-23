@@ -444,7 +444,7 @@ data:
   notes: "Morning bottle"
 ```
 
-`type` can be `breast`, `bottle`, or `solid`. `time` accepts `HH:MM` or an ISO datetime and defaults to now.
+`type` can be `breast`, `bottle`, or `solid`. `time` accepts `HH:MM` or an ISO datetime and defaults to now. `HH:MM` is the clock of Home Assistant; an hour more than 5 minutes ahead means yesterday. The same goes for `start` and `end` of `log_sleep`.
 
 An optional `side` field (`left`, `right`, or `both`) records which breast was
 used — handy for `breast` feedings:

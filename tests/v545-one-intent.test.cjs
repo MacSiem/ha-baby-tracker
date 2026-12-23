@@ -64,7 +64,7 @@ test('ordinary buttons keep up with quick fingers',async t=>{
 test('sleep and feeding timers: two presses start once, a later press stops',async t=>{
  const s=await start(t),{f,card}=s;await s.show('sleep');
  s.place(at(card,'startSleepBtn'),0,100);at(card,'startSleepBtn').focus();s.tap(at(card,'startSleepBtn'),50,120);await wait();
- s.place(at(card,'startSleepBtn'),0,0,0,0);s.place(at(card,'stopSleepBtn'),0,100);await f.advance(400);s.tap(at(card,'stopSleepBtn'),50,120);await wait();
+ s.place(at(card,'startSleepBtn'),0,0,0,0);s.place(at(card,'stopSleepBtn'),0,100);await f.advance(200);s.tap(at(card,'stopSleepBtn'),50,120);await wait();
  assert.deepEqual(s.calls,['timer_start'],'Stop took the place of Start under the finger');assert.equal(focus(card)?.id,'stopSleepBtn');
  s.enter();await wait();assert.equal(s.calls.length,1,'the key follows the focus, and is dropped as well');
  await f.advance(1100);s.enter();await wait();assert.deepEqual(s.calls,['timer_start','timer_stop']);assert.equal(focus(card)?.id,'startSleepBtn');
@@ -117,7 +117,7 @@ test('the message with Undo stands under its button in the form and on top of ot
   await s.show(name);await s.f.advance(1100);s.fill(name);s.tap(at(card,button));await wait();
   const add=at(card,button);assert.equal(bar(card).previousElementSibling,add.closest('.button-group')||add,name);assert.notEqual(bar(card).style.position,'fixed');
  }
- await s.f.tab('history');assert.equal(at(card,'history-tab').firstElementChild,bar(card));
+ await s.f.tab('history');assert.equal(bar(card).parentElement,card.shadowRoot.querySelector('.card-header'));assert.equal(rules(bar(card),'position').at(-1),'absolute','nothing moves under the finger');
  await s.f.tab('growth');assert.equal(bar(card).previousElementSibling,at(card,'addGrowthBtn').parentElement);
 });
 

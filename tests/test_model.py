@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -21,6 +21,32 @@ def _load_model():
     assert spec and spec.loader
     spec.loader.exec_module(module)
     return module
+
+
+class ServiceHourTest(unittest.TestCase):
+    """An hour without a date means the last time it was on Home Assistant's clock."""
+
+    def test_last_occurrence(self) -> None:
+        zone = ZoneInfo("Europe/Warsaw")
+        model = _load_model()
+        for label, now, clock, expected in (
+            ("earlier today", "2026-12-23T22:07+01:00", "07:15", "2026-12-23T06:15Z"),
+            ("last evening", "2026-12-23T00:20+01:00", "23:40", "2026-12-22T22:40Z"),
+            ("5 minutes ahead is a clock difference", "2026-12-23T10:00+01:00", "10:05", "2026-12-23T09:05Z"),
+            ("6 minutes ahead is yesterday", "2026-12-23T10:00+01:00", "10:06", "2026-12-22T09:06Z"),
+            ("autumn, the second 02:30", "2026-10-25T03:30+01:00", "02:30", "2026-10-25T01:30Z"),
+            ("autumn, still the first 02:30", "2026-10-25T02:40+02:00", "02:30", "2026-10-25T00:30Z"),
+            ("spring, a skipped 02:30", "2026-03-29T05:00+02:00", "02:30", "2026-03-29T01:30Z"),
+            ("yesterday across the change", "2026-10-25T08:00+01:00", "23:00", "2026-10-24T21:00Z"),
+        ):
+            with self.subTest(label):
+                local = datetime.fromisoformat(now).astimezone(zone)
+                got = model.last_occurrence(time.fromisoformat(clock), local)
+                self.assertEqual(got.timestamp(), datetime.fromisoformat(expected.replace("Z", "+00:00")).timestamp())
+
+    def test_actions_use_it(self) -> None:
+        source = (Path(__file__).resolve().parents[1] / "custom_components/ha_baby_tracker/__init__.py").read_text()
+        self.assertIn("return last_occurrence(time.fromisoformat(raw), now)", source)
 
 
 class StorageCapTest(unittest.TestCase):

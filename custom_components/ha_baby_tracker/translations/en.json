@@ -153,7 +153,7 @@
         },
         "time": {
           "name": "Time",
-          "description": "Optional ISO datetime or HH:MM. Defaults to now."
+          "description": "Optional ISO datetime or HH:MM. HH:MM more than 5 minutes ahead means yesterday. Defaults to now."
         }
       }
     },
@@ -183,7 +183,7 @@
         },
         "time": {
           "name": "Time",
-          "description": "Optional ISO datetime or HH:MM. Defaults to now."
+          "description": "Optional ISO datetime or HH:MM. HH:MM more than 5 minutes ahead means yesterday. Defaults to now."
         }
       }
     },
