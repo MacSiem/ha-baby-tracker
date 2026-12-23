@@ -1,4 +1,4 @@
-/* HA Tools split — ha-baby-tracker v5.4.4 (2026-12-16) — integration-backed with legacy fallback */
+/* HA Tools split — ha-baby-tracker v5.4.5 (2026-12-23) — integration-backed with legacy fallback */
 (function() {
 'use strict';
 
@@ -376,7 +376,7 @@ const _asText = (s) => String(s ?? '');
 const _escBase = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
-const HA_BABY_TRACKER_VERSION = '5.4.4';
+const HA_BABY_TRACKER_VERSION = '5.4.5';
 const BABY_DOMAIN = 'ha_baby_tracker';
 // The integration can be downloaded from the HACS catalog. Only then does the
 // card on its own tell administrators about it (a note in the full card and
@@ -3421,7 +3421,7 @@ class HaBabyTracker extends HTMLElement {
 
   _backendChildManagementNotice() {
     this._showToast(this._lang === 'pl'
-      ? 'Dzieci integracji dodajesz, zmieniasz i usuwasz w Ustawienia → Urządzenia oraz usługi → Baby Tracker.'
+      ? 'Dzieci integracji dodajesz, zmieniasz i usuwasz w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker.'
       : 'Add, rename or remove configured children in Settings → Devices & services → Baby Tracker.', 'info');
   }
 
@@ -3594,7 +3594,7 @@ class HaBabyTracker extends HTMLElement {
       this._lastHtml = '';
       const notice = `<style>:host{display:block}ha-card{padding:16px;color:var(--primary-text-color);font:14px var(--ha-font-family-body,system-ui)}</style><ha-card><p role=\"status\">${this._backendAccessPendingV53 || (!this._backendChecked&&this._backendDetecting&&!this._backendAvailable)
         ? (this._lang === 'pl' ? 'Sprawdzanie dostępu…' : 'Checking access…')
-        : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.')}</p></ha-card>`;
+        : this._configuredChildMissingV53 ? (this._lang==='pl'?'Wybrane dziecko jest niedostępne. Sprawdź konfigurację i uprawnienia.':'The selected child is unavailable. Check configuration and access.') : (this._lang === 'pl' ? 'Brak dostępnych dzieci. Administrator może dodać dziecko lub włączyć wyłączone w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker. Domownik potrzebuje też dostępu od administratora.' : 'No children available. An administrator can add a child, or enable a disabled one, in Settings → Devices & services → Baby Tracker. Household members also need access from an administrator.')}</p></ha-card>`;
       this._featureAccessV53?.stop(); this.shadowRoot.querySelector('[data-feature-access-v53]')?.remove();
       const exportContainer = this.shadowRoot.querySelector('[data-ha-tools-export]');
       if (exportContainer) {

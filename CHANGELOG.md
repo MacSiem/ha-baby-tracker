@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.4.5 (2026-12-23)
+
+- The README uses the exact Home Assistant menu names, so the steps match what you see: **HACS → ⋮ → Custom repositories**, **Settings → Devices & services → Entities** and **Settings → System → Repairs**.
+- Two Polish texts in the card that point to the integration settings now read correctly (w menu Ustawienia → Urządzenia oraz usługi → Baby Tracker).
+- Nothing else changes: entities, actions, saved diaries and the look of the card stay the same.
+
 ## 5.4.4 (2026-12-16)
 
 - A record saved on a phone whose clock runs more than five minutes ahead of Home Assistant no longer becomes the "last" one. The "Last feeding" and "Last diaper" sensors (Ostatnie karmienie, Ostatnia pielucha) and the Tile and Compact cards ("since feeding", last feeding and diaper) now count from the latest record that has already happened, like "Since last feeding" and the weekly rhythm already did. The record itself is kept and counts as soon as its time comes. The Tile no longer shows "Check date" in that case.
