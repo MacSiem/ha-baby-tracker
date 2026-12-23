@@ -3079,7 +3079,7 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _saidV545(say, ms = 30000) {
-    BABY_SAID.set(this._draftKeyV545(), { card: this, at: Date.now(), ms, say });
+    BABY_SAID.set(this._draftKeyV545(), { card: this, at: Date.now(), ms, say, path: location.pathname });
   }
 
   // error: only a refusal; an offered Undo stays.
@@ -3092,7 +3092,7 @@ class HaBabyTracker extends HTMLElement {
     const key = this._draftKeyV545(), last = BABY_SAID.get(key), mine = last?.card === this;
     if (!last || Date.now() - last.at >= (mine ? last.ms : 30000) || !mine && BABY_CARDS.has(last.card)) return;
     last.say(this);
-    BABY_SAID.set(key, { ...last, card: this });
+    BABY_SAID.set(key, { ...last, card: this, path: location.pathname });
   }
 
   // Stays in its form until the user saves that form, undoes the entry or closes it.
@@ -6607,6 +6607,12 @@ ${BABY_FAMILY_CSS}
 
   disconnectedCallback() {
     BABY_CARDS.delete(this);
+    // Another view was opened: what was read here does not come back.
+    for (const [key, said] of BABY_SAID) if (said.card === this && said.path !== location.pathname) {
+      BABY_SAID.delete(key);
+      this._hideQuickToastV54();
+      this.shadowRoot.querySelector('[data-baby-undo-v544]')?.remove();
+    }
     this._keepDraftV545(true);
     this._dashboardPlacementV53?.sourceDisconnected();
     this._placementUnsubscribeV53?.();this._placementUnsubscribeV53=null;

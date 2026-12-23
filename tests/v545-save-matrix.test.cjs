@@ -273,3 +273,41 @@ test('a replaced card does not repeat a refusal after a later success, nor a mes
  const small=await start(t,[VIEWS.compact]);small.server.normal=true;small.f.card._quickDiaperV54('wet');await wait();assert.ok(told(small.f.card).undo);
  small.f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();small.f.card.remove();await wait();assert.equal(told(await again(t,small.f,VIEWS.compact)).text,'');
 });
+
+test('Undo of a replaced card removes its own entry, once',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS)){
+  const t=page();try{const {f,server}=await start(t,[cfg]);server.normal=true;server.kept.a.push({category:'diapers',entry:{id:'older',type:'wet',time:'09:00',timestamp:f.w.Date.now()-3600000}});
+  const deletes=[];server.write=r=>{deletes.push(r.record_id);const i=server.kept.a.findIndex(x=>x.entry.id===r.record_id);return {deleted:i>=0&&!!server.kept.a.splice(i,1)};};
+  press(f.card,view);await wait();const id=server.kept.a.at(-1).entry.id;f.card.remove();await wait();const card=await again(t,f,cfg),undo=told(card).undo;
+  undo.click();undo.click();await wait();undo.click();await wait();assert.deepEqual(deletes,[id],view);assert.deepEqual(server.kept.a.map(x=>x.entry.id),['older'],view);
+  }finally{t.close();}
+ }
+});
+
+test('two cards of one child on a view offer one Undo, also after both were replaced',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS))for(const second of [cfg,{...cfg,title:'Second'},view==='tile'?VIEWS.compact:VIEWS.tile]){
+  const cell=view+' / '+JSON.stringify(second),t=page();try{const {f,server}=await start(t,[cfg,second]);server.normal=true;undoable(server);
+  press(f.card,view);await wait();assert.equal(f.cards.filter(c=>told(c).undo).length,1,cell);
+  f.cards.forEach(c=>c.remove());await wait();const cards=[await again(t,f,cfg),await again(t,f,second)];
+  for(const c of cards){c._lastHtml='';c._lastSmallStructureV53=null;c.renderCard();}
+  assert.equal(cards.filter(c=>told(c).undo).length,1,cell+': replaced');cards.map(c=>told(c).undo).find(Boolean).click();await wait();
+  assert.equal(server.kept.a.length,0,cell);for(const c of cards){c._lastHtml='';c._lastSmallStructureV53=null;c.renderCard();}assert.equal(cards.filter(c=>told(c).undo).length,0,cell+': used');
+  }finally{t.close();}
+ }
+});
+
+test('a message stays with its child and does not come back from another view',async()=>{
+ for(const [view,cfg] of Object.entries(VIEWS)){
+  const t=page();try{const {f,server,sent}=await start(t,[cfg]);const go=path=>f.w.history.pushState(null,'',path);go('/lovelace/one');server.normal=true;press(f.card,view);await wait();
+  f.card._selectBaby(1);await wait();assert.equal(told(f.card).undo||null,null,view+': the other child');
+  f.card.remove();await wait();const kids=f.server.kids;server.kids=['b'];let card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,view+': a new card of the other child');card.remove();server.kids=kids;await wait();
+  card=await again(t,f,cfg);press(card,view);await wait();assert.ok(told(card).undo);
+  go('/lovelace/two');card.remove();await wait();go('/lovelace/one');f.w.document.body.append(card);await wait();assert.equal(told(card).undo||null,null,view+': the same card came back');card.remove();
+  card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,view+': a new card came back');
+  press(card,view);await wait();card._selectBaby(1);await wait();go('/lovelace/two');card.remove();await wait();go('/lovelace/one');card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,view+': left at the other child');
+  // An answer that arrived meanwhile is news and is shown once.
+  server.normal=false;press(card,view);await wait();const last=sent.at(-1);last.reply=last.add();go('/lovelace/two');card.remove();await wait();last.resolve();await wait();
+  go('/lovelace/one');card=await again(t,f,cfg);assert.ok(told(card).undo,view+': news');go('/lovelace/two');card.remove();await wait();go('/lovelace/one');card=await again(t,f,cfg);assert.equal(told(card).undo||null,null,view+': only once');
+  }finally{t.close();}
+ }
+});

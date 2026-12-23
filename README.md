@@ -805,7 +805,7 @@ A lost connection, a restart or a disk error can hide whether Home Assistant sav
 - **It was saved after all.** The record appears, the unchanged form is cleared and **Undo** is offered.
 - **It was not saved.** Save again with the same button. The repeat carries the same record ID, so the entry is stored once even if the first save did arrive. On Compact and Tile cards this works for five minutes, in the full card for 15 minutes.
 - **No answer.** After 30 seconds the card stops waiting and you can save again.
-- **Home Assistant draws the dashboard again after the lost connection.** The new card shows the last message, with **Undo** when there is one, for up to 30 seconds after it first appeared.
+- **Home Assistant draws the dashboard again after the lost connection.** The new card shows the last message, with **Undo** when there is one, for up to 30 seconds after it first appeared. It does not come back after you open another view.
 - **You changed the form meanwhile.** Nothing in it is cleared or changed. If the first entry was saved, the form says "The previous entry was saved. Undo it if you want to save the corrected one." with **Undo** for that entry. The notice stays until you save the form, undo the entry or select **Close**. Without Undo the corrected form is saved as a second entry.
 - **You changed the child or left the view.** What you typed stays for up to 15 minutes, until the page is reloaded.
 - **Somebody else changed the entry meanwhile.** The card says "The entry was changed in the meantime. The next save will add a new one." and keeps your form.
@@ -817,7 +817,7 @@ For your own WebSocket calls: `add_entry` and `add_entries` accept an `id` in th
 - **Wpis jednak się zapisał.** Pojawia się na liście, niezmieniony formularz się czyści i możesz wybrać **Cofnij**.
 - **Wpis się nie zapisał.** Zapisz jeszcze raz tym samym przyciskiem. Powtórka ma ten sam identyfikator, więc wpis zapisze się raz, nawet jeśli pierwszy zapis dotarł. Na kartach Compact i Tile działa to przez pięć minut, w pełnej karcie przez 15 minut.
 - **Brak odpowiedzi.** Po 30 sekundach karta przestaje czekać i możesz zapisać ponownie.
-- **Home Assistant po utracie połączenia rysuje pulpit od nowa.** Nowa karta pokazuje ostatni komunikat, także z przyciskiem **Cofnij**, do 30 sekund od jego pierwszego pojawienia się.
+- **Home Assistant po utracie połączenia rysuje pulpit od nowa.** Nowa karta pokazuje ostatni komunikat, także z przyciskiem **Cofnij**, do 30 sekund od jego pierwszego pojawienia się. Po przejściu na inny widok komunikat nie wraca.
 - **Formularz został w tym czasie zmieniony.** Nic w nim nie znika ani się nie zmienia. Jeśli pierwszy wpis się zapisał, formularz pokazuje: „Poprzedni wpis został zapisany. Cofnij go, jeśli chcesz zapisać poprawiony.” z przyciskiem **Cofnij** dla tego wpisu. Komunikat zostaje, dopóki nie zapiszesz formularza, nie cofniesz wpisu albo nie wybierzesz **Zamknij**. Bez cofnięcia poprawiony formularz zapisze się jako drugi wpis.
 - **Zmieniasz dziecko lub schodzisz z widoku.** Wpisane dane zostają do 15 minut, dopóki nie przeładujesz strony.
 - **Ktoś inny zmienił w tym czasie wpis.** Karta pokazuje: „Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.” i zostawia Twój formularz.
