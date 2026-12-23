@@ -14,7 +14,7 @@
 - An entry is stored once, also when you tap again because the reply of Home Assistant was lost: after a dropped connection, a restart, a disk error or leaving the view. Each entry gets its ID in the card and a repeat uses the same one. When the diary shows that the entry was saved after all, the unchanged form is cleared and Undo is offered. This works for all forms and for the quick buttons of Compact and Tile cards. An older card still open in a browser, actions and voice work as before.
 - Without an answer the card, timers and Undo stop waiting after 30 seconds and can be used again.
 - The messages "Save was not confirmed" and "Saved" with Undo no longer disappear when Home Assistant draws the dashboard again after a lost connection. The new card shows the last message for the same child and user, up to 30 seconds after it first appeared. It does not come back after you open another view. This applies to the full card, Compact and Tile. A timer or an Undo cut off by a lost connection now says so too, instead of nothing.
-- Undo whose answer was lost can be selected again. For a feeding with its lactation record it always removes both; before, the lactation record could stay. An entry that the card knows was changed since is not removed, and the card says so, also when the other half is already gone. An Undo that keeps failing can be closed.
+- Undo whose answer was lost can be selected again. For a feeding with its lactation record it always removes both; before, the lactation record could stay. An entry that the card knows was changed since is not removed, and the card says so, also when the other half is already gone. The message with Undo now has **Close**.
 - A form you changed while its save was under way is kept whole. The form then says that the previous entry was saved and offers Undo for it, until you save, undo or close the notice. What you typed for another child or before leaving the view also stays (up to 15 minutes, until the page is reloaded).
 - When somebody else changed the entry before you repeated its save, the card says so instead of asking you to check the connection.
 - The second click of a double click on an Add button no longer saves the form that the first one has just cleared.
@@ -24,7 +24,10 @@
 - In Polish, the support link and its close button are now in Polish (Opcjonalne wsparcie dla HA Tools), and the Settings tab and the help no longer mix in English words (Sekcja komend głosowych i pomoc są teraz w całości po polsku). The card says "pulpit" instead of "dashboard", as Home Assistant does.
 - The voice command steps name the current Home Assistant page in both languages: **Settings → Tools → Assist** (Ustawienia → Narzędzia → Asystent), and the older **Developer tools → Assist** in brackets.
 - Styles from the shared HA Tools design system that no part of the card uses were removed, so the card file stays under 450 KB.
-- Nothing else changes: entities, actions and saved diaries stay the same, and apart from the new messages so does the look of the card.
+- **Recent Feedings**, **Recent Changes** and the lactation list show the day beside the time of every entry that is not from today, and a bottle has its unit (120 ml). Before, yesterday's entry looked like today's. An open card also moves on at midnight and keeps "Since feeding" up to date.
+- The weekly comparison names both weeks instead of showing "10 / 0".
+- In **Config**, the file path breaks only after a slash, **Household access** is part of the card, and **Card view** and **Add to dashboard** no longer look switched off. The support link does not touch the edge. The selected tab has a frame in the dark theme. The Polish texts call the integration Baby Tracker, as Home Assistant does.
+- Entities, actions and saved diaries stay the same.
 
 ## 5.4.4 (2026-12-16)
 

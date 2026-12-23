@@ -87,7 +87,7 @@ still apply. Household users cannot manage children, migration or policy; in
 they may read but not log shows a short note.
 
 In Full, saving a form offers **Undo** for 30 seconds, which removes exactly the
-records that were saved. A double tap on a save or Undo button sends one request.
+records that were saved; **Close** hides the offer. A double tap on a save or Undo button sends one request.
 
 In Full, administrators can choose the card view and **Add to dashboard**.
 Choose an existing dashboard, view and grid section, review the inert preview,

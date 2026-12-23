@@ -400,7 +400,8 @@ test('a message is shown for 30 seconds in all, however often the card is replac
 
 test('the bar of an Undo that is always refused can be closed and does not come back',async t=>{
  const {f,server}=await start(t,[{}]);server.normal=true;let card=f.card;fillFeeding(card);at(card,'addFeedingBtn').click();await wait();
- assert.equal(floating(card).querySelectorAll('button').length,1,'an ordinary Undo ends by itself');
+ floating(card).querySelectorAll('button')[1].click();assert.equal(floating(card),null,'an ordinary Undo can be closed too');card._lastHtml='';card.renderCard();assert.equal(floating(card),null);
+ assert.equal(server.kept.a.length,2,'Close removes nothing');fillFeeding(card);at(card,'addFeedingBtn').click();await wait();
  server.write=()=>{throw error('unauthorized');};
  const view=card.ownerDocument.defaultView,clear=view.clearTimeout,own=[];
  for(let i=0;i<2;i++){
@@ -411,7 +412,7 @@ test('the bar of an Undo that is always refused can be closed and does not come 
  const [undo,close]=floating(card).querySelectorAll('button');assert.equal(undo.textContent,'Undo');assert.equal(close.textContent,'Close');
  for(const button of [undo,close])assert.deepEqual([button.style.whiteSpace,button.style.flexShrink],['nowrap','0'],button.textContent+' stays on one line');
  close.click();assert.equal(floating(card),null);card._lastHtml='';card.renderCard();assert.equal(floating(card),null,'a redraw');
- card.remove();await wait();card=await again(t,f,{});assert.equal(floating(card),null,'a new card');assert.equal(server.kept.a.length,2);
+ card.remove();await wait();card=await again(t,f,{});assert.equal(floating(card),null,'a new card');assert.equal(server.kept.a.length,4);
  fillFeeding(card);at(card,'addFeedingBtn').click();await wait();assert.match(floating(card).textContent,/Entry saved/);
 });
 
