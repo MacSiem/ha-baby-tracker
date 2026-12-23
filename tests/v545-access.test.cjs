@@ -169,3 +169,19 @@ for(const variant of ['compact','tile'])test(`a ${variant} card is drawn again a
  f.server.features.export={visible:true,read:false,execute:false};await f.notice();drawn();
  f.server.registered=false;f.drop();f.reconnect();await wait();f.server.registered=true;await f.advance(MIN);drawn();
 });
+
+test('a card that Home Assistant builds again takes over what was typed, only for the same card, child and user',async t=>{
+ const again=async(f,config={},hass=f.hass)=>{const card=f.w.document.createElement('ha-baby-tracker');f.w.document.body.append(card);card.setConfig({show_help:false,show_support:false,...config});card.hass=hass;await wait();t.after(()=>card.remove());return card;};
+ const typed=async()=>{const f=await open(t);await f.tab('diapers');f.field('diapersNotes').value='typed';f.drop();f.card.remove();await wait();f.reconnect();return f;};
+ const notes=card=>{card.selectedTab='diapers';card.renderCard();return card.shadowRoot.getElementById('diapersNotes').value;};
+ let f=await typed(),card=await again(f);assert.equal(card.selectedTab,'diapers');assert.equal(notes(card),'typed');
+ card.remove();card.shadowRoot.getElementById('diapersNotes').value='';assert.equal(notes(await again(f)),'typed','left once more');
+ f=await typed();assert.equal(notes(await again(f,{title:'Other card'})),'');assert.equal(notes(await again(f,{},{...f.hass,user:{id:'other',is_admin:false,is_active:true}})),'');
+ await f.advance(16*MIN);assert.equal(notes(await again(f)),'','too old');
+});
+
+test('while Home Assistant starts the card says so instead of naming missing permissions',async t=>{
+ const f=await open(t,{before:s=>{s.registered=false;s.state='STARTING';}});
+ assert.match(f.card.shadowRoot.textContent,/not connected yet/);assert.doesNotMatch(f.card.shadowRoot.textContent,/No permission to run/);
+ f.server.registered=true;f.server.state='RUNNING';await f.advance(5000);assert.deepEqual(f.kids(),['a']);assert.doesNotMatch(f.card.shadowRoot.textContent,/not connected yet/);
+});

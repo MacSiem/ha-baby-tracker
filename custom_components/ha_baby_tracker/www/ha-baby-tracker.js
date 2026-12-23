@@ -694,6 +694,9 @@ function _rememberBabyManualFields(card) {
       end:field.selectionEnd,direction:field.selectionDirection,scrollTop:field.scrollTop}];
   });
 }
+// Home Assistant rebuilds the dashboard after a restart; the new card takes
+// over what was typed. Only in this page's memory.
+const BABY_DRAFTS = new Map();
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
     const field=card.shadowRoot.getElementById(saved.id);if(!field||field.disabled)continue;
@@ -2648,7 +2651,7 @@ class HaBabyTracker extends HTMLElement {
         else for (const id of views[tab]) replace(root.querySelector('#'+id));
       }
       if (tab !== 'history' && !this._featureAllowedV53(tab,'execute')) {
-        const why=this._lang==='pl'?'Brak uprawnień do tej akcji. Możesz przeglądać wpisy; o dodawanie poproś administratora.':'No permission to run this action. You can view records; ask an administrator to let you log them.';
+        const why=this._backendDetectionFailed||this._backendDetecting&&!this._backendAvailable?(this._lang==='pl'?'Brak połączenia z Baby Tracker. Karta sama spróbuje ponownie.':'Baby Tracker is not connected yet. The card tries again by itself.'):this._lang==='pl'?'Brak uprawnień do tej akcji. Możesz przeglądać wpisy; o dodawanie poproś administratora.':'No permission to run this action. You can view records; ask an administrator to let you log them.';
         pane?.querySelectorAll('input,select,textarea,button').forEach(node => { if (!node.closest('.growth-controls')) { node.disabled=true;node.title=why; } });
         if(pane){const note=this.ownerDocument.createElement('p');note.className='baby-locked';note.setAttribute('role','note');note.textContent='🔒 '+why;pane.prepend(note);}
         const quick=root.querySelector('[data-quick-tab="'+tab+'"]');if(quick)quick.disabled=true;
@@ -2730,6 +2733,7 @@ class HaBabyTracker extends HTMLElement {
       this.selectedBaby = previousIndex >= 0 ? previousIndex : 0;
       this._preferredChildV53 = this._currentBackendEntryId() || this._preferredChildV53;
       this._backendAvailable = true;
+      this._adoptDraftV545();
       if (!this.babies.length) {
         for (const name of ['feeding', 'lactation', 'diapers', 'sleep', 'growth']) this[name + 'Data'].clear();
         this._bfSessions = [];
@@ -3019,10 +3023,20 @@ class HaBabyTracker extends HTMLElement {
     if (fields.length) this._draftV545 = { entry, user, fields };
   }
 
+  _draftKeyV545({ entry, user }) { return JSON.stringify([entry, user, this.config]); }
+
+  _adoptDraftV545() {
+    const last = BABY_DRAFTS.get(this._draftKeyV545({ entry: this._currentBackendEntryId(), user: this._hass?.user?.id }));
+    if (this._draftV545 || !last || Date.now() - last.at > 900000) return;
+    this._draftV545 = last.draft;
+    if (this._visibleTabV53(last.tab)) this.selectedTab = last.tab;
+  }
+
   _restoreDraftV545() {
     const draft = this._draftV545;
     if (!draft || this._backendAccessPendingV53 || draft.entry !== this._currentBackendEntryId() || draft.user !== this._hass?.user?.id) return;
     this._draftV545 = null;
+    BABY_DRAFTS.delete(this._draftKeyV545(draft));
     _restoreBabyManualFields(this, draft.fields);
   }
 
@@ -3474,8 +3488,7 @@ class HaBabyTracker extends HTMLElement {
     if (!payload) return;
     const PL = this._lang === 'pl';
     if (!hass.user?.is_admin) {
-      // migrate_local_data is @require_admin server-side — don't offer a prompt that can only fail.
-      // No marker is written, so the prompt still fires when an admin opens the card in this browser.
+      // Only an administrator can migrate; no marker is written, so an admin still gets the prompt.
       console.debug('Baby and Lactation Tracker: local data found but migration requires an admin user; skipping prompt');
       if (!this._migrationAdminNoticeShown) {
         this._migrationAdminNoticeShown = true;
@@ -3523,7 +3536,7 @@ class HaBabyTracker extends HTMLElement {
     } finally {
       this._migrationInProgress = false;
       if (userRequested && current()) this.renderCard();
-      // A cached render may keep the same button that was disabled before awaiting.
+      // A cached render may keep the disabled button.
       const liveRetry = this.shadowRoot?.getElementById('retryLocalMigrationBtn');
       if (liveRetry) liveRetry.disabled = !this._canRetryLocalMigration();
     }
@@ -4632,7 +4645,6 @@ ${BABY_FAMILY_CSS}
       shadowRoot.querySelector(`.tab-button[data-tab="${tab}"]`)?.click();
       const field = { feeding:'feedingType', diapers:'diapersType',
         sleep:this.sleepTimer && this.sleepStartTime ? 'stopSleepBtn' : 'startSleepBtn' }[tab];
-      // This explicit shortcut navigates to the form, including off-screen fields.
       shadowRoot.getElementById(field)?.focus();
     }));
 
@@ -4653,7 +4665,6 @@ ${BABY_FAMILY_CSS}
           const el = shadowRoot.getElementById(t + '-tab');
           if (el) el.style.display = t === this.selectedTab ? 'block' : 'none';
         });
-        // Refresh data for visible tab (fallback to full reload if per-tab loader not defined)
         if (typeof this._updateTabData === 'function') {
           this._updateTabData(this.selectedTab);
         } else if (this._backendCurrentV545()) {
@@ -6321,7 +6332,7 @@ ${BABY_FAMILY_CSS}
     if (!active()) return { status: 'no_data' };
     const pl = this._lang === 'pl', identities = new Map(), records = new Map();
     const alias = (map, key, prefix) => { if (!map.has(key)) map.set(key, prefix + (map.size + 1)); return map.get(key); };
-    // Cache keys can be HA entry IDs or arbitrary legacy strings, never reviewed private fields.
+    // Cache keys are HA entry IDs or arbitrary legacy strings.
     const identity = value => alias(identities, String(value ?? ''), 'Child ');
     const numeric = value => typeof value === 'number' && Number.isFinite(value);
     const day = value => {
@@ -6575,6 +6586,7 @@ ${BABY_FAMILY_CSS}
 
   disconnectedCallback() {
     this._keepDraftV545();
+    if (this._draftV545) BABY_DRAFTS.set(this._draftKeyV545(this._draftV545), { at: Date.now(), tab: this.selectedTab, draft: this._draftV545 });
     this._dashboardPlacementV53?.sourceDisconnected();
     this._placementUnsubscribeV53?.();this._placementUnsubscribeV53=null;
     this._placementGuardV53?.suspend();
