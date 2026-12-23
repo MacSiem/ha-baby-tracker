@@ -397,3 +397,27 @@ test('a message is shown for 30 seconds in all, however often the card is replac
   }finally{t.close();}
  }
 });
+
+test('the bar of an Undo that is always refused can be closed and does not come back',async t=>{
+ const {f,server}=await start(t,[{}]);server.normal=true;let card=f.card;fillFeeding(card);at(card,'addFeedingBtn').click();await wait();
+ assert.equal(floating(card).querySelectorAll('button').length,1,'an ordinary Undo ends by itself');
+ server.write=()=>{throw error('unauthorized');};
+ for(let i=0;i<2;i++){floating(card).querySelector('button').click();await wait();}
+ const [undo,close]=floating(card).querySelectorAll('button');assert.equal(undo.textContent,'Undo');assert.equal(close.textContent,'Close');
+ close.click();assert.equal(floating(card),null);card._lastHtml='';card.renderCard();assert.equal(floating(card),null,'a redraw');
+ card.remove();await wait();card=await again(t,f,{});assert.equal(floating(card),null,'a new card');assert.equal(server.kept.a.length,2);
+ fillFeeding(card);at(card,'addFeedingBtn').click();await wait();assert.match(floating(card).textContent,/Entry saved/);
+});
+
+test('one half removed, the other changed by somebody: the message says both',async()=>{
+ for(const kind of ['notice','floating'])for(const [lose,left] of [[['after'],'lactation'],[[null,'before'],'lactation']]){
+  const cell=kind+' / '+JSON.stringify(lose),t=page();try{let s;
+  if(kind==='notice'){s=await corrected(t,'feeding');s.sent[0].resolve();await wait();}else{s=await start(t,[{}]);s.server.normal=true;fillFeeding(s.f.card);at(s.f.card,'addFeedingBtn').click();await wait();}
+  const {f,server}=s;lossy(server,lose);const button=()=>(kind==='notice'?noteOf(f.card,'feeding'):floating(f.card)).querySelector('button');
+  button().click();await wait();assert.deepEqual(server.kept.a.map(x=>x.category),[left],cell);server.kept.a[0].entry.notes='changed elsewhere';
+  for(const category of ['feeding','lactation'])for(const tell of [...server.live])tell({data:{entry_id:'a',category}});await wait();
+  button().click();await wait();assert.equal(server.kept.a.length,1,cell);
+  assert.match(f.card.shadowRoot.textContent,/Part of the entry is already removed\. The rest stays because it was changed\./,cell);assert.doesNotMatch(f.card.shadowRoot.textContent,/so it was not undone/,cell);
+  }finally{t.close();}
+ }
+});

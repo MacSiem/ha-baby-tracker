@@ -424,7 +424,6 @@ const haToolsPersistence = { _cache: {}, _hass: null, setHass(h) { this._hass = 
 const HA_BABY_TRACKER_BENTO_CSS = `
 :focus-visible { outline: 2px solid var(--bento-primary, #6366f1); outline-offset: 2px; border-radius: 3px; }
 :host {
-  /* Brand palette — diamond top, gradient-friendly */
   --bento-primary: #6366f1;
 
 
@@ -723,18 +722,15 @@ function _restoreBabyManualFields(card,fields) {
 const BABY_FAMILY_CSS = `
 .baby-locked { opacity:.65;margin:0 0 12px;padding:8px 12px;border:1px dashed var(--divider-color,#888);border-radius:8px;font-size:14px; }
 .baby-locked button { cursor:not-allowed; }
-/* Native targets and complete navigation, measured against this card's content. */
 *, *::before, *::after { box-sizing:border-box; }
 button, input:not([type=checkbox]):not([type=radio]), select, textarea, summary { min-height:44px !important; min-width:44px; max-width:100%; }
 button, select, input, textarea { font:inherit; font-size:14px !important; }
-/* Explanatory copy and field labels remain readable; technical hints are metadata. */
 label, label span, summary { font-size:14px !important; }
 small, code, pre { font-size:12px !important; }
 .config-section p, .config-section div, .config-section li,
 .tip-banner, .tip-banner li, .donate-section p { font-size:14px !important; }
 .donate-section a { font-size:12px !important; }
 
-/* Keep primary text readable in both HA schemes, including bright user accents. */
 .btn-primary, .btn-primary:hover { background:#1d4ed8 !important; border-color:#1d4ed8 !important; color:#fff !important; }
 .list-item-time { font-size:12px; }
 button { white-space:normal; overflow-wrap:break-word; }
@@ -3370,22 +3366,25 @@ class HaBabyTracker extends HTMLElement {
       BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say});
       [this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key)?._sayAgainV545();
     });
+    if(failed){
+      const close=document.createElement('button');close.type='button';close.textContent=pl?'Zamknij':'Close';
+      close.onclick=()=>{this._unsayV545();box.remove();};box.append(close);
+    }
     this.shadowRoot.append(box);
   }
 
   // true: all records are gone, also when another card or an unheard try removed them.
-  // null: somebody changed one since, nothing is removed. false: not confirmed.
+  // null: somebody changed one since, it stays ('part': another one is gone). false: not confirmed.
   async _undoSavedV545(records,baby) {
     const hass=this._hass,list=category=>this[category+'Data']?.get(baby)||[];
     if(records.some(({category,entry})=>{
       const now=list(category).find(item=>item.id===entry.id);
       return now&&Object.keys(entry).some(k=>JSON.stringify(entry[k])!==JSON.stringify(now[k]));
-    }))return null;
+    }))return records.some(({category,entry})=>this._featureAllowedV53(category,'read')&&!list(category).some(item=>item.id===entry.id))?'part':null;
     try{
-      for(const item of [...records]){
-        const {category,entry}=item,reply=await _babyReply(hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id}));
+      for(const {category,entry} of records){
+        const reply=await _babyReply(hass.callWS({type:'ha_baby_tracker/delete_entry',entry_id:baby,category,record_id:entry.id}));
         if(typeof reply?.deleted!=='boolean')throw new Error('Delete was not confirmed');
-        if(records.includes(item))records.splice(records.indexOf(item),1);
         if(list(category).length)this[category+'Data'].set(baby,list(category).filter(row=>row.id!==entry.id));
       }
       return true;
@@ -3395,7 +3394,8 @@ class HaBabyTracker extends HTMLElement {
 
   _undoTextV545(done) {
     const pl=this._lang==='pl';
-    return done?pl?'Cofnięto wpis.':'Entry undone.':done===null?pl?'Wpis został w międzyczasie zmieniony, więc go nie cofnięto.':'The entry was changed in the meantime, so it was not undone.'
+    return done==='part'?pl?'Część wpisu jest już usunięta. Reszta została, bo ktoś ją zmienił.':'Part of the entry is already removed. The rest stays because it was changed.'
+      :done?pl?'Cofnięto wpis.':'Entry undone.':done===null?pl?'Wpis został w międzyczasie zmieniony, więc go nie cofnięto.':'The entry was changed in the meantime, so it was not undone.'
       :pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.';
   }
 
@@ -3984,7 +3984,6 @@ class HaBabyTracker extends HTMLElement {
 #history-tab { min-width:0; max-width:100%; }
 .history-active-timers { margin:12px 0; padding:12px; border:1px solid var(--bento-primary,#3b82f6); border-radius:12px; background:rgba(59,130,246,.08); color:var(--bento-text); white-space:pre-line; overflow-wrap:break-word; font-variant-numeric:tabular-nums; }
 .history-active-timers[hidden] { display:none; }
-/* Donation footer — diamond top */
 .donate-section {  margin: 24px 0 4px; padding: 20px 24px; position: relative; overflow: hidden;  background: linear-gradient(135deg, rgba(99,102,241,0.06), rgba(236,72,153,0.06));  border: 1px solid rgba(99,102,241,0.18); border-radius: var(--bento-radius-md, 18px);  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;  font-family: 'Inter', -apple-system, sans-serif;}
 .donate-section:not([data-source="own-card"])::before {  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;  background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);}
 .donate-section h3 {  margin: 0 0 6px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em;  background: linear-gradient(135deg, #6366f1, #ec4899);  -webkit-background-clip: text; background-clip: text; color: transparent;}
