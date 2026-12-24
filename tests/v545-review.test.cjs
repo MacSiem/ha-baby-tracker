@@ -205,11 +205,13 @@ for(const [name,field,button,fill] of [['diapers','diapersTime','addDiapersBtn']
 });
 
 test('10. on another tab the failure and the Undo stand one below the other',async t=>{
- const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel),tops=()=>[...card.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')].map(x=>x.style.top||'-12px');
- await s.tap(at(card,'addDiapersBtn'));await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));s.answer=null;await f.tab('history');
- assert.deepEqual(tops(),['-12px','32px']);
- await s.tap(q('[role=alert] button'));assert.deepEqual(tops(),['-12px'],'the one that stays moves up');
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel),top=sel=>q(sel+'[data-away]')?.style.top;
+ const both=async()=>{await s.tap(at(card,'addDiapersBtn'));await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));s.answer=null;await f.tab('history');assert.deepEqual([top('[role=alert]'),top('[data-baby-undo-v544]')],['-12px','32px']);};
+ await both();await s.tap(q('[role=alert] button'));assert.equal(top('[data-baby-undo-v544]'),'32px','nothing moves after Close');
+ await f.tab('diapers');await f.tab('history');assert.equal(top('[data-baby-undo-v544]'),'-12px','placed anew with the tab');
  await s.tap(q('[data-baby-undo-v544] button'));assert.equal(s.kept.diapers.length,0);
+ await f.tab('diapers');await f.advance(1100);await both();await f.advance(30000);assert.equal(q('[data-baby-undo-v544]'),null,'Undo ran out');
+ assert.equal(top('[role=alert]'),'-12px','the failure stays where it was');card._lastHtml='';card.renderCard();assert.equal(top('[role=alert]'),'-12px','also after a redraw');
 });
 
 test('11. a failed Undo keeps the failure of the save, also after a redraw; a successful one too',async t=>{

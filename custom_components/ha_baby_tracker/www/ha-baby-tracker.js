@@ -3101,7 +3101,6 @@ class HaBabyTracker extends HTMLElement {
   _leaveV545(node, change, ...to) {
     const held = node?.contains(this.shadowRoot.activeElement);
     change();
-    this._stackV545();
     if (held) this._focusV545(...to);
   }
 
@@ -3450,10 +3449,11 @@ class HaBabyTracker extends HTMLElement {
     this._stackV545();
   }
 
-  // Over the title they all start at the same place: one below the other.
+  // Over the title one below the other, Undo last: when it runs out, nothing moves.
   _stackV545() {
     let top = -12;
-    for (const box of this.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')) { box.style.top = top + 'px';top += box.offsetHeight || 44; }
+    const undo = box => box.hasAttribute('data-baby-undo-v544');
+    for (const box of [...this.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')].sort((a, b) => undo(a) - undo(b))) { box.style.top = top + 'px';top += box.offsetHeight || 44; }
   }
 
   // true: all records are gone, also when another card or an unheard try removed them.
