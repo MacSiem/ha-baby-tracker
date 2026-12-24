@@ -45,6 +45,19 @@ def retained_issue_id(diary_id: str) -> str:
     return f"{ISSUE_PREFIX}{diary_id}"
 
 
+def _issue_key(item: dict[str, Any]) -> str:
+    """Pick the text whose word for "record" agrees with the count (1, 2-4, 5+).
+
+    Home Assistant accepts only plain placeholders, so each form is a key.
+    """
+    count = int(item.get("entries") or 0)
+    if count == 1:
+        return f"{ISSUE_RETAINED}_one"
+    if count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        return f"{ISSUE_RETAINED}_few"
+    return ISSUE_RETAINED
+
+
 @callback
 def _create_issue(hass: HomeAssistant, diary_id: str, item: dict[str, Any]) -> None:
     try:
@@ -57,7 +70,7 @@ def _create_issue(hass: HomeAssistant, diary_id: str, item: dict[str, Any]) -> N
     ir.async_create_issue(
         hass, DOMAIN, retained_issue_id(diary_id),
         is_fixable=True, is_persistent=True, severity=ir.IssueSeverity.WARNING,
-        translation_key=ISSUE_RETAINED,
+        translation_key=_issue_key(item),
         translation_placeholders={
             "name": str(item.get("name") or "?"), "entries": str(int(item.get("entries") or 0)),
             "until": until.isoformat(),
@@ -201,7 +214,10 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
         own = isinstance(mark, dict) and mark.get("file") == store.mark
         confirmed, created = [], False
         for diary_id, item in data["diaries"].items():
-            if registry.async_get_issue(DOMAIN, retained_issue_id(diary_id)) is not None:
+            current = registry.async_get_issue(DOMAIN, retained_issue_id(diary_id))
+            if current is not None:
+                if current.translation_key != _issue_key(item):
+                    _create_issue(hass, diary_id, item)
                 continue
             if item.get("issue") and own:
                 confirmed.append(diary_id)

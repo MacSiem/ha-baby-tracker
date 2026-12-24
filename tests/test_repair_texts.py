@@ -47,5 +47,12 @@ class StorageRepairTextTests(unittest.TestCase):
             self.assertNotRegex(text, r"Napraw(y|ach)\b|Urządzenia i usługi")
 
 
+class RetainedRepairTextTests(unittest.TestCase):
+    def test_polish_words_for_the_record_count_and_a_short_title(self) -> None:
+        issues = json.loads((TRANSLATIONS / "pl.json").read_text(encoding="utf-8"))["issues"]
+        for key, word in (("retained_diary_one", "wpis"), ("retained_diary_few", "wpisy"), ("retained_diary", "wpisów")):
+            self.assertIn(f"({{entries}} {word})", issues[key]["fix_flow"]["step"]["confirm"]["description"])
+            self.assertEqual("{name}: dziennik do {until}", issues[key]["title"])
+
 if __name__ == "__main__":
     unittest.main()

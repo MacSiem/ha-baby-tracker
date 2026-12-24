@@ -86,7 +86,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
       }).map(entry => {
         const at = stamp(entry);
         // Only a record without an instant is placed by its calendar day.
-        return { at, day: at === null ? calendar(entry.date) : undefined };
+        return { at, day: at === null ? calendar(entry.date) : undefined, entry };
       });
     const rest = list('sleep').map(entry => {
       if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
@@ -179,7 +179,10 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
   // `at` beyond `now` is past the clock skew: a future record, not the latest feeding.
   const latestFeedingAt = feeding.reduce((latest, entry) => entry.at === null || entry.at > now ? latest
     : latest === null ? entry.at : Math.max(latest,entry.at),null);
-  return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt,
+  // The record of the last feeding; an undated one counts as the oldest.
+  let latestFeeding, newest = -1;
+  for (const { at, entry } of records.intake) if (!(present(at) > now) && (at ?? 0) > newest) { latestFeeding = entry; newest = at ?? 0; }
+  return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt, latestFeeding,
     futureFeedingCount: feeding.filter(entry => entry.at !== null && entry.at > now).length,
     undated: { feedingCount: feeding.filter(entry => entry.day === null).length,
       sleepCount: sleeps.filter(entry => entry.day === null && entry.from === undefined && !(entry.endpointDays || []).length).length },

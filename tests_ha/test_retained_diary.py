@@ -181,7 +181,7 @@ async def test_removal_shows_a_persistent_fixable_notice(hass: HomeAssistant) ->
     diary_id = await _removed(hass)
     issue = _issues(hass)[retained_issue_id(diary_id)]
     assert issue.is_fixable and issue.is_persistent
-    assert issue.translation_key == "retained_diary"
+    assert issue.translation_key == "retained_diary_few"
     assert issue.translation_placeholders["name"] == "Ola"
     assert issue.translation_placeholders["entries"] == "2"
     assert issue.data == {"diary_id": diary_id}
@@ -235,3 +235,17 @@ async def test_start_up_recreates_a_missing_notice_and_honours_a_confirmed_one(h
     kept = await async_list_retained(hass)
     assert list(kept) == ["legacy"]
     assert list(_issues(hass)) == [retained_issue_id("legacy")]
+
+
+async def test_the_notice_text_agrees_with_the_number_of_records(hass: HomeAssistant) -> None:
+    await _http(hass)
+    registry = ir.async_get(hass)
+    for name, count, key in (("Ola", 1, "retained_diary_one"), ("Ewa", 3, "retained_diary_few"),
+                             ("Iga", 5, "retained_diary")):
+        child = await _add(hass, name, diary="new") if await async_list_retained(hass) else await _add(hass, name)
+        await _log(hass, child.entry_id, count)
+        await _remove(hass, child)
+        diary_id = next(k for k, item in (await async_list_retained(hass)).items() if item["name"] == name)
+        issue = registry.async_get_issue(DOMAIN, retained_issue_id(diary_id))
+        assert issue is not None and issue.translation_key == key
+

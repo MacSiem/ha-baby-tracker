@@ -189,8 +189,7 @@ function createExportDialog(options) {
   function contextChanged() {
     if (!alive) return;
     observed = readContext(); discard(true);
-    // Once a handoff began we cannot retract a browser download. Ignore its late
-    // callback and retain the prohibition on a second write until it settles.
+    // A started download cannot be retracted, so no second write.
     if (handoff) handoff.controller.abort();
     status(root.isConnected && available(observed) ? 'unconfirmed' : 'no_data', 'context');
   }
@@ -236,8 +235,7 @@ function createExportDialog(options) {
       if (confirmed !== true || sourceConfirmed !== true || !['success', 'partial'].includes(resultState) || typeof serialized !== 'string' || !strings(included) || !strings(excluded) || typeof sourceLimit !== 'string' || !sourceLimit.trim()) {
         pending = null; status('unconfirmed', 'unconfirmed'); return;
       }
-      // Freeze the only serialized bytes and build the only Blob NOW; Save never
-      // re-runs serialization or builds a second payload from potentially newer data.
+      // Serialize once: Save never builds a second payload from newer data.
       ready = Object.freeze({ serialized, blob: new globalThis.Blob([serialized], { type: mime[value.format] }), context: current, draft: value });
       nodes.preview.textContent = ready.serialized;
       fillList(nodes.included, [...included]); fillList(nodes.excluded, [...excluded]);
@@ -311,8 +309,7 @@ function createExportDialog(options) {
     ui = createUiV3({ language });
     opener = target || root.activeElement || doc.activeElement;
     container = doc.createElement('div'); container.setAttribute('data-ha-tools-export', '');
-    // The own shadow boundary contains CSS and local IDs; adjacent W4 status
-    // elements retain their existing styling. Consumers can query this open root.
+    // The shadow root holds the CSS and local IDs.
     const shadow = container.attachShadow({ mode: 'open' });
     if (root.host?.classList.contains('bento-dark')) container.classList.add('bento-dark');
     const style = doc.createElement('style'); style.textContent = ':host{display:block;min-width:0;max-width:100%;}' + css + '\n' + ui.css;
@@ -378,8 +375,7 @@ const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
 const HA_BABY_TRACKER_VERSION = '5.4.5';
 const BABY_DOMAIN = 'ha_baby_tracker';
-// Only a catalog download lets the card tell administrators (a note and one
-// notification per minor version). Closing hides it until the next one.
+// Catalog downloads only: one note and notification per minor version.
 const INTEGRATION_AVAILABLE = true;
 // Closing the note hides it until the next minor version.
 const BABY_INTEGRATION_INFO_KEY = 'ha-baby-tracker-integration-info-closed';
@@ -503,8 +499,7 @@ pre { background: #1e1e2e; color: #e2e8f0; padding: 16px; border-radius: var(--b
 
 const FAMILY_NAV='.tabs',FAMILY_ATTR='data-tab',FAMILY_ACTIVE='active';
 
-// Adapted from Config/YAML family15: options come only from current native buttons.
-// Observe the actual navigation parent's content box, not the global viewport.
+// Observes the navigation parent's box, not the viewport.
 function _rememberFamilyFocus(card) {
   const active = card.shadowRoot?.activeElement;
   const nav = card.shadowRoot?.querySelector(FAMILY_NAV);
@@ -607,8 +602,7 @@ function _rememberBabyManualFields(card) {
 // Unsaved input by child, user and card, for the card that replaces this one.
 const BABY_DRAFTS = new Map();
 const BABY_CARDS = new Set();
-// Saves under way or not confirmed. The record ids belong to what the user wants
-// to save, so a repeat sends the same ids. A reply or a read ends the save.
+// Saves pending or unconfirmed: a repeat sends the same record ids.
 const BABY_WRITES = new Set();
 // Saved entries whose form was changed meanwhile, by form and key: offered for Undo in that form.
 const BABY_NOTES = new Map();
@@ -631,8 +625,7 @@ function _babyReply(promise) {
   return Promise.race([promise, new Promise((_, no) => { timer = window.setTimeout(() => no(new Error('No reply')), 30000); })])
     .finally(() => window.clearTimeout(timer));
 }
-// One intent is one press: held Enter and an impatient second press end here.
-// A button that saves is spent for up to two seconds; after a failure it works at once.
+// One intent is one press: a held Enter or a second tap ends here.
 const _babyKey = node => node.id || (Object.keys(node.dataset).length ? JSON.stringify(node.dataset) : node.className + node.textContent);
 let BABY_PRESS = null, BABY_KEY = -1000; // The last press, and when a key was last used.
 let BABY_HELD = null; // A form that a read has just shown as saved: the same press again is not a new entry.
@@ -1061,7 +1054,7 @@ function createFeatureAccessV53({card, guard}) {
 }
 // END BABY ACCESS ha-tools-feature-access
 
-// BEGIN BABY RHYTHM V53 source-sha256=4f3bff92f4ee1ff81d6781f9c9c04296225f618ff997bf81dc4dbd36a18b4a80
+// BEGIN BABY RHYTHM V53 source-sha256=f0c882e8031cc19258612dc613d4be8307b36d168b8e772829d0b5bc88ed2525
 /* Canonical pure model. The declaration is embedded into the card's IIFE by
  * the owner; keep it independent of modules, DOM, browser state and imports. */
 function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', weekStart = 1, offset = 0, memo = null } = {}) {
@@ -1150,7 +1143,7 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
       }).map(entry => {
         const at = stamp(entry);
         // Only a record without an instant is placed by its calendar day.
-        return { at, day: at === null ? calendar(entry.date) : undefined };
+        return { at, day: at === null ? calendar(entry.date) : undefined, entry };
       });
     const rest = list('sleep').map(entry => {
       if (!object(entry)) return { day: null, unknown: true, endpointDays: [] };
@@ -1243,7 +1236,10 @@ function buildBabyRhythmV53({ data = {}, now = Date.now(), timeZone = 'UTC', wee
   // `at` beyond `now` is past the clock skew: a future record, not the latest feeding.
   const latestFeedingAt = feeding.reduce((latest, entry) => entry.at === null || entry.at > now ? latest
     : latest === null ? entry.at : Math.max(latest,entry.at),null);
-  return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt,
+  // The record of the last feeding; an undated one counts as the oldest.
+  let latestFeeding, newest = -1;
+  for (const { at, entry } of records.intake) if (!(present(at) > now) && (at ?? 0) > newest) { latestFeeding = entry; newest = at ?? 0; }
+  return { timeZone, weekStart: startOfWeek, start, end: shift(start, 6), days, totals: totals(days), latestFeedingAt, latestFeeding,
     futureFeedingCount: feeding.filter(entry => entry.at !== null && entry.at > now).length,
     undated: { feedingCount: feeding.filter(entry => entry.day === null).length,
       sleepCount: sleeps.filter(entry => entry.day === null && entry.from === undefined && !(entry.endpointDays || []).length).length },
@@ -2064,7 +2060,7 @@ class HaBabyTracker extends HTMLElement {
     const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
     const toast=`<div class="baby-quick-toast" data-baby-toast><span><span role="status" data-baby-toast-note></span><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
     const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-slot"><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}</div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px;order:1}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}${BABY_OFF_CSS}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast>span{flex:1 1 120px;min-width:0}.baby-quick-toast>span>*{display:block}[data-baby-toast-note]:not(:empty){margin-bottom:4px}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add,ha-card[data-baby-choosing] .baby-quick-toast{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}.baby-small-slot>.baby-quick-toast{font-size:12px}.baby-small-slot>*>button{order:-1}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px;order:1}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}${BABY_OFF_CSS}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast>span{flex:1 1 120px;min-width:0}.baby-quick-toast>span>*{display:block}[data-baby-toast-note]:not(:empty){margin-bottom:4px}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add,ha-card[data-baby-choosing] .baby-quick-toast{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}.baby-tile .baby-quick-toast[data-open]{font-size:12px;line-height:14px;gap:4px;padding:0 2px 0 6px}.baby-tile .baby-quick-toast>span>*{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0}.baby-tile [data-baby-toast-note]:not(:empty)~*{display:block;position:absolute;width:1px;height:1px;clip-path:inset(50%)}.baby-tile [data-baby-undo]{flex:none;padding:8px 4px}.baby-more{font-size:0}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile .baby-quick-toast[data-open]{font-size:11px}.baby-tile-add{display:none}.baby-small-slot>.baby-quick-toast{font-size:12px}.baby-small-slot>*>button{order:-1}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]'),active=this.shadowRoot.activeElement,held=active?.closest('.baby-quick-panel')?this._quickPanelV54?.opener:active;
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this._noteUnreadableV545(template.content);
@@ -2149,11 +2145,11 @@ class HaBabyTracker extends HTMLElement {
     this._quickUndoV54=null;window.clearTimeout(this._quickToastTimerV54);this._unsayV545();
     this._quickUndoButtonV545(true);
     const ours=this._sameReaderV545(undo.context);
-    if(!ours||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.',ours?undo:null);return false;}
+    if(!ours||!this._quickOnlineV54()){this._showQuickToastV54(pl?'Nie można cofnąć — sprawdź połączenie lub usuń wpis w dzienniku.':'Cannot undo — check the connection or remove the entry in the diary.',ours?undo:null,30000,true);return false;}
     this._quickWriteV54=true;
     try {
       const done=await this._undoSavedV545([{category:undo.category,entry:undo.entry||{id:undo.id}}],undo.entryId);
-      if(this._sameReaderV545(undo.context))this._showQuickToastV54(this._undoTextV545(done),done===false?undo:null);
+      if(this._sameReaderV545(undo.context))this._showQuickToastV54(this._undoTextV545(done),done===false?undo:null,30000,done!==true);
       return !!done;
     } finally {
       this._quickWriteV54=false;
@@ -2183,28 +2179,35 @@ class HaBabyTracker extends HTMLElement {
     return runningNow!==stopping;
   }
 
-  _showQuickToastV54(message,undo=null,left=30000) {
+  // Tile shows the first sentence; the rest stays for a screen reader.
+  _fillToastV545(node,text) {
+    const cut=this._variantV53()==='tile'?text.search(/\. | — |, /):-1,head=cut<0?text:text.slice(0,cut+(text[cut]==='.'));
+    node.textContent=head;node.title=text;
+    if(head!==text){const more=this.ownerDocument.createElement('span');more.className='baby-more';more.textContent=text.slice(head.length);node.append(more);}
+  }
+
+  _showQuickToastV54(message,undo=null,left=30000,failed=false) {
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
-    if(!undo&&this._quickUndoV54)return this._quickNoteV545(message);
+    if(!undo&&this._quickUndoV54)return this._quickNoteV545(message,30000,failed);
     const text=box.querySelector('[data-baby-toast-text]'),button=box.querySelector('[data-baby-undo]');
     window.clearTimeout(this._quickToastTimerV54);
-    text.textContent=message;box.setAttribute('data-open','');
+    this._fillToastV545(text,message);box.setAttribute('data-open','');this._failedRowV545=failed&&!undo;
     this._quickUndoV54=undo;this._quickUndoButtonV545(!undo);
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
     this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),left);
     const key=this._draftKeyV545(),note=BABY_SAID.get(key);
-    this._saidV545((card,left)=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()},left),30000,false,!!undo);
-    if(note?.error)BABY_SAID.set(key,{...note,under:BABY_SAID.get(key)});
+    this._saidV545((card,left)=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()},left,failed),30000,false,!!undo,this._failedRowV545);
+    if((note?.error||note?.over==='note')&&note.at+note.ms>Date.now())BABY_SAID.set(key,{...note,under:BABY_SAID.get(key)});
   }
 
   // A message over the offered Undo, until the next try.
-  _quickNoteV545(message,left=30000) {
+  _quickNoteV545(message,left=30000,failed=false) {
     const note=this.shadowRoot.querySelector('[data-baby-toast-note]');if(!note)return;
-    window.clearTimeout(this._quickNoteTimerV54);note.textContent=message;this._openQuickToastV545();
+    window.clearTimeout(this._quickNoteTimerV54);this._fillToastV545(note,message);this._openQuickToastV545();
     if(!message)return;
-    this._quickNoteTimerV54=window.setTimeout(()=>this._quickNoteV545(''),left);
-    this._saidV545((card,left)=>card._quickNoteV545(message,left),30000,true);
+    this._quickNoteTimerV54=window.setTimeout(()=>this._unsayV545(true),left);
+    this._saidV545((card,left)=>card._quickNoteV545(message,left,failed),30000,failed,false,'note');
   }
 
   _openQuickToastV545() {
@@ -2216,7 +2219,7 @@ class HaBabyTracker extends HTMLElement {
   _hideQuickToastV54() {
     window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;this._unsayV545();
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
-    this._quickUndoButtonV545(true);box.querySelector('[data-baby-toast-text]').textContent='';this._openQuickToastV545();
+    this._failedRowV545=false;this._quickUndoButtonV545(true);box.querySelector('[data-baby-toast-text]').textContent='';this._openQuickToastV545();
   }
 
   _quickUndoButtonV545(hidden) {
@@ -2235,26 +2238,29 @@ class HaBabyTracker extends HTMLElement {
     const pl=this._lang==='pl',noRead=pl?'Brak uprawnień':'No read permission',empty=pl?'Brak wpisu':'No record',notice=this._savedRecordsReadNoticeV3(),hidden=this._hiddenFactV544();
     const why={[noRead]:pl?'Administrator nie udostępnił Ci tych wpisów.':'An administrator has not shared these records with you.',[empty]:pl?'Nie zapisano jeszcze żadnego wpisu. Dodaj pierwszy.':'Nothing saved yet. Add the first record.'};
     const text=(key,value)=>{const node=this.shadowRoot.querySelector('[data-baby-fact="'+key+'"]');if(node&&node.textContent!==value){node.textContent=value;node.title=value===hidden[0]?hidden[1]:why[value]||notice||value;}};
-    const baby=this.getCurrentBaby(),feedNow=Date.now(),latest=feature=>{
-      let found,at;
-      for(const row of this[feature+'Data'].get(baby)||[]){const time=this._historyInstant(row)||0;if(!(time>feedNow+BABY_CLOCK_SKEW_MS)&&(at===undefined||time>at)){found=row;at=time;}}
-      return found;
-    };
+    const baby=this.getCurrentBaby(),feedNow=Date.now();
+    // Read once a minute or for changed records, not on every redraw.
+    const lists=['feeding','lactation','diapers','sleep'].map(c=>this[c+'Data'].get(baby)).concat([this._bfSessions]),key=[baby,this._historyZone(),Math.floor(feedNow/60000),...lists,...lists.map(rows=>rows?.length)];
+    let facts=this._factsV545;
+    if(!facts?.key.every((value,i)=>value===key[i])){
+      let model,diapers,at;try{model=this._rhythmModelV53(feedNow,0);}catch(_){}
+      for(const row of lists[2]||[]){const time=this._historyInstant(row)||0;if(!(time>feedNow+BABY_CLOCK_SKEW_MS)&&(at===undefined||time>at)){diapers=row;at=time;}}
+      facts=this._factsV545={key,model,diapers};
+    }
+    const {model}=facts,latestFeed=model?.latestFeeding,zoneText=pl?'Sprawdź strefę czasu w HA':'Check the HA time zone';
     for(const category of ['feeding','diapers']){
       if(!this._permissionRuleV53(category,'visible')){text(category,hidden[0]);continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
       if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
-      const row=latest(category),at=row&&this._historyInstant(row);
+      const row=category==='feeding'?latestFeed:facts.diapers,at=row&&this._historyInstant(row);
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
-      text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+'\xa0ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
+      text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+'\xa0ml':this._recordTypeLabel(row.type==='breastfeed'||!row.type&&row.side?'breast':row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):category==='feeding'&&!model?zoneText:empty);
     }
-    const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.max(0,Math.floor((feedNow-feedTime)/60000));
+    const feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.max(0,Math.floor((feedNow-feedTime)/60000));
     text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
-    const now=Date.now();let model;
-    try{model=!notice?this._rhythmModelV53(now):null;}catch(_){model=null;}
     const today=model?.days.find(day=>day.isToday);
     const plural=today?new Intl.PluralRules(this._t.locale).select(today.feedingCount):'other',feedWord=pl?({one:'karmienie',few:'karmienia',many:'karmień',other:'karmienia'}[plural]):plural==='one'?'feed':'feeds';
-    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane\xa0dziś: ':'Saved\xa0today: ')+today.feedingCount+'\xa0'+feedWord+(today.sleepMinutes===null?'\xa0· '+(pl?'sen bez czasu':'sleep without duration'):'\xa0·\xa0'+this._displayNumber(today.sleepMinutes/60)+'\xa0h'):(pl?'Sprawdź strefę czasu w HA':'Check the HA time zone'));
+    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane\xa0dziś: ':'Saved\xa0today: ')+today.feedingCount+'\xa0'+feedWord+(today.sleepMinutes===null?'\xa0· '+(pl?'sen bez czasu':'sleep without duration'):'\xa0·\xa0'+this._displayNumber(today.sleepMinutes/60)+'\xa0h'):zoneText);
     this._updateSmallSleepV53();
   }
 
@@ -2298,8 +2304,7 @@ class HaBabyTracker extends HTMLElement {
     this._listenBackupConnectionV3(hass?.connection);
     this._syncBackupContextV3();
     if (!hass) return;
-    // HA panel_custom provides panel.config, while Lovelace calls setConfig().
-    // Without this, the sidebar instance remains blank after its first hass update.
+    // HA panel_custom sets panel.config and never calls setConfig().
     if (!this.config && this.panel) this.config = this.panel.config || {};
     if (integrationStarted) {
       // The integration was added or enabled while the page was open.
@@ -2359,9 +2364,7 @@ class HaBabyTracker extends HTMLElement {
       && this._backendConfirmedV541 !== this._currentBackendEntryId() + '|' + this._timerAuthorityEpochV3;
   }
 
-  // 5.4.1: list and chart writers skip unchanged markup. When markup does
-  // change, open <details>, the focused control and inner scroll positions are
-  // restored synchronously so a refresh never collapses or jumps the view.
+  // Unchanged markup is skipped; open <details>, focus and scroll are kept.
   _writeHtmlV541(el, html) {
     if (!el) return false;
     if (el._babyHtmlV541 === html) return false;
@@ -2684,8 +2687,7 @@ class HaBabyTracker extends HTMLElement {
     const child = this.babies?.[this.selectedBaby];
     if (this._backendAvailable && !child?.entry_id) return false;
     if (feature === 'bf_sessions') feature = 'feeding';
-    // Older integrations did not project permissions. Present malformed facts
-    // never inherit compatibility defaults. Availability is a separate state.
+    // Older integrations sent no permissions; malformed ones get no default.
     if (!child || !Object.hasOwn(child, 'capabilities')) return true;
     return child.capabilities?.features?.[feature]?.[operation] === true;
   }
@@ -2769,17 +2771,14 @@ class HaBabyTracker extends HTMLElement {
       } else if (this._backendAvailable) {
         this._settleReadsV545();
       } else if (this._backendChecked) {
-        // No integration: draw the card with its records in this browser now,
-        // instead of keeping "Checking access…" until the next redraw.
+        // No integration: draw the records of this browser now.
         this.renderCard();
         this._notifyIntegrationAvailableV543();
       }
     }
   }
 
-  // One subscription per card. Home Assistant's client would silently lose it
-  // when a reconnect finds the integration still starting, so the card does not
-  // use its automatic resubscribe and opens a new one with the next read.
+  // Own resubscribe: HA's is lost when the integration is still starting.
   _subscribeBackendEvents() {
     const connection = this.hass?.connection;
     if (this._backendUnsubEvents || !connection?.subscribeMessage) return Promise.resolve();
@@ -2873,9 +2872,7 @@ class HaBabyTracker extends HTMLElement {
     this._readRetryTimerV545 = null;
   }
 
-  // After a restart Home Assistant answers before the integration does. A
-  // visible card tries again after 3, 5 and 10 s, then every 30 s. With no
-  // child to show it asks every 30 s.
+  // HA answers before the integration does: retry at 3, 5, 10, then 30 s.
   _scheduleReadRetryV545() {
     if (this._readRetryTimerV545 || !this._canReadV545() || !this._readDetachedV545()) return;
     const delay = this._childAbsentV545() ? 30000 : [3000, 5000, 10000][this._readRetriesV545++] ?? 30000;
@@ -2892,8 +2889,7 @@ class HaBabyTracker extends HTMLElement {
     this._stopReadRetryV545();
     if (this._childAbsentV545() && this._integrationListedV545(this._hass) === false) return this._scheduleReadRetryV545();
     let read = this._historyLoadFailed;
-    // The records are confirmed and only the subscription is missing: open it
-    // alone, and read the diary once when it works again.
+    // Only the subscription is missing: open it, then read once.
     if (!read && !this._childAbsentV545() && !this._backendUnsubEvents) {
       await this._subscribeBackendEvents();
       read = !!this._backendUnsubEvents;
@@ -2908,9 +2904,7 @@ class HaBabyTracker extends HTMLElement {
     this._settleReadsV545();
   }
 
-  // Compare the children and permissions with those the card was drawn for.
-  // `certain`: the server reported a change or refused this user, so a child
-  // that is not listed is gone, not just reloading.
+  // `certain`: the server said so; a child not listed is gone.
   _checkAccessV545(certain = false) {
     if (certain) this._accessCertainV545 = true;
     if (this._accessCheckV545) {
@@ -2936,8 +2930,7 @@ class HaBabyTracker extends HTMLElement {
       if (!this._accessIdentityMatchesV53(identity)) return 'superseded';
       if (!Array.isArray(result?.children)) throw new Error('Invalid children response');
       const listed = this._visibleChildrenV545(result.children), now = Date.now(), held = new Map();
-      // A child that is still starting or reloading is not listed for a moment.
-      // It stays until three checks in a row miss it and Home Assistant runs.
+      // A reloading child stays until three checks miss it.
       for (const child of this._backendChildren.filter(old => !listed.some(item => item.entry_id === old.entry_id))) {
         const before = this._heldV545.get(child.entry_id);
         held.set(child.entry_id, before && now - before.at < 2500 ? before : { child, at: now, misses: (before?.misses || 0) + 1 });
@@ -3006,9 +2999,7 @@ class HaBabyTracker extends HTMLElement {
     this.updateAllDisplays();
   }
 
-  // A refused read hides the records before anything else is asked. The form
-  // stays: the child may only be reloading.
-  // Any other failure may have been saved: a read tells.
+  // A refused read hides the records; the form stays.
   _refusedV545(error, read = false) {
     if (!read && error?.code !== 'unauthorized') this._queueBackendReadRecoveryV3();
     if (!this._backendAvailable || !['unauthorized', 'invalid_payload'].includes(error?.code)) return;
@@ -3016,8 +3007,7 @@ class HaBabyTracker extends HTMLElement {
     this._accessNoticeV545(error.code === 'unauthorized');
   }
 
-  // Home Assistant sends no notice when an administrator changes a user's own
-  // permissions, so a card that was out of sight for 5 minutes asks once.
+  // HA sends no notice of permission changes: ask after 5 minutes away.
   _returnedV545() {
     if (this._awaySinceV545 !== undefined && Date.now() - this._awaySinceV545 >= 300000) this._accessStaleV545 = true;
     this._awaySinceV545 = undefined;
@@ -3074,21 +3064,27 @@ class HaBabyTracker extends HTMLElement {
     this._sayWhenV545();
   }
 
-  // under: the offered Undo that a failure stands beside.
-  _saidV545(say, ms = 30000, error, undo) {
-    const key = this._draftKeyV545(), last = BABY_SAID.get(key), under = error ? last?.undo ? last : last?.under : undefined;
-    BABY_SAID.set(key, { card: this, at: Date.now(), ms, say, error, undo, under, path: location.pathname });
+  // under: the offered Undo that a message stands beside. over: gone at the next try.
+  _saidV545(say, ms = 30000, error, undo, over) {
+    const key = this._draftKeyV545(), last = BABY_SAID.get(key), under = error || over ? last?.undo ? last : last?.under : undefined;
+    BABY_SAID.set(key, { card: this, at: Date.now(), ms, say, error, undo, over, under, path: location.pathname });
   }
 
   // error: only a failure, on the screen too; an offered Undo stays.
   _unsayV545(error) {
     const key = this._draftKeyV545(), last = BABY_SAID.get(key), box = error && this.shadowRoot.querySelector('[data-baby-keep]');
-    if (last?.card === this && (!error || last.error)) {
+    if (last?.card === this && (!error || last.error || last.over)) {
       if (last.under) BABY_SAID.set(key, error ? last.under : { ...last, under: undefined });
       else BABY_SAID.delete(key);
     }
     if (box) this._leaveV545(box, () => box.remove(), _babyAdd(box.dataset.babyBar));
-    if (error) this._quickNoteV545('');
+    if (error) { this._quickNoteV545('');if (this._failedRowV545) this._hideQuickToastV54(); }
+  }
+
+  // A timer whose answer was lost did change after all.
+  _timerMetV545() {
+    const last = BABY_SAID.get(this._draftKeyV545());
+    if (last?.met && (last.card === this || !BABY_CARDS.has(last.card)) && last.met(this)) { last.card = this;this._unsayV545(true); }
   }
 
   _sayAgainV545() {
@@ -3122,8 +3118,7 @@ class HaBabyTracker extends HTMLElement {
     }
   }
 
-  // After new markup: the same control, or the nearest one that is still there.
-  // Home Assistant's ha-card shows its content a moment after it is built; until then nothing in it takes the focus.
+  // After new markup: the same control or the nearest (ha-card shows late).
   _refocusV545(held, last) {
     const root = this.shadowRoot, page = this.ownerDocument;
     if (!held || root.activeElement) return;
@@ -3188,17 +3183,14 @@ class HaBabyTracker extends HTMLElement {
     if (this._lastHtml === html) this.updateAllDisplays();
   }
 
-  // Records of the selected child were read and later changes arrive through
-  // the subscription, so showing another tab needs no new read.
+  // Read once; changes then come by the subscription.
   _backendCurrentV545() {
     return !!this._backendAvailable && !!this._backendUnsubEvents && !this._backendLoading && !this._historyLoadFailed
       && !this._savedRecordsReadNoticeV3() && !!this._currentBackendEntryId() && !this._backendUnreadV545?.size
       && this._backendConfirmedV541 === this._currentBackendEntryId() + '|' + this._timerAuthorityEpochV3;
   }
 
-  // `changed` is the category named by an update notice. Only that category is
-  // read again when the others are already confirmed; a category stays unread
-  // until a read of it succeeds, also when a newer read replaces this one.
+  // `changed`: the one category to read again when the rest are confirmed.
   async _loadBackendData(changed = null) {
     const hass = this.hass;
     const entryId = this._currentBackendEntryId();
@@ -3240,8 +3232,7 @@ class HaBabyTracker extends HTMLElement {
         category,
       })));
       if (subscribing) await subscribing;
-      // Another child selection or update may have started a newer read.
-      // Never apply a previous child's sessions/timers to the selected child.
+      // A newer read or another child wins.
       if (request !== this._backendLoadSequence || !this._timerAuthorityMatchesV3(context)) return;
       let runningTimers = null;
       results.forEach((result) => {
@@ -3259,7 +3250,7 @@ class HaBabyTracker extends HTMLElement {
       this._backendLoading = false;
       unread.clear();
       this._backendConfirmedV541 = entryId + '|' + this._timerAuthorityEpochV3;
-      if (runningTimers) this._applyBackendTimers(runningTimers);
+      if (runningTimers) { this._applyBackendTimers(runningTimers);this._timerMetV545(); }
       this._redrawV545();
       for (const write of [...BABY_WRITES]) {
         const { category, entry } = write.entries[0];
@@ -3288,8 +3279,7 @@ class HaBabyTracker extends HTMLElement {
       this.sleepStartTime = sleep.startTime;
       if (!this.sleepTimer) this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
     } else {
-      // Clear the start even when the display interval was already stopped
-      // (detached card); a stale start would otherwise resume on reattach.
+      // A detached card must not resume a stale start.
       if (this.sleepTimer) clearInterval(this.sleepTimer);
       this.sleepTimer = null;
       this.sleepStartTime = null;
@@ -3325,7 +3315,7 @@ class HaBabyTracker extends HTMLElement {
     const pl = this._lang === 'pl', text = changed
       ? pl ? 'Wpis został w międzyczasie zmieniony. Kolejny zapis doda nowy.' : 'The entry was changed in the meantime. The next save will add a new one.'
       : pl ? 'Nie potwierdzono zapisu. Sprawdź połączenie i spróbuj ponownie.' : 'Save was not confirmed. Check the connection and try again.';
-    if (quick) return this._showQuickToastV54(text);
+    if (quick) return this._showQuickToastV54(text, null, 30000, true);
     const say = card => card._showToast(text, changed ? 'info' : 'unconfirmed', form, true);
     say(this);
     this._saidV545(say, Infinity, true);
@@ -3462,8 +3452,7 @@ class HaBabyTracker extends HTMLElement {
     for (const box of [...this.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')].sort((a, b) => undo(a) - undo(b))) { box.style.top = top + 'px';top += box.offsetHeight || 44; }
   }
 
-  // true: all records are gone, also when another card or an unheard try removed them.
-  // null: somebody changed one since, it stays ('part': another one is gone). false: not confirmed.
+  // true: all gone. null: changed, so kept ('part'). false: not confirmed.
   async _undoSavedV545(records,baby) {
     const hass=this._hass,list=category=>this[category+'Data']?.get(baby)||[];
     if(records.some(({category,entry})=>{
@@ -3530,15 +3519,13 @@ class HaBabyTracker extends HTMLElement {
         type: 'ha_baby_tracker/timer_' + action, entry_id: entryId, kind,
         ...(side ? { side } : {}),
       }));
-      // A successful old write must not change another child's/current account's UI
-      // or continue an automatic stop-then-start side switch in that new context.
+      // A late reply must not touch another child's or account's UI.
       if (!this._timerAuthorityMatchesV3(context)) return false;
       if (!result || result.entry_id !== entryId) throw new Error('Missing timer acknowledgement');
       const receipt = action === 'start' ? result.timer : result.entry;
       if (receipt?.redacted === true && (action === 'start'
         || result.category === (kind === 'sleep' ? 'sleep' : 'bf_sessions'))) {
-        // Execution is acknowledged, but the backend deliberately withheld
-        // readable state. Do not manufacture a local timer or history row.
+        // Acknowledged but withheld: invent no timer or row.
         const timers = { sleep: this.sleepStartTime ? { startTime: this.sleepStartTime } : null,
           bf: this._bfStartTime ? { startTime: this._bfStartTime, side: this._bfCurrentSide } : null };
         timers[kind] = null;
@@ -3571,7 +3558,12 @@ class HaBabyTracker extends HTMLElement {
       this.updateAllDisplays(); this.updateSleepTimerDisplay(); this.updateBreastfeedingDisplay();
       return true;
     } catch (e) {
-      if (this._sameReaderV545(context)) { this._showSaveError(kind + 'Timer'); this._refusedV545(e); }
+      if (this._sameReaderV545(context)) {
+        this._showSaveError(kind + 'Timer'); this._refusedV545(e);
+        const said = BABY_SAID.get(this._draftKeyV545());
+        if (said) said.met = card => kind === 'bf' ? card._bfCurrentSide === (side || null) : !!card.sleepStartTime === (action === 'start');
+        this._timerMetV545();
+      }
       return false;
     } finally {
       this._timerWrites.delete(pendingKey);
@@ -3872,8 +3864,7 @@ class HaBabyTracker extends HTMLElement {
     if (!Number.isInteger(index) || !this.babies[index] || index === this.selectedBaby) return;
     const focus = _rememberFamilyFocus(this);
     const childFocus = focus?.child ? focus : null;
-    // Persist the current local child's timer before detaching its intervals.
-    // Existing index-based storage keys remain unchanged.
+    // Save the local timer before detaching its intervals.
     if (!this._backendAvailable && !this._saveData()) { this._showSaveError(); return; }
     this._timerAuthorityEpochV3++;
     this._applyBackendTimers({ sleep: null, bf: null });
@@ -3892,8 +3883,7 @@ class HaBabyTracker extends HTMLElement {
     if (childFocus) _bindFamilyNavigation(this, childFocus);
   }
 
-  // The card on its own (Home Assistant has no Baby Tracker integration), in
-  // an administrator's session. Household members never qualify.
+  // Card without the integration, administrator only.
   _integrationMissingForAdminV543() {
     const h = this._hass;
     if (!INTEGRATION_AVAILABLE || this.preview === true || this.panel) return false;
@@ -3903,8 +3893,7 @@ class HaBabyTracker extends HTMLElement {
     return Array.isArray(components) && !components.includes(BABY_DOMAIN);
   }
 
-  // One Home Assistant notification per minor version, from an administrator's
-  // session only, and only if it is not already there.
+  // One notification per minor version, administrator only.
   _notifyIntegrationAvailableV543() {
     if (!this._integrationMissingForAdminV543()) return;
     const minor = babyMinorVersion();
@@ -3971,9 +3960,7 @@ class HaBabyTracker extends HTMLElement {
   }
 
   renderCard() {
-    // A card and an integration of different versions are a supported pair
-    // (a newer Dashboard download next to an older integration, or the other
-    // way round): both sides check each other's data, so nothing is shown.
+    // Any two card and integration versions work together.
     return this._renderCardV53();
   }
 
@@ -3993,8 +3980,7 @@ class HaBabyTracker extends HTMLElement {
       this._featureAccessV53?.stop(); this.shadowRoot.querySelector('[data-feature-access-v53]')?.remove();
       const exportContainer = this.shadowRoot.querySelector('[data-ha-tools-export]');
       if (exportContainer) {
-        // The existing export controller already invalidated its private bytes
-        // and consent; retain its live modal so the user can close it safely.
+        // Keep the modal so the user can close it.
         const template = this.ownerDocument.createElement('template');
         template.innerHTML = notice;
         for (const node of [...this.shadowRoot.childNodes]) if (node !== exportContainer) node.remove();
@@ -4723,8 +4709,7 @@ ${BABY_FAMILY_CSS}
       this._preparePermissionMarkupV53(this.shadowRoot);
     }
     this._babyFamilyRenderedContext = familyContext;
-    // Restore the tab strip position synchronously (5.4.1): a frame later
-    // the strip would first paint at the start and then jump back.
+    // Restore the tab strip at once, or it jumps.
     const newTabsEl = this.shadowRoot.querySelector('.tabs');
     if (newTabsEl && tabsScrollLeft) newTabsEl.scrollLeft = tabsScrollLeft;
 
@@ -4768,8 +4753,7 @@ ${BABY_FAMILY_CSS}
     shadowRoot.getElementById('babySelect')?.addEventListener('change', event => {
       const index = this.babies.findIndex((child, index) => this._childKey(index) === event.target.value);
       if (index >= 0) this._selectBaby(index);
-      // Native selects change before the handler runs. A refused local save
-      // must keep the visible child aligned with the unchanged record owner.
+      // A refused save keeps the visible child in line with the records.
       const chooser = this.shadowRoot.getElementById('babySelect');
       if (chooser) chooser.value = this._childKey(this.selectedBaby);
     });
@@ -4885,8 +4869,7 @@ ${BABY_FAMILY_CSS}
   }
 
 
-  // Complete history is a read view over the existing loaded child records.
-  // No new persistence, requests, retention or timer records are introduced.
+  // History only reads the loaded records.
   _formatV53() {
     const h = this._hass || {}, system = Intl.DateTimeFormat().resolvedOptions();
     const key = JSON.stringify([this._lang,h.locale,h.config?.time_zone,system.locale,system.timeZone]);
@@ -4963,9 +4946,7 @@ ${BABY_FAMILY_CSS}
     return this._localZoneLabel();
   }
 
-  // Instant and calendar day of one saved record. Records are replaced, never
-  // edited, so they are remembered per record object until the time zone of
-  // Home Assistant or of this browser changes.
+  // Time of a record, remembered per record until a time zone changes.
   _recordTimeV545(entry, zone) {
     if (!entry || typeof entry !== 'object') return this._readRecordTimeV545(entry, zone);
     let time = zone.times.get(entry);
@@ -5067,8 +5048,7 @@ ${BABY_FAMILY_CSS}
       ['diapers', this.diapersData.get(baby)], ['sleep', this.sleepData.get(baby)],
       ['growth', this.growthData.get(baby)], ['bf_sessions', this._bfSessions]].filter(([category]) =>
       !this._backendAvailable || (this._featureAllowedV53(category,'read') && this._featureAllowedV53(category,'visible')));
-    // The sorted list is reused until the child, a record list, the time zone
-    // or the permitted categories change. Filters and labels are applied later.
+    // Reused until the child, records, zone or categories change.
     const key = [baby, zone, ...categories.flatMap(([category, entries]) => [category, entries, entries?.length])];
     const known = this._historyRowsCacheV545;
     if (known?.key.length === key.length && known.key.every((value, index) => value === key[index])) return known.rows;
@@ -5077,8 +5057,7 @@ ${BABY_FAMILY_CSS}
         if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
         const type = category === 'bf_sessions' ? 'breastfeed' : category === 'sleep' ? 'sleep' : _asText(entry.type);
         const source = { category, type, entry };
-        // Deduplicate only the cross-category mirror created by existing save
-        // commands. Unlinked events and repeated same-category records survive.
+        // Deduplicates only mirrors across categories.
         const isBreastPair = (category === 'feeding' && type === 'breast') || (category === 'lactation' && type === 'breastfeed');
         const link = isBreastPair && typeof entry.linkedId === 'string' && entry.linkedId ? entry.linkedId : null;
         const paired = link && pairs.get(link);
@@ -5208,8 +5187,7 @@ ${BABY_FAMILY_CSS}
     const typeSelect = this.shadowRoot.getElementById('historyType');
     const types = new Map();
     this._historyRowsCacheV545.types.forEach((source, value) => types.set(value, `${this._historyCategoryLabel(source.category)} — ${this._historyTypeLabel(source.category, source.type)}`));
-    // Keep a selected type visible after an empty response instead of silently
-    // widening the user's filter. Stable options also keep the native popup.
+    // A selected type stays after an empty response.
     if (state.type !== 'all' && !types.has(state.type)) types.set(state.type, state.type);
     const options = `<option value="all">${pl ? 'Wszystkie typy' : 'All types'}</option>` + Array.from(types, ([value, label]) => `<option value="${_esc(value)}" ${value === state.type ? 'selected' : ''}>${_esc(label)}</option>`).join('');
     if (typeSelect._historyOptions !== options) { typeSelect.innerHTML = options; typeSelect._historyOptions = options; }
@@ -5222,8 +5200,7 @@ ${BABY_FAMILY_CSS}
     for (const [id, disabled] of [['historyNewest', page.page === 1], ['historyNewer', page.page === 1], ['historyOlder', page.page === page.pages]]) {
       const button = this.shadowRoot.getElementById(id);
       button.disabled = !!(unavailable || page.invalid || disabled);
-      // When a page boundary disables the clicked control, move focus to its
-      // enabled counterpart; never leave it lost on the shadow root/body.
+      // Move focus off a button that a page boundary disabled.
       if (button.disabled && this.shadowRoot.activeElement === button && !unavailable && !page.invalid && page.pages > 1) {
         const fallback = this.shadowRoot.getElementById(id === 'historyOlder' ? 'historyNewer' : 'historyOlder');
         fallback.disabled = false; fallback.focus({ preventScroll: true });
@@ -5287,8 +5264,7 @@ ${BABY_FAMILY_CSS}
   }
 
   _entryLocalDay(entry, timeZone = null) {
-    // Resolve the same dated instant used by history and rhythm; naive form
-    // clocks remain unpositioned. Persisted records are never rewritten here.
+    // Naive form clocks stay unpositioned; records are not rewritten.
     const stamp = this._historyInstant(entry);
     if (stamp !== null) {
       const instant = new Date(stamp);
@@ -5806,8 +5782,7 @@ ${BABY_FAMILY_CSS}
   }
 
   _feedingVolume(entry, bare = entry.type === 'bottle') {
-    // Duration, solid-food grams and auto-created breastfeed zero amounts are
-    // not milk volumes. Bare numbers are supported for bottles and lactation only.
+    // Only milk volumes; bare numbers count for bottles and lactation.
     if (typeof entry.amount === 'string') {
       const match = entry.amount.trim().match(/^(\d+(?:[.,]\d+)?)\s*ml$/i);
       if (match) return this._knownNumber(match[1]);
@@ -5832,8 +5807,7 @@ ${BABY_FAMILY_CSS}
       return day >= start && day <= end;
     };
     const feeding = this.feedingData.get(baby) || [];
-    // Lactation breastfeed is a feeding too, but paired records count once.
-    // Pump sessions are milk production, not the child's intake.
+    // Paired records count once; pumping is not intake.
     const links = new Set(feeding.filter(entry => entry.linkedId).map(entry => entry.linkedId));
     const combined = [...feeding, ...(this.lactationData.get(baby) || []).filter(entry =>
       entry.type === 'breastfeed' && (!entry.linkedId || !links.has(entry.linkedId))),
@@ -5998,8 +5972,7 @@ ${BABY_FAMILY_CSS}
     const first = this._localDateTimeInput(cutoff).slice(0, 10);
     const last = this._localDateTimeInput(now).slice(0, 10);
     return (this.growthData.get(this.getCurrentBaby()) || []).filter(entry => entry.type === type).map((entry, index) => ({
-      // The explicit measurement date is authoritative. timestamp is when
-      // the measurement was entered, which may be many days later.
+      // The measurement date wins over the time of entry.
       day: entry.date ? this._validCalendarDay(entry.date) : null,
       value: this._knownNumber(entry.value), index,
     })).filter(entry => !days || !entry.day || (entry.day >= first && entry.day <= last))
@@ -6546,10 +6519,7 @@ ${BABY_FAMILY_CSS}
 
   getCardSize() { return this._variantV53()==='tile'?1:this._variantV53()==='compact'?4:8; }
 
-  // Sections: Tile fits one fixed 56 px row. Compact declares no rows, so
-  // Home Assistant sizes it to its content ("auto") instead of a fixed
-  // four-row box it outgrows on narrow phones and draws over the next card.
-  // min_rows only bounds a height the user picks in the layout editor.
+  // Sections: Tile is one 56 px row; Compact sizes to its content.
   getGridOptions() { return this._variantV53()==='tile'?{columns:6,rows:1,min_rows:1,min_columns:6}:this._variantV53()==='compact'?{columns:6,min_rows:4,min_columns:6}:{columns:12,min_rows:3,min_columns:6}; }
 
   static getStubConfig() {
@@ -6593,7 +6563,7 @@ ${BABY_FAMILY_CSS}
   // A message under its button: a failure until the next try or Close.
   _showToast(message, type = 'error', form = this.selectedTab || 'feeding', keep = type !== 'info') {
     if (!this.shadowRoot) return;
-    if (this.shadowRoot.querySelector('[data-baby-toast]')) return this._showQuickToastV54(message);
+    if (this.shadowRoot.querySelector('[data-baby-toast]')) return this._showQuickToastV54(message, null, 30000, type !== 'info');
     const box = document.createElement('div'), text = document.createElement('span'), close = document.createElement('button');
     const ui = createUiV3({ language: this._lang });
     if (type !== 'info') {

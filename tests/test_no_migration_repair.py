@@ -22,7 +22,7 @@ class NoMigrationRepairTest(unittest.TestCase):
         self.assertIn("ISSUE_PREFIX", repairs)
         for language in ("en", "pl"):
             strings = json.loads((COMPONENT / "translations" / f"{language}.json").read_text(encoding="utf-8"))
-            self.assertEqual(set(strings["issues"]), {"storage_near_limit", "retained_diary"}, language)
+            self.assertEqual(set(strings["issues"]), {"storage_near_limit", "retained_diary", "retained_diary_one", "retained_diary_few"}, language)
         frontend = (COMPONENT / "frontend.py").read_text(encoding="utf-8")
         for retired in ("issue_registry", "async_create_issue", "legacy_card_resource", "_is_foreign_copy"):
             self.assertNotIn(retired, frontend)
