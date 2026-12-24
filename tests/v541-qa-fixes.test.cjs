@@ -66,8 +66,8 @@ test('sleep durations are whole minutes in EN and PL',async t=>{
 test('the Sleep tab total and list show whole minutes for fractional records',async t=>{
  const f=await fixture(t,{variant:'full'});const card=f.card,root=f.root;
  const now=Date.now(),start=now-2*3600000;
- const day=card._localDateTimeInput(new f.w.Date(start)).slice(0,10);
- if(card._localDateTimeInput(new f.w.Date(now)).slice(0,10)!==day)return; // midnight boundary: covered by the label test
+ const day=new Date(start).toISOString().slice(0,10); // the zone of this Home Assistant is UTC
+ if(new Date(now).toISOString().slice(0,10)!==day)return; // midnight boundary: covered by the label test
  card.sleepData.set(card.getCurrentBaby(),[
   {id:'s1',startTime:start,endTime:start+60.05*60000,duration:60.05,date:day},
   {id:'s2',startTime:start+90*60000,endTime:start+90*60000+18000,duration:0.3,date:day},
