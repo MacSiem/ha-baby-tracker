@@ -55,8 +55,8 @@ test('changing the selected configured child fences an already pending record re
 });
 
 test('compact derives milk units from the shared feeding semantics rather than arbitrary numeric amounts',t=>{
- const f=fixture(t,{variant:'compact',child:'a'});f.card.feedingData.set('a',[{timestamp:Date.now(),type:'breast',amount:15}]);f.card.renderCard();assert.doesNotMatch(f.card.shadowRoot.textContent,/15 ml/);
- f.card.feedingData.set('a',[{timestamp:Date.now(),type:'bottle',amount:'120 ml'}]);f.card.renderCard();assert.match(f.card.shadowRoot.textContent,/120 ml/);
+ const f=fixture(t,{variant:'compact',child:'a'});f.card.feedingData.set('a',[{timestamp:Date.now(),type:'breast',amount:15}]);f.card.renderCard();assert.doesNotMatch(f.card.shadowRoot.textContent,/15\sml/);
+ f.card.feedingData.set('a',[{timestamp:Date.now(),type:'bottle',amount:'120 ml'}]);f.card.renderCard();assert.match(f.card.shadowRoot.textContent,/120\sml/);
 });
 test('full view uses the native HA card surface and unavailable startup cannot enable local writes',t=>{
  const f=fixture(t,{variant:'full'});assert.ok(f.card.shadowRoot.querySelector('ha-card.card'));

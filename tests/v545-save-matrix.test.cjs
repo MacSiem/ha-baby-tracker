@@ -265,13 +265,13 @@ test('a save settled while its card is being replaced is not reported on the oth
  assert.equal(server.kept.a.length,1);
 });
 
-test('a replaced card does not repeat a refusal after a later success, nor a message that made room for a choice',async t=>{
+test('a replaced card does not repeat a refusal after a later success; an Undo behind a choice is offered again',async t=>{
  const {f}=await start(t,[{}]);let fail=true;const ask=f.hass.callWS;
  f.hass.callWS=r=>/timer_/.test(r.type)?(fail?Promise.reject(error('no')):Promise.resolve({entry_id:'a',timer:{startTime:f.w.Date.now()}})):ask(r);
  await f.card._changeBackendTimer('sleep','start');assert.match(told(f.card).text,/not confirmed/);fail=false;assert.equal(await f.card._changeBackendTimer('sleep','start'),true);
  f.card.remove();await wait();assert.equal(told(await again(t,f,{})).text,'');
  const small=await start(t,[VIEWS.compact]);small.server.normal=true;small.f.card._quickDiaperV54('wet');await wait();assert.ok(told(small.f.card).undo);
- small.f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();small.f.card.remove();await wait();assert.equal(told(await again(t,small.f,VIEWS.compact)).text,'');
+ small.f.card.shadowRoot.querySelector('[data-baby-quick="feeding"]').click();small.f.card.remove();await wait();assert.ok(told(await again(t,small.f,VIEWS.compact)).undo);
 });
 
 test('Undo of a replaced card removes its own entry, once',async()=>{

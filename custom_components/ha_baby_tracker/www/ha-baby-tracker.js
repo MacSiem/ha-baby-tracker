@@ -2062,9 +2062,9 @@ class HaBabyTracker extends HTMLElement {
     const title=this.config?.title||child.name||this._t.title,accessible=(pl?'Dziennik dziecka — ':'Baby diary — ')+this._childOptionLabel(this.selectedBaby);
     const quickName={feeding:pl?'Karmienie — wybierz pierś':'Feeding — choose side',diapers:pl?'Pielucha — wybierz rodzaj':'Diaper — choose type',sleep:pl?'Sen — start lub stop':'Sleep — start or stop'};
     const quick=(tab,text,primary=false)=>this._visibleTabV53(tab)?`<button type="button" data-baby-quick="${tab}" class="${primary?'btn-primary':'btn-secondary'}" aria-label="${_esc(quickName[tab]+' — '+this._childOptionLabel(this.selectedBaby))}" ${tab==='sleep'?'':'aria-expanded="false" aria-controls="baby-quick-panel"'} ${this._featureAllowedV53(tab,'execute')?'':'disabled'} title="${_esc(this._featureAllowedV53(tab,'execute')?text:pl?'Brak uprawnień do tej akcji.':'No permission to run this action.')}">${variant==='compact'?`<span class="baby-action-icon" aria-hidden="true">${{feeding:'🍼',diapers:'💧',sleep:'😴'}[tab]}</span><span class="baby-action-label">${_esc(text)}</span>`:_esc(text)}</button>`:'';
-    const toast=`<div class="baby-quick-toast" data-baby-toast><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
+    const toast=`<div class="baby-quick-toast" data-baby-toast><span><span role="status" data-baby-toast-note></span><span role="status" aria-live="polite" aria-atomic="true" data-baby-toast-text></span></span><button type="button" data-baby-undo hidden>${pl?'Cofnij':'Undo'}</button></div>`;
     const contents=variant==='tile'?`<button class="baby-tile-main" type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span class="baby-tile-long" data-baby-fact="feeding"></span><span class="baby-tile-short" data-baby-fact="feeding-short"></span></button>${this._visibleTabV53('feeding')?`<span class="baby-tile-add">${quick('feeding','+',true)}</span>`:''}${toast}`:`<header><button type="button" data-baby-open aria-label="${_esc(accessible)}"><strong title="${_esc(title)}">${_esc(title)}</strong><span aria-hidden="true"> ↗</span></button></header><div class="baby-small-slot"><div class="baby-small-facts"><span class="baby-fact"><span class="baby-fact-label">${pl?'Karmienie':'Feeding'}:</span> <strong data-baby-fact="feeding"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Pielucha':'Diaper'}:</span> <strong data-baby-fact="diapers"></strong></span><span class="baby-fact"><span class="baby-fact-label">${pl?'Sen':'Sleep'}:</span> <strong data-baby-fact="sleep"></strong></span><span data-baby-fact="today"></span></div>${toast}</div><div class="baby-small-actions">${quick('feeding',pl?'+ Karmienie':'+ Feeding',true)}${quick('diapers',pl?'+ Pielucha':'+ Diaper')}${quick('sleep',pl?'Sen':'Sleep')}</div>`;
-    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px;order:1}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}${BABY_OFF_CSS}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast [data-baby-toast-text]{flex:1 1 120px;min-width:0}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
+    const template=this.ownerDocument.createElement('template');template.innerHTML=`<style>:host{display:block;container-type:inline-size;color:var(--primary-text-color,#222);font:14px var(--ha-font-family-body,system-ui)}ha-card{box-sizing:border-box;padding:12px;overflow-wrap:break-word;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#222)}ha-card[data-baby-variant="tile"]{display:flex;align-items:center;gap:8px;padding:5px;min-height:56px}.baby-tile-main{flex:1;min-width:0;display:grid;text-align:left;gap:2px;padding:4px 8px}.baby-tile-main strong,.baby-tile-main span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.baby-tile-main span{font-size:12px}.baby-tile-add{flex:0 0 44px;order:1}.baby-tile-add button{width:44px}button{box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid var(--divider-color,#888);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:var(--secondary-background-color,transparent);padding:8px;cursor:pointer}${BABY_OFF_CSS}.btn-primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}[data-baby-quick][aria-expanded="true"]{border-color:var(--primary-color,#1565c0);box-shadow:inset 0 0 0 2px var(--primary-color,#1565c0)}.btn-primary[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #1d4ed8}:focus-visible{outline:3px solid var(--primary-color,#1565c0);outline-offset:2px}header button{width:100%;border:0;background:transparent;text-align:left;padding:0}.baby-small-facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:6px 0 10px;line-height:20px}.baby-small-actions{display:flex;gap:8px;flex-wrap:wrap}.baby-small-actions button{flex:1 1 0;min-width:44px}.baby-action-icon{display:none}.baby-small-facts>span{min-width:0;white-space:normal;overflow-wrap:break-word}header button{display:flex;align-items:center}header button strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.baby-small-facts [data-baby-fact="today"]{font-size:12px}.baby-tile-short{display:none}.baby-quick-panel{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.baby-quick-panel button{flex:1 1 auto}.baby-quick-panel button[aria-pressed="true"]{border-color:var(--primary-color,#1565c0);border-width:2px}.baby-quick-toast:not([data-open]){position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}.baby-quick-toast[data-open]{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:4px 4px 4px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#888);border-radius:8px;background:var(--secondary-background-color,transparent)}.baby-quick-toast>span{flex:1 1 120px;min-width:0}.baby-quick-toast>span>*{display:block}[data-baby-toast-note]:not(:empty){margin-bottom:4px}.baby-small-slot{display:grid;grid-template-columns:minmax(0,1fr);margin:6px 0 10px;position:relative}.baby-small-slot>.baby-quick-panel{position:absolute;inset:-5px;padding:5px;box-sizing:border-box;align-content:flex-start;overflow-y:auto}.baby-small-slot>.baby-quick-toast[data-open]{position:absolute;top:0;left:0;right:0;max-height:100%;overflow-y:auto;padding:5px 5px 5px 10px}.baby-small-slot>*{grid-area:1/1;align-self:start}.baby-small-slot>.baby-small-facts,.baby-small-slot>.baby-quick-panel,.baby-small-slot>.baby-quick-toast[data-open]{margin:0}ha-card[data-baby-overlay] .baby-small-facts{visibility:hidden}ha-card[data-baby-overlay]>.baby-tile-main,ha-card[data-baby-choosing]>.baby-tile-add,ha-card[data-baby-choosing] .baby-quick-toast{display:none}ha-card[data-baby-variant="tile"] .baby-quick-panel,ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{flex:1;min-width:0;margin:0;flex-wrap:nowrap}ha-card[data-baby-variant="tile"] .baby-quick-panel button{flex:0 0 44px;width:44px}ha-card[data-baby-variant="tile"] .baby-quick-toast[data-open]{font-size:12px;line-height:16px}@container (max-width:319px){.baby-action-label{display:none}.baby-action-icon{display:inline}}@container (max-width:279px){.baby-tile-long{display:none}.baby-tile-short{display:block}}@container (max-width:219px){.baby-tile-add{display:none}.baby-small-slot>.baby-quick-toast{font-size:12px}.baby-small-slot>*>button{order:-1}}</style><ha-card data-baby-variant="${variant}" class="baby-${variant}">${contents}</ha-card>`;
     const exporting=this.shadowRoot.querySelector('[data-ha-tools-export]'),active=this.shadowRoot.activeElement,held=active?.closest('.baby-quick-panel')?this._quickPanelV54?.opener:active;
     for(const node of [...this.shadowRoot.childNodes])if(node!==exporting)node.remove();
     this._noteUnreadableV545(template.content);
@@ -2111,12 +2111,10 @@ class HaBabyTracker extends HTMLElement {
     add(pl?'Więcej…':'More…',()=>{this._closeQuickPanelV54(false);this._openDiaryV53(tab,opener);},{'data-baby-quick-more':''},'⋯');
     add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''},'✕');
     panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
-    // The choice takes the place of the facts (or the Tile row) and, with the Undo
-    // message, lies over that space, so the card never grows or shrinks.
-    this._hideQuickToastV54();
+    // The choice lies over the facts (or the Tile row): the card keeps its size.
     const slot=card.querySelector('.baby-small-slot'),actions=card.querySelector('.baby-small-actions');
     if(slot)slot.append(panel);else if(actions)actions.before(panel);else card.append(panel);
-    if(tile)card.setAttribute('data-baby-choosing','');
+    card.setAttribute('data-baby-choosing','');
     this._quickPanelV54={tab,opener,panel};this._syncOverlayV54();
     opener.setAttribute('aria-expanded','true');
     panel.querySelector('button')?.focus();
@@ -2187,6 +2185,7 @@ class HaBabyTracker extends HTMLElement {
 
   _showQuickToastV54(message,undo=null,left=30000) {
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
+    if(!undo&&this._quickUndoV54)return this._quickNoteV545(message);
     const text=box.querySelector('[data-baby-toast-text]'),button=box.querySelector('[data-baby-undo]');
     window.clearTimeout(this._quickToastTimerV54);
     text.textContent=message;box.setAttribute('data-open','');
@@ -2194,14 +2193,30 @@ class HaBabyTracker extends HTMLElement {
     if(undo)button.setAttribute('aria-label',(this._lang==='pl'?'Cofnij: ':'Undo: ')+message);
     this._syncOverlayV54();
     this._quickToastTimerV54=window.setTimeout(()=>this._hideQuickToastV54(),left);
-    this._saidV545((card,left)=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()},left));
+    const key=this._draftKeyV545(),note=BABY_SAID.get(key);
+    this._saidV545((card,left)=>card._showQuickToastV54(message,undo&&{...undo,context:card._timerAuthorityV3()},left),30000,false,!!undo);
+    if(note?.error)BABY_SAID.set(key,{...note,under:BABY_SAID.get(key)});
+  }
+
+  // A message over the offered Undo, until the next try.
+  _quickNoteV545(message,left=30000) {
+    const note=this.shadowRoot.querySelector('[data-baby-toast-note]');if(!note)return;
+    window.clearTimeout(this._quickNoteTimerV54);note.textContent=message;this._openQuickToastV545();
+    if(!message)return;
+    this._quickNoteTimerV54=window.setTimeout(()=>this._quickNoteV545(''),left);
+    this._saidV545((card,left)=>card._quickNoteV545(message,left),30000,true);
+  }
+
+  _openQuickToastV545() {
+    const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
+    box.toggleAttribute('data-open',!!box.firstElementChild.textContent);
+    this._syncOverlayV54();
   }
 
   _hideQuickToastV54() {
     window.clearTimeout(this._quickToastTimerV54);this._quickUndoV54=null;this._unsayV545();
     const box=this.shadowRoot.querySelector('[data-baby-toast]');if(!box)return;
-    this._quickUndoButtonV545(true);box.querySelector('[data-baby-toast-text]').textContent='';box.removeAttribute('data-open');
-    this._syncOverlayV54();
+    this._quickUndoButtonV545(true);box.querySelector('[data-baby-toast-text]').textContent='';this._openQuickToastV545();
   }
 
   _quickUndoButtonV545(hidden) {
@@ -2231,7 +2246,7 @@ class HaBabyTracker extends HTMLElement {
       if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
       const row=latest(category),at=row&&this._historyInstant(row);
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
-      text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+' ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
+      text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+'\xa0ml':this._recordTypeLabel(row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):empty);
     }
     const latestFeed=latest('feeding'),feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.max(0,Math.floor((feedNow-feedTime)/60000));
     text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
@@ -2239,7 +2254,7 @@ class HaBabyTracker extends HTMLElement {
     try{model=!notice?this._rhythmModelV53(now):null;}catch(_){model=null;}
     const today=model?.days.find(day=>day.isToday);
     const plural=today?new Intl.PluralRules(this._t.locale).select(today.feedingCount):'other',feedWord=pl?({one:'karmienie',few:'karmienia',many:'karmień',other:'karmienia'}[plural]):plural==='one'?'feed':'feeds';
-    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane dziś: ':'Saved today: ')+today.feedingCount+' '+feedWord+' · '+(today.sleepMinutes===null?(pl?'sen bez czasu':'sleep without duration'):this._displayNumber(today.sleepMinutes/60)+' h'):(pl?'Sprawdź strefę czasu w HA':'Check the HA time zone'));
+    text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane\xa0dziś: ':'Saved\xa0today: ')+today.feedingCount+'\xa0'+feedWord+(today.sleepMinutes===null?'\xa0· '+(pl?'sen bez czasu':'sleep without duration'):'\xa0·\xa0'+this._displayNumber(today.sleepMinutes/60)+'\xa0h'):(pl?'Sprawdź strefę czasu w HA':'Check the HA time zone'));
     this._updateSmallSleepV53();
   }
 
@@ -2254,7 +2269,7 @@ class HaBabyTracker extends HTMLElement {
       if(sleepButton.title&&!sleepButton.disabled)sleepButton.title=label;
     }
     const node=this.shadowRoot.querySelector('[data-baby-fact="sleep"]');if(!node)return;
-    const hidden=this._hiddenFactV544();node.textContent=!this._permissionRuleV53('sleep','visible')?hidden[0]:!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+' min':(pl?'Nie trwa':'Not running');
+    const hidden=this._hiddenFactV544();node.textContent=!this._permissionRuleV53('sleep','visible')?hidden[0]:!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+'\xa0min':(pl?'Nie trwa':'Not running');
   }
 
   _hiddenFactV544() {
@@ -2387,8 +2402,7 @@ class HaBabyTracker extends HTMLElement {
 
   _startMinuteTickV54() {
     if (this._minuteTickV54) return;
-    // Relative facts ("x min ago", today's totals) used to refresh as a side
-    // effect of every hass push; refresh them once a minute instead.
+    // Relative facts ("x min ago", today's totals) refresh once a minute.
     this._minuteTickV54 = setInterval(() => {
       if (!this.isConnected || !this._hass || !this.config) return;
       if (this._variantV53() !== 'full') this._updateSmallFactsV53();
@@ -2425,8 +2439,7 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _bentoEditing() {
-    // Skip hass-update full re-renders while the user is typing in a field,
-    // so external state changes don't steal focus/caret mid-entry.
+    // No full re-render while the user types: it would take the caret.
     const a = this.shadowRoot && this.shadowRoot.activeElement;
     return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
   }
@@ -2436,12 +2449,10 @@ class HaBabyTracker extends HTMLElement {
     this._lang = (navigator.language || '').startsWith('pl') ? 'pl' : 'en';
     _babyPresses(this.attachShadow({ mode: 'open' }));
     this._toolId = this.tagName.toLowerCase().replace('ha-', '');
-    // --- Throttle fields ---
     this._lastRenderTime = 0;
     this._renderScheduled = false;
     this._firstHassRender = false;
     this._lastHtml = '';
-    // --- Pagination ---
     this.feedingData = new Map();
     this.lactationData = new Map();
     this.diapersData = new Map();
@@ -2449,7 +2460,6 @@ class HaBabyTracker extends HTMLElement {
     this.growthData = new Map();
     this.sleepTimer = null;
     this.sleepStartTime = null;
-    // Breastfeeding timer state
     this._bfTimer = null;
     this._bfCurrentSide = null;
     this._bfStartTime = null;
@@ -2503,7 +2513,6 @@ class HaBabyTracker extends HTMLElement {
     this.initializeDataStructures();
   }
 
-  // --- localStorage persistence ---
   _storageKey() { return 'ha-tools-baby-tracker-' + this.selectedBaby; }
 
   _startAutoSave() {
@@ -2536,7 +2545,6 @@ class HaBabyTracker extends HTMLElement {
         sleep: Object.fromEntries(this.sleepData),
         growth: Object.fromEntries(this.growthData),
         breastfeeding: this._bfSessions || [],
-        // Persist running timers so they survive browser close
         _runningTimers: {
           sleep: this.sleepStartTime ? { startTime: this.sleepStartTime, baby: this.selectedBaby } : null,
           bf: this._bfStartTime ? { startTime: this._bfStartTime, side: this._bfCurrentSide, sessions: this._bfSessions || [] } : null
@@ -2565,17 +2573,14 @@ class HaBabyTracker extends HTMLElement {
       if (data.sleep) Object.entries(data.sleep).forEach(([k, v]) => { this.sleepData.set(k, v); });
       if (data.growth) Object.entries(data.growth).forEach(([k, v]) => { this.growthData.set(k, v); });
       if (data.breastfeeding) this._bfSessions = data.breastfeeding;
-      // Recover running timers after browser restart
       if (data._runningTimers) {
         const rt = data._runningTimers;
         if (rt.sleep && rt.sleep.startTime && !this.sleepTimer) {
-          // Sleep was running — resume timer
           this.sleepStartTime = rt.sleep.startTime;
           this.sleepTimer = setInterval(() => this.updateSleepTimerDisplay(), 1000);
           console.info('[Baby Tracker] Recovered sleep timer started at ' + new Date(rt.sleep.startTime).toLocaleTimeString());
         }
         if (rt.bf && rt.bf.startTime && !this._bfTimer) {
-          // Breastfeeding was running — resume timer
           this._bfStartTime = rt.bf.startTime;
           this._bfCurrentSide = rt.bf.side;
           this._bfTimer = setInterval(() => this.updateBreastfeedingDisplay(), 1000);
@@ -3083,6 +3088,7 @@ class HaBabyTracker extends HTMLElement {
       else BABY_SAID.delete(key);
     }
     if (box) this._leaveV545(box, () => box.remove(), _babyAdd(box.dataset.babyBar));
+    if (error) this._quickNoteV545('');
   }
 
   _sayAgainV545() {
@@ -4782,12 +4788,10 @@ ${BABY_FAMILY_CSS}
         this._syncPolicyEditorV53();
         if(!this._inDiaryDialogV53)history.replaceState(null, '', location.pathname + location.search + '#' + this._toolId + '/' + this.selectedTab);
         if (this.selectedTab === 'history') this.updateHistoryDisplay();
-        // Toggle button active states
         shadowRoot.querySelectorAll('.tab-button').forEach(b => {
           b.classList.toggle('active', b.dataset.tab === this.selectedTab);
           b.setAttribute('aria-selected', String(b.dataset.tab === this.selectedTab));
         });
-        // Toggle tab pane visibility
         ['feeding', 'lactation', 'diapers', 'sleep', 'growth', 'history', 'config'].forEach(t => {
           const el = shadowRoot.getElementById(t + '-tab');
           if (el) el.style.display = t === this.selectedTab ? 'block' : 'none';
@@ -4812,7 +4816,6 @@ ${BABY_FAMILY_CSS}
       shadowRoot.getElementById(`add${name}Btn`)?.addEventListener('click', () => this['add' + name]());
       shadowRoot.getElementById(`clear${name}Btn`)?.addEventListener('click', () => this._clearFormV545(name.toLowerCase()));
     }
-    // Breastfeeding timers
     shadowRoot.querySelectorAll('.bf-breast-btn').forEach(btn => {
       btn.addEventListener('click', (e) => this.toggleBreastfeedingTimer(e.target.closest('[data-side]').dataset.side));
     });
@@ -4835,7 +4838,6 @@ ${BABY_FAMILY_CSS}
     }));
     shadowRoot.getElementById('exportBtn')?.addEventListener('click', () => this.exportData());
 
-    // Config tab listeners
     shadowRoot.getElementById('generateSentencesBtn')?.addEventListener('click', () => {
       const langSel = shadowRoot.getElementById('sentenceLangSelect');
       const sentenceLang = langSel ? langSel.value : (this._lang || 'en');
@@ -4863,7 +4865,6 @@ ${BABY_FAMILY_CSS}
             setTimeout(() => { btn.textContent = orig; btn.style.background = ''; btn.style.color = ''; }, 1500);
           }
         }).catch(() => {
-          // Fallback: select text
           const range = document.createRange();
           range.selectNodeContents(yamlEl);
           const sel = window.getSelection();
@@ -5381,11 +5382,9 @@ ${BABY_FAMILY_CSS}
 
     const entries = [{ category: 'feeding', entry: feeding }];
 
-    // Auto-link breast feeding to lactation
     if (type === 'breast') {
       const linkId = 'link_' + Date.now();
       feeding.linkedId = linkId;
-      // Parse duration from amount field (e.g. "15 min" -> 15)
       const durMatch = amount.match(/(\d+)\s*min/i);
       const duration = durMatch ? parseInt(durMatch[1]) : parseInt(amount) || 0;
       const lactEntry = {
@@ -5649,7 +5648,6 @@ ${BABY_FAMILY_CSS}
     const _bsl = this.shadowRoot.getElementById('bfSessionsList');
     if (!_bsl) return;
 
-    // Update button styling
     const leftBtn = this.shadowRoot.querySelector('.bf-breast-btn[data-side="left"]');
     const rightBtn = this.shadowRoot.querySelector('.bf-breast-btn[data-side="right"]');
     if (leftBtn) {
@@ -6160,7 +6158,6 @@ ${BABY_FAMILY_CSS}
       </div></div>`).join('') : `<div class="empty-state"><div class="empty-state-text">${empty}</div></div>`);
   }
 
-  // --- Custom Sentences Config ---
   _getAvailableSentenceGroups() {
     return [
       { id: 'feeding', icon: '\uD83C\uDF7C', labelPl: 'Karmienie', labelEn: 'Feeding' },
@@ -6312,7 +6309,6 @@ ${BABY_FAMILY_CSS}
       for (const s of group.sentences) {
         yaml += `          - "${s}"\n`;
       }
-      // Slots
       if (group.slots && Object.keys(group.slots).length > 0) {
         yaml += `        slots:\n`;
         for (const [slotName, slotDef] of Object.entries(group.slots)) {
@@ -6328,7 +6324,6 @@ ${BABY_FAMILY_CSS}
       }
     }
 
-    // Add response templates
     yaml += `\n# Response templates (${lang === 'pl' ? 'odpowiedzi Assist' : 'Assist responses'})\n`;
     if (lang === 'pl') {
       yaml += `# Dodaj do intents.yaml lub intent_script:\n`;
@@ -6578,7 +6573,6 @@ ${BABY_FAMILY_CSS}
 
     const entries = [{ category: 'lactation', entry }];
 
-    // Auto-link breastfeed to feeding tab
     if (type === 'breastfeed') {
       const linkId = 'link_' + Date.now();
       entry.linkedId = linkId;
@@ -6684,7 +6678,7 @@ ${BABY_FAMILY_CSS}
     // Another view was opened: what was read here does not come back.
     for (const [key, said] of BABY_SAID) if (said.card === this && said.path !== location.pathname && (said.ms <= 30000 || said.error)) {
       BABY_SAID.delete(key);
-      this._hideQuickToastV54();
+      this._quickNoteV545('');this._hideQuickToastV54();
       this.shadowRoot.querySelectorAll('[data-baby-bar]').forEach(box => box.remove());
     }
     this._keepDraftV545(true);

@@ -29,7 +29,7 @@ for(const [ahead,skew] of [[6,true],[299000,true],[301000,false]]) {
   const text=f.root.querySelector('[data-baby-fact="feeding-short"]').textContent;
   assert.equal(text,skew?'0 min':'2 h 0 min');
   const last=f.root.querySelector('[data-baby-fact="feeding"]')?.textContent;
-  if(last!==undefined)assert.match(last,skew?/60 ml/:/90 ml/);
+  if(last!==undefined)assert.match(last,skew?/60\sml/:/90\sml/);
  });
  test(`weekly rhythm "since feeding" with a record ${ahead} ms ahead (pl)`,t=>{
   const f=fixture(t,{ahead,variant:'full',lang:'pl'});let container=f.root.getElementById('weeklyStats');if(!container){container=f.w.document.createElement('div');container.id='weeklyStats';f.root.append(container);}
@@ -43,6 +43,6 @@ test('compact "last feeding" skips a record from a phone clock an hour ahead (5.
  const f=fixture(t,{ahead:3600000,variant:'compact'});f.card._updateSmallFactsV53();
  const last=f.root.querySelector('[data-baby-fact="feeding"]');
  assert.ok(last,'compact card shows the last feeding');
- assert.match(last.textContent,/90 ml/);
- assert.doesNotMatch(last.textContent,/60 ml/);
+ assert.match(last.textContent,/90\sml/);
+ assert.doesNotMatch(last.textContent,/60\sml/);
 });
