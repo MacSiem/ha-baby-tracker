@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import ast
+import asyncio
 import importlib.util
 import unittest
 from datetime import date, datetime, time, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 from zoneinfo import ZoneInfo
 
 
@@ -37,6 +41,8 @@ class ServiceHourTest(unittest.TestCase):
             ("autumn, the second 02:30", "2026-10-25T03:30+01:00", "02:30", "2026-10-25T01:30Z"),
             ("autumn, still the first 02:30", "2026-10-25T02:40+02:00", "02:30", "2026-10-25T00:30Z"),
             ("spring, a skipped 02:30", "2026-03-29T05:00+02:00", "02:30", "2026-03-29T01:30Z"),
+            ("just after midnight is tomorrow", "2026-12-23T23:59+01:00", "00:02", "2026-12-23T23:02Z"),
+            ("6 minutes past midnight is this morning", "2026-12-23T23:57+01:00", "00:03", "2026-12-22T23:03Z"),
             ("yesterday across the change", "2026-10-25T08:00+01:00", "23:00", "2026-10-24T21:00Z"),
         ):
             with self.subTest(label):
@@ -45,8 +51,35 @@ class ServiceHourTest(unittest.TestCase):
                 self.assertEqual(got.timestamp(), datetime.fromisoformat(expected.replace("Z", "+00:00")).timestamp())
 
     def test_actions_use_it(self) -> None:
-        source = (Path(__file__).resolve().parents[1] / "custom_components/ha_baby_tracker/__init__.py").read_text()
-        self.assertIn("return last_occurrence(time.fromisoformat(raw), now)", source)
+        """log_sleep with start=22:00 and end=06:00 is the night that has just ended."""
+        model = _load_model()
+        now = datetime(2026, 12, 23, 7, 0, tzinfo=ZoneInfo("Europe/Warsaw"))
+        tree = ast.parse((Path(__file__).resolve().parents[1] / "custom_components/ha_baby_tracker/__init__.py").read_text())
+        names = ("_parse_service_time", "_datetime_ms", "_handle_log_sleep")
+        found = [node for node in ast.walk(tree) if getattr(node, "name", None) in names]
+        self.assertEqual(len(names), len(found))
+        saved = []
+
+        async def run(call, command):
+            return await command
+
+        async def add_entry(actor, category, entry):
+            saved.append(entry)
+
+        scope = {
+            "Any": Any, "datetime": datetime, "time": time, "timezone": timezone,
+            "dt_util": SimpleNamespace(now=lambda: now), "last_occurrence": model.last_occurrence,
+            "build_sleep_entry_from_timer": model.build_sleep_entry_from_timer,
+            "CATEGORY_SLEEP": "sleep", "hass": None, "_run": run, "_notify_entry_added": lambda *args: None,
+            "_call_commands": lambda call: ("a", SimpleNamespace(add_entry=add_entry), None),
+        }
+        future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[future, *found], type_ignores=[])), "__init__", "exec"), scope)
+        scope["_service_time"] = scope["_parse_service_time"]
+        asyncio.run(scope["_handle_log_sleep"](SimpleNamespace(data={"start": "22:00", "end": "06:00"})))
+        (entry,) = saved
+        self.assertEqual(datetime(2026, 12, 22, 21, 0, tzinfo=timezone.utc).timestamp() * 1000, entry["startTime"])
+        self.assertEqual(datetime(2026, 12, 23, 5, 0, tzinfo=timezone.utc).timestamp() * 1000, entry["endTime"])
 
 
 class StorageCapTest(unittest.TestCase):

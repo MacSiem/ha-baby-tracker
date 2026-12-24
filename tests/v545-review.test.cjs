@@ -12,8 +12,8 @@ const said=card=>[...card.shadowRoot.querySelectorAll('[role=alert],[role=status
 const set=(card,id,value)=>{at(card,id).value=value;at(card,id).dispatchEvent(new (card.ownerDocument.defaultView.Event)('input',{bubbles:true,composed:true}));};
 
 // `now` and `zone`: the clock of the browser and the zone of Home Assistant. `answer` decides how a write ends.
-async function start(t,{now,zone='UTC',cfg=[{}],tab}={}) {
- const f=await open(t,{cards:cfg.length,cfg}),{w,card}=f,s={f,card,calls:[],sent:[],answer:null,timers:{sleep:null,bf:null},kept:f.server.store};
+async function start(t,{now,zone='UTC',cfg=[{}],tab,kids}={}) {
+ const f=await open(t,{cards:cfg.length,cfg,...(kids?{kids}:{})}),{w,card}=f,s={f,card,calls:[],sent:[],answer:null,timers:{sleep:null,bf:null},kept:f.server.store};
  if(now){let clock=Date.parse(now);w.Date.now=()=>clock;const advance=f.advance;f.advance=ms=>{clock+=ms;return advance(ms);};s.clock=value=>{clock=Date.parse(value);};}
  const ask=f.hass.callWS,callWS=async r=>{const name=r.type.split('/')[1];
   if(!/^(add_|delete_|timer_)/.test(name)){const reply=await ask(r);if(reply?.running_timers)reply.running_timers={...s.timers};return reply;}
@@ -74,10 +74,12 @@ test('3. an entry has the hour that was typed, in the zone of Home Assistant',as
   ['2026-10-25T02:30:00Z','02:30','2026-10-25T01:30:00Z',''],
   ['2026-10-25T00:40:00Z','02:30','2026-10-25T00:30:00Z',''],
   ['2026-03-29T03:00:00Z','02:30','2026-03-29T01:30:00Z',''],
+  ['2026-12-23T22:59:00Z','00:02','2026-12-23T23:02:00Z','tomorrow 00:02'],
+  ['2026-12-23T22:57:00Z','00:03','2026-12-22T23:03:00Z',''],
  ])for(const [name,field,button] of [['diapers','diapersTime','addDiapersBtn'],['feeding','feedingTime','addFeedingBtn'],['lactation','lactationTime','addLactationBtn']]){
   const s=await start(t,{now,zone:'Europe/Warsaw',tab:name}),{card}=s;set(card,field,typed);
   const text=card.shadowRoot.querySelector(`[data-baby-when="${field}"]`).textContent,cell=[now,typed,name].join(' ');
-  assert.equal(/yesterday \d\d:\d\d/.exec(text)?.[0]||'',hint,cell+': said before saving');
+  assert.equal(/(yesterday|tomorrow) \d\d:\d\d/.exec(text)?.[0]||'',hint,cell+': said before saving');
   if(name==='feeding')set(card,'feedingAmount','10');if(name==='lactation')set(card,'lactationDuration','10');
   await s.tap(at(card,button));const row=s.kept[name][0];assert.ok(row,cell);
   assert.equal(new Date(row.timestamp??row.ts).toISOString().replace('.000',''),expected,cell);assert.equal(row.time,typed,cell);
@@ -95,21 +97,22 @@ test('3. an untouched hour is the hour of saving, and a retry keeps the first on
 
 test('3. a sleep typed by hand has the full date in the zone of Home Assistant and ends when it ended',async t=>{
  const s=await start(t,{now:'2026-12-23T10:00:00Z',zone:'America/New_York',tab:'sleep'}),{card}=s;
- assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/Sleep From( · time in America\/New_York)?$/);
- card._formatV53=(f=>()=>({...f.call(card),timeZone:'Europe/Warsaw'}))(card._formatV53);set(card,'sleepFromTime','2026-12-22T22:00');assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/ · time in America\/New_York$/);set(card,'sleepToTime','2026-12-23T01:00');await s.tap(at(card,'addSleepBtn'));const [row]=s.kept.sleep;
+ assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/Sleep From( · time zone America\/New_York)?$/);
+ card._formatV53=(f=>()=>({...f.call(card),timeZone:'Europe/Warsaw'}))(card._formatV53);set(card,'sleepFromTime','2026-12-22T22:00');assert.match(card.shadowRoot.querySelector('label[for=sleepFromTime]').textContent,/ · time zone America\/New_York$/);set(card,'sleepToTime','2026-12-23T01:00');await s.tap(at(card,'addSleepBtn'));const [row]=s.kept.sleep;
  assert.equal(row.startTime,Date.parse('2026-12-23T03:00:00Z'));assert.equal(row.endTime,Date.parse('2026-12-23T06:00:00Z'));assert.equal(row.timestamp,row.endTime);assert.equal(row.date,'2026-12-22');
 });
 
 test('4. on another tab the message lies over the title and moves nothing',async t=>{
  const s=await start(t,{tab:'diapers'}),{f,card}=s;
- for(const answer of [null,'refuse']){
-  const release=s.hold();await s.tap(at(card,'addDiapersBtn'));await f.tab('history');s.answer=answer;
-  if(answer){await release();}else await release();
-  if(answer){await f.tab('diapers');await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));await f.tab('history');}
-  assert.equal(bar(card).parentElement,card.shadowRoot.querySelector('.card-header'));assert.ok(bar(card).hasAttribute('data-away'));
+ for(const [answer,text] of [[null,/Entry saved/],['fails',/not confirmed/]]){
+  let release,fail;s.answer=new Promise((yes,no)=>{release=yes;fail=no;});await s.tap(at(card,'addDiapersBtn'));await f.tab('history');
+  s.answer=null;if(answer){s.kept.diapers.pop();fail(Object.assign(Error('no'),{code:'unknown_error'}));}else release();await wait();
+  const shown=()=>answer?card.shadowRoot.querySelector('[role=alert]'):bar(card);
+  assert.equal(shown().parentElement,card.shadowRoot.querySelector('.card-header'));assert.ok(shown().hasAttribute('data-away'));assert.match(shown().textContent,text);
   assert.match([...card.shadowRoot.querySelectorAll('style')].map(x=>x.textContent).join(''),/\[data-baby-bar\]\[data-away\] \{ position:absolute/);
   assert.equal(at(card,'history-tab').querySelector('[data-baby-bar]'),null);
-  await f.tab('diapers');assert.ok(!bar(card).hasAttribute('data-away'));assert.equal(bar(card).previousElementSibling,at(card,'addDiapersBtn').closest('.button-group'));
+  await f.tab('diapers');assert.ok(!shown().hasAttribute('data-away'));assert.equal(shown().previousElementSibling,at(card,'addDiapersBtn').closest('.button-group'));
+  await f.advance(1100);
  }
 });
 
@@ -140,4 +143,63 @@ test('6. a sleep started elsewhere does not put the focus on End Sleep; the own 
  const s=await start(t,{tab:'sleep'}),{f,card}=s;at(card,'startSleepBtn').focus();s.timers.sleep={startTime:f.w.Date.now()};await s.changed('running_timers');
  assert.equal(at(card,'stopSleepBtn').style.display,'block');assert.equal(focus(card)?.dataset.tab,'sleep');
  const own=await start(t,{tab:'sleep'});at(own.card,'startSleepBtn').focus();await own.tap(at(own.card,'startSleepBtn'));assert.equal(focus(own.card)?.id,'stopSleepBtn');
+});
+
+// A save whose reply was lost and that a read then shows as saved; long after, the connection drops and comes back.
+async function heldThenReconnect(s,press,age) {
+ s.answer='lost';await press();s.answer=null;await s.changed('diapers');assert.equal(s.kept.diapers.length,1);
+ await s.f.advance(age);s.f.drop();await wait();s.f.reconnect();await wait();await s.f.advance(300);await press();
+}
+
+test('7. a hold that ran out long ago is not revived by a reconnect',async t=>{
+ const full=await start(t,{tab:'diapers'});await heldThenReconnect(full,()=>full.tap(at(full.card,'addDiapersBtn')),600000);
+ assert.equal(full.kept.diapers.length,2,'full card');
+ // Compact: the Tile has no quick button that saves an entry, only the feeding timers.
+ const s=await start(t,{cfg:[{variant:'compact'}]}),q=sel=>s.card.shadowRoot.querySelector(sel);
+ await heldThenReconnect(s,async()=>{await s.tap(q('[data-baby-quick="diapers"]'));await s.f.advance(600);await s.tap(q('[data-baby-quick-choice="wet"]'));},600000);
+ assert.equal(s.kept.diapers.length,2,'compact');
+});
+
+test('7. the hold of one child does not stop Add for another',async t=>{
+ const s=await start(t,{cfg:[{},{}],kids:['a','b']}),[one,two]=s.f.cards;
+ two.selectedBaby=1;for(const card of s.f.cards){card.selectedTab='diapers';card._lastHtml='';card.renderCard();}await wait();
+ assert.notEqual(one.getCurrentBaby(),two.getCurrentBaby());
+ s.answer='lost';await s.tap(at(one,'addDiapersBtn'));s.answer=null;await s.changed('diapers');await s.f.advance(600);
+ await s.tap(at(one,'addDiapersBtn'));assert.equal(s.kept.diapers.length,1,'the same child: held');
+ await s.tap(at(two,'addDiapersBtn'));assert.equal(s.kept.diapers.length,2,'the other child');
+});
+
+test('8. a message stands beside the Undo of the entry saved before, also after a redraw',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel);
+ const undo=()=>q('[data-baby-undo-v544]'),redraw=()=>{card._lastHtml='';card.renderCard();};
+ await s.tap(at(card,'addDiapersBtn'));assert.ok(undo());
+ await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));
+ assert.match(q('[role=alert]').textContent,/not confirmed/);assert.ok(undo(),'after a failure');
+ assert.equal(q('[role=alert]').previousElementSibling,at(card,'addDiapersBtn').closest('.button-group'));
+ redraw();assert.ok(q('[role=alert]'));assert.ok(undo(),'after a redraw');
+ await s.tap(q('[role=alert] button'));assert.equal(q('[role=alert]'),null);assert.ok(undo(),'after Close');redraw();assert.ok(undo());assert.equal(q('[role=alert]'),null);
+ s.answer=null;card._backendConnectionNotice();assert.ok(q('[role=alert]'));assert.ok(undo(),'after the notice about the connection');
+ await f.tab('lactation');const release=s.hold();await s.tap(at(card,'addLactationBtn'));await f.advance(1100);await s.tap(at(card,'addLactationBtn'));
+ assert.match(said(card),/still being saved/);assert.ok(undo(),'while another save is under way');await release();
+});
+
+test('8. Undo beside a failure removes the entry and the failure stays',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel);
+ await s.tap(at(card,'addDiapersBtn'));await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));s.answer=null;
+ await f.advance(1100);await s.tap(q('[data-baby-undo-v544] button'));assert.equal(s.kept.diapers.length,0);
+ card._lastHtml='';card.renderCard();assert.equal(q('[data-baby-undo-v544] button'),null,'the removed entry is not offered again');
+});
+
+test('9. a time field that is being edited is not overwritten by the minute tick',async t=>{
+ const s=await start(t,{now:'2026-12-23T10:00:00Z',tab:'diapers'}),{f,card}=s;let tick;
+ f.w.clearInterval(card._minuteTickV54);card._minuteTickV54=null;const real=f.w.setInterval;f.w.setInterval=fn=>{tick=fn;return 0;};card._startMinuteTickV54();f.w.setInterval=real;
+ at(card,'diapersTime').focus();s.clock('2026-12-23T10:05:00Z');tick();assert.equal(at(card,'diapersTime').value,'10:00');
+ at(card,'diapersTime').blur();tick();assert.equal(at(card,'diapersTime').value,'10:05');
+});
+
+for(const [name,field,button,fill] of [['diapers','diapersTime','addDiapersBtn'],['feeding','feedingTime','addFeedingBtn','feedingAmount'],['lactation','lactationTime','addLactationBtn','lactationDuration']])test(`9. ${name}: a time that was emptied or left unfinished is not saved as now`,async t=>{
+ const s=await start(t,{tab:name}),{f,card}=s,alerts=[];f.w.alert=message=>alerts.push(message);
+ if(fill)set(card,fill,'10');set(card,field,'07:15');set(card,field,'');await s.tap(at(card,button));
+ assert.equal(s.kept[name].length,0);assert.equal(alerts.length,1);
+ set(card,field,'07:15');await s.tap(at(card,button));assert.equal(s.kept[name].length,1);assert.equal(s.kept[name][0].time,'07:15');
 });

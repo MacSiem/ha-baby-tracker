@@ -336,11 +336,12 @@ def last_entry_datetime(
 def last_occurrence(clock: time, now: datetime) -> datetime:
     """The last time Home Assistant's clock showed this hour, as in the card.
 
-    More than CLOCK_SKEW_MS ahead of now means yesterday. Of an hour that comes
-    twice (autumn) the latest one counts; a skipped one (spring) moves on.
+    Up to CLOCK_SKEW_MS ahead of now still counts, also across midnight; more
+    than that means the day before. Of an hour that comes twice (autumn) the
+    latest one counts; a skipped one (spring) moves on.
     """
     limit = now.timestamp() + CLOCK_SKEW_MS / 1000
-    for day in (now.date(), now.date() - timedelta(days=1)):
+    for day in (now.date() + timedelta(days=offset) for offset in (1, 0, -1)):
         both = [datetime.combine(day, clock.replace(fold=fold), tzinfo=now.tzinfo) for fold in (0, 1)]
         real = [item for item in both if item.astimezone(timezone.utc).astimezone(now.tzinfo).replace(tzinfo=None, fold=0)
                 == item.replace(tzinfo=None, fold=0)] or both[:1]

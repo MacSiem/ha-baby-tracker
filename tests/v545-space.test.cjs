@@ -10,6 +10,8 @@ const source=fs.readFileSync(process.env.BT_CARD||join(__dirname,'../custom_comp
 
 // native: Home Assistant shows the inner window; otherwise the card shows its own.
 function page({variant,native}) {
+ // Every click, before the card can drop it: a second one for one press must be seen here.
+ window.clicks=0;window.addEventListener('click',()=>window.clicks++,true);
  const on={visible:true,read:true,execute:true},features=Object.fromEntries(['feeding','lactation','diapers','sleep','growth','history','export','panel'].map(k=>[k,on]));
  const store=window.store={},rows=c=>store[c]||=[];window.saves=[];
  const connection=Object.assign(new EventTarget(),{connected:true,socket:{readyState:1},subscribeMessage:async()=>()=>{}});
@@ -29,17 +31,17 @@ function page({variant,native}) {
  const card=document.createElement('ha-baby-tracker');(native?ha:document.body).append(card);card.setConfig({type:'custom:ha-baby-tracker',variant,show_help:false,show_support:false});card.hass=hass;
 }
 
-for(const variant of ['compact','tile'])for(const native of [true,false])test(`space bar in the diary opened from a ${variant} card, ${native?'window of Home Assistant':'own window'}`,{skip,timeout:240000},async()=>{
+for(const variant of ['compact','tile'])for(const native of [true,false])test(`space bar in the diary opened from a ${variant} card, ${native?'window of Home Assistant':'own window'}`,{skip:skip&&'needs playwright-core and Chrome',timeout:240000},async()=>{
  const browser=await chromium.launch({headless:true,executablePath});
  try{for(const held of [false,true]){
   const p=await browser.newPage({viewport:{width:390,height:900}});p.setDefaultTimeout(8000);await p.route('http://card.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}));
   await p.goto('http://card.test/lovelace/one');await p.addScriptTag({content:source});await p.evaluate(page,{variant,native});await p.waitForTimeout(600);
   const diary=p.locator('dialog[data-baby-diary]'),cell=held?'held':'short';
-  const press=async node=>{await node.focus();await p.keyboard.down(' ');if(held){await p.waitForTimeout(400);for(let i=0;i<15;i++){await p.keyboard.down(' ');await p.waitForTimeout(33);}}await p.keyboard.up(' ');await p.waitForTimeout(300);};
+  const press=async(node,clicks=1)=>{await node.focus();await p.evaluate(()=>{window.clicks=0;});await p.keyboard.down(' ');if(held){await p.waitForTimeout(400);for(let i=0;i<15;i++){await p.keyboard.down(' ');await p.waitForTimeout(33);}}await p.keyboard.up(' ');await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>window.clicks),clicks,cell+': clicks of one press on '+node);};
   const saves=()=>p.evaluate(()=>window.saves.splice(0).join());
   await press(p.locator('[data-baby-open]'));assert.equal(await diary.count(),1,cell+': the diary stays open');await p.waitForTimeout(600);
   await press(diary.locator('.tab-button[data-tab=diapers]'));const note=diary.locator('#diapersNotes');
-  await note.focus();await p.keyboard.type('a');await press(note);await p.keyboard.type('b');assert.match(await note.inputValue(),held?/^a {2,}b$/:/^a b$/,cell+': a note takes spaces');
+  await note.focus();await p.keyboard.type('a');await press(note,0);await p.keyboard.type('b');assert.match(await note.inputValue(),held?/^a {2,}b$/:/^a b$/,cell+': a note takes spaces');
   await press(diary.locator('#addDiapersBtn'));assert.equal(await saves(),'add_entries',cell+': Add');
   await p.waitForTimeout(1200);await press(diary.locator('[data-baby-undo-v544] button').first());assert.equal(await saves(),'delete_entry',cell+': Undo');
   await p.waitForTimeout(1200);await press(diary.locator('#exportBtn'));await p.waitForTimeout(600);const box=p.locator('[data-export] input[type=checkbox]').first(),before=await box.isChecked();assert.equal(await box.isEnabled(),true);

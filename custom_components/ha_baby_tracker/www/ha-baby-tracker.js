@@ -378,9 +378,8 @@ const _esc = (s) => _escBase(_asText(s));
 // Keep equal to custom_components/ha_baby_tracker/const.py VERSION.
 const HA_BABY_TRACKER_VERSION = '5.4.5';
 const BABY_DOMAIN = 'ha_baby_tracker';
-// The integration can be downloaded from the HACS catalog. Only then does the
-// card on its own tell administrators about it (a note in the full card and
-// one Home Assistant notification per minor version).
+// Only a catalog download lets the card tell administrators (a note and one
+// notification per minor version). Closing hides it until the next one.
 const INTEGRATION_AVAILABLE = true;
 // Closing the note hides it until the next minor version.
 const BABY_INTEGRATION_INFO_KEY = 'ha-baby-tracker-integration-info-closed';
@@ -389,16 +388,12 @@ const BABY_INTEGRATION_NOTIFICATION_ID = 'ha_baby_tracker_integration_available'
 const babyMinorVersion = () => HA_BABY_TRACKER_VERSION.split('.').slice(0, 2).join('.');
 const babyIntegrationReadmeUrl = (pl) => `https://github.com/MacSiem/ha-baby-tracker#${pl ? 'przej%C5%9Bcie-na-integracj%C4%99' : 'move-to-the-integration'}`;
 let babyIntegrationNoticePending = null;
-// Home Assistant's clock may run ahead of the browser's. A record saved with
-// HA's time up to this far ahead of the browser's now counts as now; further
-// ahead it is a future record (shown with a date hint).
+// A record up to this far ahead of the browser's now counts as now.
 const BABY_CLOCK_SKEW_MS = 300000;
 const SUPPORT_DISMISSED_KEY = 'ha-baby-tracker-support-dismissed';
 const supportDismissed = () => { try { return localStorage.getItem(SUPPORT_DISMISSED_KEY) === '1'; } catch (_) { return false; } };
 const ownDonateFooter = pl => `<section class="donate-section" data-source="own-card" style="margin:8px 0 0;padding:4px 16px;background:none;border:0;box-shadow:none;min-height:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-direction:row;justify-content:flex-start;text-align:left"><a href="https://buymeacoffee.com/macsiem" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--secondary-text-color,#64748b);font-weight:400;text-decoration:underline">${pl ? 'Opcjonalne wsparcie dla HA Tools' : 'Optional support for HA Tools'}</a><button type="button" class="support-dismiss" aria-label="${pl ? 'Ukryj link wsparcia' : 'Dismiss support link'}" style="margin-left:auto;padding:2px 6px;min-height:0;line-height:1;border:0;background:none;color:var(--secondary-text-color,#64748b);cursor:pointer">×</button></section>`;
-// Creating an Intl formatter costs far more than using one, so a large diary
-// must not create one per record. A formatter depends only on its arguments;
-// date formatters must therefore name their time zone.
+// Intl formatters are costly: reuse them, and name the time zone for dates.
 const _babyFormatters = new Map();
 const _babyFormatter = (kind, locale, options) => {
   const key = JSON.stringify([kind, locale, options]);
@@ -613,10 +608,8 @@ function _rememberBabyManualFields(card) {
 // the dashboard after a restart; the new card takes it over. Only in this page's memory.
 const BABY_DRAFTS = new Map();
 const BABY_CARDS = new Set();
-// Every save under way or not confirmed, in one place. The record ids belong to
-// what the user wants to save, not to one attempt: a repeat sends the same ids and
-// Home Assistant returns the record it already has. A reply (also a late one) or a
-// read that shows the record ends the save, whichever card is on the screen then.
+// Saves under way or not confirmed. The record ids belong to what the user wants
+// to save, so a repeat sends the same ids. A reply or a read ends the save.
 const BABY_WRITES = new Set();
 // Saved entries whose form was changed meanwhile, by form and key: offered for Undo in that form.
 const BABY_NOTES = new Map();
@@ -640,11 +633,8 @@ function _babyReply(promise) {
   return Promise.race([promise, new Promise((_, no) => { timer = window.setTimeout(() => no(new Error('No reply')), 30000); })])
     .finally(() => window.clearTimeout(timer));
 }
-// One intent is one press. A held Enter repeats the click, and an impatient second
-// press lands on the same button or on what has just taken its place. Both end here,
-// for every button of every card, so no single button needs its own guard. A button
-// that saves is spent for a second; after a slow answer as long again as the wait was,
-// up to a second more. A run of presses is one; after a failure it works at once.
+// One intent is one press: held Enter and an impatient second press end here.
+// A button that saves is spent for up to two seconds; after a failure it works at once.
 const _babyKey = node => node.id || (Object.keys(node.dataset).length ? JSON.stringify(node.dataset) : node.className + node.textContent);
 let BABY_PRESS = null, BABY_KEY = -1000; // The last press, and when a key was last used.
 let BABY_HELD = null; // A form that a read has just shown as saved: the same press again is not a new entry.
@@ -658,7 +648,7 @@ function _babyPresses(root) {
     const target = event.composedPath()[0], press = target.closest?.('button,a,summary'), button = press || target, last = BABY_PRESS, held = BABY_HELD;
     if (last?.event === event || !button.closest) return;
     const key = _babyKey(button), at = event.timeStamp, drop = () => { event.preventDefault();event.stopImmediatePropagation(); };
-    if (held && button.id === held.id && at < held.until) { held.until = Math.max(held.until, at + 500);return drop(); }
+    if (held && button.id === held.id && at < held.until && root.host?._draftKeyV545?.() === held.write.key) { held.until = Math.max(held.until, at + 500);return drop(); }
     if (last?.root === root && last.key === key) {
       const again = at < last.seen + 500;
       if (last.saving || last.spent && at < last.until) {
@@ -713,12 +703,13 @@ function _babySaved(write, saved, read) {
   if (edited && (!card || card === write.card || !card._blankFormV545(form))) BABY_NOTES.set(form + key, { baby: write.baby, records: [...write.entries] });
   else BABY_NOTES.delete(form + key);
   (card || _babyShows(write.card, write) && write.card)?._entrySavedV545?.(write, saved, edited);
-  if (read && !edited) BABY_HELD = { id: write.quick ? null : _babyAdd(form).slice(1), write, until: write.pending ? 0 : performance.now() + 1500 };
+  if (read && !edited) BABY_HELD = { id: write.quick ? null : _babyAdd(form).slice(1), write, at: performance.now(), until: write.pending ? 0 : performance.now() + 1500 };
 }
 function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
     const field=card.shadowRoot.getElementById(saved.id);if(!field||field.disabled)continue;
     field.value=saved.value;field.scrollTop=saved.scrollTop;
+    if(!saved.value&&field._initialV545)field._typedV545=true;
     if(saved.focused) {
       field.focus({preventScroll:true});
       if(typeof saved.start==='number'&&typeof field.setSelectionRange==='function')
@@ -2122,12 +2113,8 @@ class HaBabyTracker extends HTMLElement {
     add(pl?'Więcej…':'More…',()=>{this._closeQuickPanelV54(false);this._openDiaryV53(tab,opener);},{'data-baby-quick-more':''},'⋯');
     add(pl?'Anuluj':'Cancel',()=>this._closeQuickPanelV54(true),{'data-baby-quick-cancel':''},'✕');
     panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();this._closeQuickPanelV54(true);}});
-    // The choice temporarily takes the place of the facts (or the Tile row),
-    // so neither Compact nor the one-row Tile grows while it is open. In
-    // Compact it shares the facts' grid cell (5.4.1): the facts keep their
-    // space, so the card does not shrink and move the cards below it. The
-    // choice and the Undo message are laid over that space and scroll inside
-    // it when a narrow card needs more rows, so the card never grows either.
+    // The choice takes the place of the facts (or the Tile row) and, with the Undo
+    // message, lies over that space, so the card never grows or shrinks.
     this._hideQuickToastV54();
     const slot=card.querySelector('.baby-small-slot'),actions=card.querySelector('.baby-small-actions');
     if(slot)slot.append(panel);else if(actions)actions.before(panel);else card.append(panel);
@@ -2284,9 +2271,7 @@ class HaBabyTracker extends HTMLElement {
       this._heldV545.clear();
       if (this._hass && (this._backendAvailable || this._backendDetecting)) this._invalidateBackendAccessV53();
     }
-    // Theme luminance reads computed CSS. Only a new HA themes object (or a
-    // first connection, see connectedCallback) can change it; ordinary state
-    // pushes reuse the same themes reference and must not force style reads.
+    // Theme luminance reads computed CSS: only a new themes object can change it.
     if (!this._themeAppliedV54 || this._hass?.themes !== hass?.themes) this._applyThemeV54(hass);
 
     const language=hass?.locale?.language||hass?.language;
@@ -2309,9 +2294,7 @@ class HaBabyTracker extends HTMLElement {
       else if (this._childAbsentV545()) this._retryReadV545();
     }
     this._ensureBackend();
-    // A full render depends only on identity, connection and locale. Records
-    // arrive through the integration's own subscription, not hass.states, so
-    // unrelated entity updates must not rebuild the card.
+    // A full render depends only on identity, connection and locale, not on states.
     const renderKey = this._hassRenderKeyV54(hass);
     if (!this._firstHassRender) {
       this._firstHassRender = true;
@@ -2357,9 +2340,7 @@ class HaBabyTracker extends HTMLElement {
     } catch (e) {}
   }
 
-  // 5.4.1: a background refresh keeps showing the saved records it already
-  // confirmed for this child (stale-while-revalidate). "Loading" is shown only
-  // before the first confirmed read of the selected child.
+  // A background refresh keeps showing the confirmed records of this child.
   _backendLoadingShownV541() {
     return !!this._backendLoading
       && this._backendConfirmedV541 !== this._currentBackendEntryId() + '|' + this._timerAuthorityEpochV3;
@@ -2506,7 +2487,8 @@ class HaBabyTracker extends HTMLElement {
         this.updateAllDisplays();
       }
       if (type === 'online' || type === 'ready') {
-        if (BABY_HELD) BABY_HELD.until = performance.now() + 1000;
+        if (BABY_HELD?.at + 30000 > performance.now()) BABY_HELD.until = performance.now() + 1000;
+        else BABY_HELD = null; // An old hold must not swallow a new entry.
         this._scheduleBackendDiscoveryRetryV3();
         this._queueBackendReadRecoveryV3();
       }
@@ -3090,14 +3072,19 @@ class HaBabyTracker extends HTMLElement {
     this._sayWhenV545();
   }
 
-  _saidV545(say, ms = 30000, error) {
-    BABY_SAID.set(this._draftKeyV545(), { card: this, at: Date.now(), ms, say, error, path: location.pathname });
+  // under: the offered Undo that a failure stands beside.
+  _saidV545(say, ms = 30000, error, undo) {
+    const key = this._draftKeyV545(), last = BABY_SAID.get(key), under = error ? last?.undo ? last : last?.under : undefined;
+    BABY_SAID.set(key, { card: this, at: Date.now(), ms, say, error, undo, under, path: location.pathname });
   }
 
   // error: only a failure, on the screen too; an offered Undo stays.
   _unsayV545(error) {
     const key = this._draftKeyV545(), last = BABY_SAID.get(key), box = error && this.shadowRoot.querySelector('[data-baby-keep]');
-    if (last?.card === this && (!error || last.error)) BABY_SAID.delete(key);
+    if (last?.card === this && (!error || last.error)) {
+      if (last.under) BABY_SAID.set(key, error ? last.under : { ...last, under: undefined });
+      else BABY_SAID.delete(key);
+    }
     if (box) this._leaveV545(box, () => box.remove(), _babyAdd(box.dataset.babyBar));
   }
 
@@ -3105,8 +3092,12 @@ class HaBabyTracker extends HTMLElement {
     const key = this._draftKeyV545(), last = BABY_SAID.get(key), mine = last?.card === this;
     const left = last && (mine ? last.ms : Math.max(last.ms, 30000)) - Date.now() + last.at;
     if (!(left > 0) || !mine && BABY_CARDS.has(last.card)) return;
+    let { under } = last;
+    const rest = under && under.ms - Date.now() + under.at;
+    if (rest > 0) under.say(this, rest);
+    else under = undefined;
     last.say(this, left);
-    BABY_SAID.set(key, { ...last, card: this, path: location.pathname });
+    BABY_SAID.set(key, { ...last, under, card: this, path: location.pathname });
   }
 
   // The focus of this card moves on when its element goes away; a focus elsewhere is left alone.
@@ -3430,19 +3421,19 @@ class HaBabyTracker extends HTMLElement {
   // A saved form can be undone for 30 s; after a failure until all of it is gone.
   _offerUndoV544(saved, baby, context, left = 30000) {
     const pl=this._lang==='pl',records=saved.filter(item=>typeof item?.entry?.id==='string'&&item.entry.id),failed=left>30000,key=this._draftKeyV545();
-    const old=this.shadowRoot.querySelector('[data-baby-bar]'),held=old?.contains(this.shadowRoot.activeElement);old?.remove();if(!records.length)return;
+    const old=[...this.shadowRoot.querySelectorAll('[data-baby-bar]')],held=old.some(node=>node.contains(this.shadowRoot.activeElement));old.forEach(node=>node.remove());if(!records.length)return;
     const box=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button'),close=document.createElement('button'),form=records[0].category;
     box.dataset.babyBar=form;box.setAttribute('data-baby-undo-v544',form);box.setAttribute('role','status');box.style.cssText=BABY_BAR_STYLE;text.style.flex='1 1 96px';
     text.textContent=failed?pl?'Nie potwierdzono cofnięcia. Spróbuj ponownie.':'Undo was not confirmed. Try again.':pl?'Zapisano wpis.':'Entry saved.';
     button.type=close.type='button';button.textContent=pl?'Cofnij':'Undo';close.textContent=pl?'Zamknij':'Close';button.style.cssText=close.style.cssText='white-space:nowrap;flex:none';box.append(text,button,close);
     const say=(card,left)=>card._offerUndoV544(records,baby,card._timerAuthorityV3(),left),drop=()=>this._leaveV545(box,()=>box.remove(),_babyAdd(form));
-    this._saidV545(say);
+    this._saidV545(say,30000,false,true);
     const timer=failed?0:window.setTimeout(drop,left);
     button.addEventListener('click',async()=>{
       if(button.ariaDisabled||!this._sameReaderV545(context))return;button.ariaDisabled='true';window.clearTimeout(timer);this._unsayV545();
       const done=await this._undoSavedV545(records,baby);
       if(done!==false){drop();return this._undoneV545(done,form);}
-      BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say});
+      BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say,undo:true});
       const card=[this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key);
       if(card!==this)drop();card?._sayAgainV545();
     });
@@ -3452,8 +3443,8 @@ class HaBabyTracker extends HTMLElement {
 
   // Under the button it came from, so it covers nothing. On any other tab over the title
   // of the card, so nothing moves under the finger either.
-  _placeUndoV545(box=this.shadowRoot.querySelector('[data-baby-bar]')) {
-    if(!box)return;
+  _placeUndoV545(box) {
+    if(!box)return[...this.shadowRoot.querySelectorAll('[data-baby-bar]')].reverse().forEach(box=>this._placeUndoV545(box));
     const root=this.shadowRoot,form=box.dataset.babyBar,timer=BABY_TIMERS[form],add=this.selectedTab===(timer?.[0]||form)&&root.querySelector(_babyAdd(form)),head=root.querySelector('.card-header');
     box.toggleAttribute('data-away',!add&&!!head);
     if(add)(timer?add.parentElement:add.closest('.button-group')||add).after(box);
@@ -5323,22 +5314,24 @@ ${BABY_FAMILY_CSS}
     return real.find(ms => ms <= limit) ?? real.at(-1) ?? found[0];
   }
 
-  // A typed hour is the last time that hour was: more than 5 minutes ahead means yesterday.
+  // The latest such hour up to 5 minutes ahead, also across midnight.
   _typedV545(time, now = Date.now()) {
     const wall = this._wallV545(now), limit = now + BABY_CLOCK_SKEW_MS;
     if (!time || wall.endsWith(time)) return now;
-    const at = this._instantV545(wall.slice(0, 11) + time, limit);
-    return at <= limit ? at : this._instantV545(new Date(Date.parse(wall.slice(0, 10)) - 86400000).toISOString().slice(0, 11) + time, limit);
+    for (const days of [1, 0, -1]) {
+      const at = this._instantV545(new Date(Date.parse(wall.slice(0, 10)) + days * 86400000).toISOString().slice(0, 11) + time, limit);
+      if (at <= limit || days < 0) return at;
+    }
   }
 
   // Beside the label, so nothing moves: the day that will be saved, and the zone when the card shows another one.
   _sayWhenV545() {
     const now = Date.now(), wall = this._wallV545(now), pl = this._lang === 'pl';
-    const other = wall !== this._wallV545(now, this._formatV53().timeZone) && `${pl ? 'czas' : 'time in'} ${this._historyZone()}`;
+    const other = wall !== this._wallV545(now, this._formatV53().timeZone) && `${pl ? 'strefa' : 'time zone'} ${this._historyZone()}`;
     for (const node of this.shadowRoot.querySelectorAll('[data-baby-when]')) {
       const time = this.shadowRoot.getElementById(node.dataset.babyWhen)?.value;
-      const past = time?.length === 5 && this._wallV545(this._typedV545(time, now)).slice(0, 10) !== wall.slice(0, 10);
-      const text = [past && `${pl ? 'wczoraj' : 'yesterday'} ${time}`, other].filter(Boolean).join(', ');
+      const day = time?.length === 5 ? this._wallV545(this._typedV545(time, now)).slice(0, 10) : wall.slice(0, 10), today = wall.slice(0, 10);
+      const text = [day !== today && `${day < today ? pl ? 'wczoraj' : 'yesterday' : pl ? 'jutro' : 'tomorrow'} ${time}`, other].filter(Boolean).join(', ');
       this._writeTextV541(node, text && ' · ' + text);
     }
   }
@@ -5347,7 +5340,7 @@ ${BABY_FAMILY_CSS}
     const now = Date.now(), at = id => this.shadowRoot.getElementById(id);
     const start = this._wallV545(now), day = start.slice(0, 10), time = start.slice(11);
     const [ft, dt, sd, gd, sft, stt] = ['feedingTime', 'diapersTime', 'sleepDate', 'growthDate', 'sleepFromTime', 'sleepToTime'].map(at);
-    const untouched = field => field && (!field.value || field.value === field._initialV545 && !field._typedV545 && !this._sentV545(field));
+    const untouched = field => field && !field._typedV545 && (!field.value || field.value === field._initialV545 && !this._sentV545(field));
     for (const [field, value] of [[ft, time], [dt, time], [sd, day]]) if (untouched(field)) field._initialV545 = field.value = value;
     if (untouched(gd)) { this._setCalendarInputV53(gd,day); gd._initialV545 = gd.value; }
     if (sft && !sft.value) sft._initialV545 = sft.value = start;
@@ -6568,7 +6561,9 @@ ${BABY_FAMILY_CSS}
   async addLactation() {
     const read = id => this.shadowRoot.getElementById(id)?.value;
     const type = read('lactationType') || 'pump';
-    const typed = read('lactationTime'), ts = this._typedV545(typed);
+    const field = this.shadowRoot.getElementById('lactationTime'), typed = field?.value;
+    if (!typed && (field?._typedV545 || field?.validity?.badInput)) return alert(this._lang === 'pl' ? 'Wybierz czas' : 'Please select a time');
+    const ts = this._typedV545(typed);
     const time = typed || this._wallV545(ts).slice(11);
     const side = read('lactationSide') || 'both';
     const duration = parseInt(read('lactationDuration')) || 0;
@@ -6616,7 +6611,7 @@ ${BABY_FAMILY_CSS}
     text.append(message);text.style.flex = '1 1 96px';
     box.dataset.babyBar = form;box.style.cssText = BABY_BAR_STYLE;box.setAttribute('role', type === 'info' ? 'status' : 'alert');box.toggleAttribute('data-baby-keep', keep);
     close.type = 'button';close.textContent = this._lang === 'pl' ? 'Zamknij' : 'Close';
-    const old = this.shadowRoot.querySelector('[data-baby-bar]'), drop = () => this._leaveV545(box, () => box.remove(), _babyAdd(form));
+    const old = this.shadowRoot.querySelector('[data-baby-bar]:not([data-baby-undo-v544])'), drop = () => this._leaveV545(box, () => box.remove(), _babyAdd(form));
     if (old) this._leaveV545(old, () => old.remove(), _babyAdd(form));
     close.onclick = () => { if (keep) this._unsayV545(true);drop(); };
     if (!keep) setTimeout(drop, 3500);
@@ -6686,7 +6681,7 @@ ${BABY_FAMILY_CSS}
     for (const [key, said] of BABY_SAID) if (said.card === this && said.path !== location.pathname && (said.ms <= 30000 || said.error)) {
       BABY_SAID.delete(key);
       this._hideQuickToastV54();
-      this.shadowRoot.querySelector('[data-baby-bar]')?.remove();
+      this.shadowRoot.querySelectorAll('[data-baby-bar]').forEach(box => box.remove());
     }
     this._keepDraftV545(true);
     this._dashboardPlacementV53?.sourceDisconnected();
