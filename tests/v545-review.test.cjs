@@ -203,3 +203,32 @@ for(const [name,field,button,fill] of [['diapers','diapersTime','addDiapersBtn']
  assert.equal(s.kept[name].length,0);assert.equal(alerts.length,1);
  set(card,field,'07:15');await s.tap(at(card,button));assert.equal(s.kept[name].length,1);assert.equal(s.kept[name][0].time,'07:15');
 });
+
+test('10. on another tab the failure and the Undo stand one below the other',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel),tops=()=>[...card.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')].map(x=>x.style.top||'-12px');
+ await s.tap(at(card,'addDiapersBtn'));await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));s.answer=null;await f.tab('history');
+ assert.deepEqual(tops(),['-12px','32px']);
+ await s.tap(q('[role=alert] button'));assert.deepEqual(tops(),['-12px'],'the one that stays moves up');
+ await s.tap(q('[data-baby-undo-v544] button'));assert.equal(s.kept.diapers.length,0);
+});
+
+test('11. a failed Undo keeps the failure of the save, also after a redraw; a successful one too',async t=>{
+ const s=await start(t,{tab:'diapers'}),{f,card}=s,q=sel=>card.shadowRoot.querySelector(sel),redraw=()=>{card._lastHtml='';card.renderCard();};
+ await s.tap(at(card,'addDiapersBtn'));await f.advance(1100);s.answer='refuse';await s.tap(at(card,'addDiapersBtn'));
+ await f.advance(1100);await s.tap(q('[data-baby-undo-v544] button'));
+ const both=label=>{assert.match(q('[role=alert]')?.textContent||'',/Save was not confirmed/,label);assert.match(q('[data-baby-undo-v544]')?.textContent||'',/Undo was not confirmed/,label);};
+ both('at once');redraw();both('after a redraw');redraw();both('after a second one');
+ s.answer=null;await f.advance(1100);await s.tap(q('[data-baby-undo-v544] button'));assert.equal(s.kept.diapers.length,0);
+ assert.match(q('[role=alert]')?.textContent||'',/Save was not confirmed/,'the entry was removed, the other one is still not saved');
+ redraw();assert.match(q('[role=alert]')?.textContent||'',/Save was not confirmed/);assert.equal(q('[data-baby-undo-v544]'),null);
+});
+
+test('12. an emptied time is still asked for after a redraw and in a new card',async t=>{
+ for(const [name,field,button,fill] of [['lactation','lactationTime','addLactationBtn','lactationDuration'],['diapers','diapersTime','addDiapersBtn']]){
+  const s=await start(t,{tab:name}),{f,card}=s,alerts=[];f.w.alert=message=>alerts.push(message);
+  if(fill)set(card,fill,'10');set(card,field,'07:15');set(card,field,'');
+  card._lastHtml='';card.renderCard();await s.tap(at(card,button));assert.equal(s.kept[name].length,0,name+' redraw');
+  const next=f.w.document.createElement('ha-baby-tracker'),hass=card._hass;card.remove();f.w.document.body.append(next);next.setConfig({show_help:false,show_support:false});next.hass=hass;await wait();await f.advance(1100);
+  assert.equal(at(next,field).value,'',name);await s.tap(at(next,button));assert.equal(s.kept[name].length,0,name+' new card');assert.equal(alerts.length,2,name);
+ }
+});

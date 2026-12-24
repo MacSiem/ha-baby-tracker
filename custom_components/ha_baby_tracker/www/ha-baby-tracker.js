@@ -600,12 +600,11 @@ function _rememberBabyManualFields(card) {
   const root=card.shadowRoot,active=root.activeElement;
   return BABY_MANUAL_FIELDS.flatMap(id=>{
     const field=root.getElementById(id);if(!field)return [];
-    return [{id,value:field.value,focused:field===active,start:field.selectionStart,
+    return [{id,value:field.value,typed:field._typedV545,focused:field===active,start:field.selectionStart,
       end:field.selectionEnd,direction:field.selectionDirection,scrollTop:field.scrollTop}];
   });
 }
-// What was typed and not saved, by child, user and card. Home Assistant rebuilds
-// the dashboard after a restart; the new card takes it over. Only in this page's memory.
+// Unsaved input by child, user and card, for the card that replaces this one.
 const BABY_DRAFTS = new Map();
 const BABY_CARDS = new Set();
 // Saves under way or not confirmed. The record ids belong to what the user wants
@@ -613,8 +612,7 @@ const BABY_CARDS = new Set();
 const BABY_WRITES = new Set();
 // Saved entries whose form was changed meanwhile, by form and key: offered for Undo in that form.
 const BABY_NOTES = new Map();
-// The last message of a card. Home Assistant builds new cards when it reconnects;
-// the new card says it again, with its Undo.
+// The last message of a card; a new card says it again.
 const BABY_SAID = new Map();
 const BABY_CLEARED = {
   feeding: { feedingType: 'breast', feedingAmount: '', feedingNotes: '', feedingTime: '' },
@@ -709,7 +707,7 @@ function _restoreBabyManualFields(card,fields) {
   for(const saved of fields) {
     const field=card.shadowRoot.getElementById(saved.id);if(!field||field.disabled)continue;
     field.value=saved.value;field.scrollTop=saved.scrollTop;
-    if(!saved.value&&field._initialV545)field._typedV545=true;
+    if(saved.typed)field._typedV545=true;
     if(saved.focused) {
       field.focus({preventScroll:true});
       if(typeof saved.start==='number'&&typeof field.setSelectionRange==='function')
@@ -3033,16 +3031,15 @@ class HaBabyTracker extends HTMLElement {
     return JSON.stringify([this._currentBackendEntryId(), this._hass?.user?.id, quick ? 'quick' : this.config]);
   }
 
-  // What was typed survives a change of access, of the child and of the view, for
-  // the same child and user only. A card that leaves hands its text over.
+  // Typed input survives a change of access, child or view; a leaving card hands it on.
   _keepDraftV545(leave) {
     const key = this._draftKeyV545();
     if (!this._currentBackendEntryId() || !this._hass?.user?.id) return;
-    const fields = _rememberBabyManualFields(this).filter(({ id, value, focused }) => {
+    const fields = _rememberBabyManualFields(this).filter(({ id, value, focused, typed: touched }) => {
       const field = this.shadowRoot.getElementById(id);
       const initial = field._initialV545 ?? (field.tagName === 'SELECT' ? field.options[0]?.value : field.defaultValue) ?? '';
-      const typed = !field.disabled && (focused || value !== initial || this._sentV545(field));
-      if (typed && leave) field.value = initial;
+      const typed = !field.disabled && (focused || value !== initial || touched && !value || this._sentV545(field));
+      if (typed && leave) { field.value = initial;field._typedV545 = false; }
       return typed;
     });
     if (fields.length) BABY_DRAFTS.set(key, { at: Date.now(), tab: this.selectedTab, fields });
@@ -3104,6 +3101,7 @@ class HaBabyTracker extends HTMLElement {
   _leaveV545(node, change, ...to) {
     const held = node?.contains(this.shadowRoot.activeElement);
     change();
+    this._stackV545();
     if (held) this._focusV545(...to);
   }
 
@@ -3433,7 +3431,8 @@ class HaBabyTracker extends HTMLElement {
       if(button.ariaDisabled||!this._sameReaderV545(context))return;button.ariaDisabled='true';window.clearTimeout(timer);this._unsayV545();
       const done=await this._undoSavedV545(records,baby);
       if(done!==false){drop();return this._undoneV545(done,form);}
-      BABY_SAID.set(key,{at:Date.now(),ms:Infinity,say,undo:true});
+      const last=BABY_SAID.get(key),under={at:Date.now(),ms:Infinity,say,undo:true};
+      BABY_SAID.set(key,last?.error?{...last,under}:under);
       const card=[this,...BABY_CARDS].find(card=>BABY_CARDS.has(card)&&card._draftKeyV545()===key);
       if(card!==this)drop();card?._sayAgainV545();
     });
@@ -3441,14 +3440,20 @@ class HaBabyTracker extends HTMLElement {
     this._placeUndoV545(box);if(held)button.focus({preventScroll:true});
   }
 
-  // Under the button it came from, so it covers nothing. On any other tab over the title
-  // of the card, so nothing moves under the finger either.
+  // Under its button; on any other tab over the title, so nothing moves.
   _placeUndoV545(box) {
     if(!box)return[...this.shadowRoot.querySelectorAll('[data-baby-bar]')].reverse().forEach(box=>this._placeUndoV545(box));
     const root=this.shadowRoot,form=box.dataset.babyBar,timer=BABY_TIMERS[form],add=this.selectedTab===(timer?.[0]||form)&&root.querySelector(_babyAdd(form)),head=root.querySelector('.card-header');
     box.toggleAttribute('data-away',!add&&!!head);
     if(add)(timer?add.parentElement:add.closest('.button-group')||add).after(box);
     else (head||root).append(box);
+    this._stackV545();
+  }
+
+  // Over the title they all start at the same place: one below the other.
+  _stackV545() {
+    let top = -12;
+    for (const box of this.shadowRoot.querySelectorAll('[data-baby-bar][data-away]')) { box.style.top = top + 'px';top += box.offsetHeight || 44; }
   }
 
   // true: all records are gone, also when another card or an unheard try removed them.
@@ -6591,8 +6596,7 @@ ${BABY_FAMILY_CSS}
     return this._saveEntries(entries);
   }
 
-  // A message in the page, under the button it belongs to: a failure until the next try
-  // or Close, information for a moment.
+  // A message under its button: a failure until the next try or Close.
   _showToast(message, type = 'error', form = this.selectedTab || 'feeding', keep = type !== 'info') {
     if (!this.shadowRoot) return;
     if (this.shadowRoot.querySelector('[data-baby-toast]')) return this._showQuickToastV54(message);
@@ -6611,7 +6615,7 @@ ${BABY_FAMILY_CSS}
     text.append(message);text.style.flex = '1 1 96px';
     box.dataset.babyBar = form;box.style.cssText = BABY_BAR_STYLE;box.setAttribute('role', type === 'info' ? 'status' : 'alert');box.toggleAttribute('data-baby-keep', keep);
     close.type = 'button';close.textContent = this._lang === 'pl' ? 'Zamknij' : 'Close';
-    const old = this.shadowRoot.querySelector('[data-baby-bar]:not([data-baby-undo-v544])'), drop = () => this._leaveV545(box, () => box.remove(), _babyAdd(form));
+    const old = this.shadowRoot.querySelector('[data-baby-bar]:not([data-baby-undo-v544])' + (keep ? '' : ':not([data-baby-keep])')), drop = () => this._leaveV545(box, () => box.remove(), _babyAdd(form));
     if (old) this._leaveV545(old, () => old.remove(), _babyAdd(form));
     close.onclick = () => { if (keep) this._unsayV545(true);drop(); };
     if (!keep) setTimeout(drop, 3500);
