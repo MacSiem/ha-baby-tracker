@@ -16,7 +16,9 @@ starts, because its issue was shown and is gone.
 "Gone" means confirmed only for a notice that was proven to be written to the
 issue registry's file of this installation: the registry is saved seconds (at
 start-up minutes) later than the diary, so a hard restart may lose a notice.
-That proof is kept in a mark beside the file.
+That proof is kept in a mark beside the file. A deletion also needs that file to
+be readable and to lack the notice, and the proof is void once Home Assistant
+has set the registry aside as damaged.
 """
 from __future__ import annotations
 
@@ -124,38 +126,68 @@ def _utcnow() -> datetime:
 
 
 async def _load(store: SafeStore) -> dict[str, Any]:
-    raw = await store.async_load() or {}
+    raw = await store.async_load()
+    if raw is None:
+        # A file moved back later keeps its time and size; the proofs of before must not apply to it.
+        await _mark_store(store.hass).async_remove()
+        raw = {}
     return {**raw, "diaries": dict(raw.get("diaries") or {})}
 
 
+def _registry_path(hass: HomeAssistant) -> str:
+    return hass.config.path(".storage", ir.STORAGE_KEY)
+
+
+def _registry_resets(path: str) -> list[str]:
+    """Copies of the issue registry that Home Assistant set aside as damaged."""
+    own = Path(path)
+    return sorted(copy.name for copy in own.parent.glob(f"{own.name}.corrupt.*"))
+
+
 async def _own_mark(hass: HomeAssistant, store: SafeStore) -> dict[str, Any] | None:
-    """The mark, when it was written here for the very file that was read."""
+    """The mark, when it was written here for the very file that was read.
+
+    Its proofs are dropped when the registry was reset since: the notices
+    vanished then without anyone confirming anything.
+    """
     mark = await _mark_store(hass).async_load()
     if isinstance(mark, dict) and mark.get("file") == store.mark \
             and mark.get("instance") == await instance_id.async_get(hass):
+        resets = await hass.async_add_executor_job(_registry_resets, _registry_path(hass))
+        if set(resets) - set(mark.get("reset") or ()):
+            return {**mark, "shown": []}
         return mark
     return None
 
 
 async def _new_mark(hass: HomeAssistant, store: SafeStore, data: dict[str, Any], shown: set[str]) -> dict[str, Any]:
     return {"file": store.mark, "instance": await instance_id.async_get(hass),
-            "shown": sorted(shown & set(data["diaries"]))}
+            "shown": sorted(shown & set(data["diaries"])),
+            "reset": await hass.async_add_executor_job(_registry_resets, _registry_path(hass))}
 
 
-def _read_notices(path: str) -> set[str]:
-    """Our issues in the registry's file; nothing is proven by a file that cannot be read."""
+def _read_notices(path: str) -> set[str] | None:
+    """Our issues in the registry's file; None: it is missing or cannot be read, so it says nothing.
+
+    The file, not the registry in memory: Home Assistant gives no signal when it
+    has written the registry. A wrong or unknown answer only keeps a diary longer.
+    """
     try:
         issues = json.loads(Path(path).read_bytes())["data"]["issues"]
         return {issue["issue_id"] for issue in issues if issue["domain"] == DOMAIN}
     except (OSError, ValueError, KeyError, TypeError):
-        return set()
+        return None
 
 
-async def _notices_on_disk(hass: HomeAssistant, diaries: dict[str, Any]) -> set[str]:
+async def _written_notices(hass: HomeAssistant) -> set[str] | None:
+    return await hass.async_add_executor_job(_read_notices, _registry_path(hass))
+
+
+@callback
+def _proven(hass: HomeAssistant, written: set[str] | None, diaries: dict[str, Any]) -> set[str]:
     """The diaries whose notice is both shown now and written to disk."""
-    written = await hass.async_add_executor_job(_read_notices, hass.config.path(".storage", ir.STORAGE_KEY))
     registry = ir.async_get(hass)
-    return {key for key in diaries if retained_issue_id(key) in written
+    return {key for key in diaries if retained_issue_id(key) in (written or ())
             and registry.async_get_issue(DOMAIN, retained_issue_id(key)) is not None}
 
 
@@ -175,13 +207,15 @@ def _check_later(hass: HomeAssistant, attempt: int = 0) -> None:
                 mark = await _own_mark(hass, store)
                 if mark is None:
                     return
-                shown = set(mark.get("shown") or ()) | await _notices_on_disk(hass, data["diaries"])
+                written = await _written_notices(hass)
+                shown = set(mark.get("shown") or ()) | _proven(hass, written, data["diaries"])
                 if (new := await _new_mark(hass, store, data, shown)) != mark:
                     await _mark_store(hass).async_save(new)
         except Exception:  # noqa: BLE001 - without the proof a diary is only kept longer
             _LOGGER.debug("Baby Tracker could not check the notices of kept diaries", exc_info=True)
             return
-        if set(data["diaries"]) - shown and attempt + 1 < len(_CHECK_AFTER):
+        # A notice created while this check ran has its own, fresh row of checks.
+        if set(data["diaries"]) - shown and attempt + 1 < len(_CHECK_AFTER) and _CHECK not in hass.data:
             _check_later(hass, attempt + 1)
 
     if cancel := hass.data.pop(_CHECK, None):
@@ -281,17 +315,21 @@ async def async_purge_expired(hass: HomeAssistant, now: datetime | None = None) 
 async def async_sync_retained_issues(hass: HomeAssistant) -> None:
     """At start-up: one Repairs issue per kept diary, none for a copy that is gone.
 
-    A copy whose issue was on disk here but no longer exists was confirmed for
-    deletion in Repairs while Baby Tracker was not loaded (no child left), so it
-    goes now. Every other copy without an issue gets one again: a file that was
-    put back or copied, or a notice that a hard restart lost.
+    A copy whose issue was on disk here but no longer exists, neither in memory
+    nor in the registry's file, was confirmed for deletion in Repairs while Baby
+    Tracker was not loaded (no child left), so it goes now. Every other copy
+    without an issue gets one again: a file that was put back or copied, a notice
+    that a hard restart lost, or a registry that was reset. A copy chosen for
+    restoring when a child was added stays: that choice is the later one.
     """
     registry = ir.async_get(hass)
+    restoring = {entry.data.get(CONF_RESTORE_DIARY) for entry in hass.config_entries.async_entries(DOMAIN)}
     async with _lock(hass):
         store = _store(hass)
         data = await _load(store)
         mark = await _own_mark(hass, store)
         shown = set((mark or {}).get("shown") or ())
+        written = await _written_notices(hass)
         confirmed, created = [], False
         for diary_id, item in data["diaries"].items():
             current = registry.async_get_issue(DOMAIN, retained_issue_id(diary_id))
@@ -299,20 +337,22 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
                 if current.translation_key != _issue_key(item):
                     _create_issue(hass, diary_id, item)
                 continue
-            if item.get("issue") and diary_id in shown:
+            if item.get("issue") and diary_id in shown and diary_id not in restoring \
+                    and written is not None and retained_issue_id(diary_id) not in written:
                 confirmed.append(diary_id)
             else:
                 item["issue"] = created = True
                 _create_issue(hass, diary_id, item)
         for diary_id in confirmed:
             data["diaries"].pop(diary_id)
-        shown |= await _notices_on_disk(hass, data["diaries"])
+        shown |= _proven(hass, written, data["diaries"])
         if confirmed or created:
             await _save(hass, store, data, shown)
         elif data["diaries"] and (new := await _new_mark(hass, store, data, shown)) != mark:
             await _mark_store(hass).async_save(new)
         if confirmed:
-            _LOGGER.info("Deleted %s kept Baby Tracker diaries confirmed in Repairs", len(confirmed))
+            _LOGGER.info("Deleted %s kept Baby Tracker diaries: their notices were removed from Repairs",
+                         len(confirmed))
     if set(data["diaries"]) - shown:
         _check_later(hass)
     for domain, issue_id in list(registry.issues):

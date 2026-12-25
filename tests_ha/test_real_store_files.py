@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -17,7 +18,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import instance_id, issue_registry as ir, storage
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
+from custom_components.ha_baby_tracker import retained
 from custom_components.ha_baby_tracker.const import DOMAIN
+from custom_components.ha_baby_tracker.retained import async_discard_retained
 
 ENTRY = "child-one"
 OLD = {"id": "old", "type": "wet", "time": "08:00", "timestamp": 1_760_000_000_000}
@@ -272,7 +275,7 @@ async def test_kept_diaries(hass, disk, side, kind):
 
 
 @pytest.mark.parametrize("mark", ["missing", "of another file"])
-async def test_a_deletion_confirmed_later_is_honoured_after_one_start_with_all_notices(hass, disk, mark):
+async def test_a_deletion_confirmed_later_is_honoured_once_its_notice_was_found_on_disk(hass, disk, mark):
     """An update from 5.4.4 writes no mark; a restored full backup brings the mark of another file."""
     await disk.start()
     disk.write("good", entry="retained", data=RETAINED)
@@ -297,6 +300,7 @@ async def test_a_deletion_confirmed_later_is_honoured_after_one_start_with_all_n
     await restart()
     assert await hass.config_entries.async_unload(ENTRY)
     ir.async_delete_issue(hass, *issue)
+    await write_registry(hass)
     await disk.start()
     assert await setup(hass, item) is ConfigEntryState.LOADED
     assert not disk.file(entry="retained").exists()
@@ -402,9 +406,162 @@ async def test_a_deletion_confirmed_after_the_last_child_is_gone(hass, disk, fre
         async_fire_time_changed(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
     ir.async_delete_issue(hass, DOMAIN, f"retained_diary_{diary}")  # "Submit", after a restart
+    if written:
+        await write_registry(hass)
     await disk.start()
     assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
     assert disk.file(entry="retained").exists() is not written
+
+
+def registry_file(disk):
+    return disk.path / "repairs.issue_registry"
+
+
+async def confirmed_while_not_loaded(hass):
+    """"Submit" in Repairs without Baby Tracker: the notice goes and Home Assistant writes that."""
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *KEPT)
+    await write_registry(hass)
+
+
+@pytest.mark.parametrize("registry", ["renamed as corrupt", "rewritten without the notice"])
+async def test_a_registry_reset_by_home_assistant_deletes_nothing(hass, disk, registry):
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    path = registry_file(disk)
+    # Home Assistant found the registry damaged: it renamed it and started with an empty one.
+    os.rename(path, f"{path}.corrupt.2026-12-25T00:00:00")
+    ir.async_get(hass).issues.clear()
+    if registry == "rewritten without the notice":
+        await write_registry(hass)
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+    # The notice is new: a confirmation of it counts again, the old damaged copy does not stand in the way.
+    await write_registry(hass)
+    await start_again(hass, disk, item)
+    await confirmed_while_not_loaded(hass)
+    await start_again(hass, disk, item)
+    assert not disk.file(entry="retained").exists()
+
+
+async def test_a_clone_without_the_registry_deletes_nothing(hass, disk):
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    registry_file(disk).unlink()  # core.uuid copied, repairs.issue_registry not
+    ir.async_get(hass).issues.clear()
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
+@pytest.mark.parametrize("content", [
+    None, "not json", '{"version": 1, "data": {"issues": [', '{"version": 1}', '{"data": {"issues": [{}]}}', "[]"],
+    ids=["missing", "damaged", "partial", "no data", "another format", "a list"])
+async def test_a_registry_file_that_says_nothing_deletes_nothing(hass, disk, content):
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *KEPT)
+    registry_file(disk).unlink()
+    if content is not None:
+        registry_file(disk).write_text(content)
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
+async def test_a_file_moved_away_for_one_start_and_back_is_kept(hass, disk):
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    aside = disk.path.parent / "aside"
+    os.rename(disk.file(entry="retained"), aside)  # mv keeps mtime and size
+    await start_again(hass, disk, item)
+    assert KEPT not in ir.async_get(hass).issues  # its notice went with the file
+    await write_registry(hass)
+    assert await hass.config_entries.async_unload(ENTRY)
+    os.rename(aside, disk.file(entry="retained"))
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
+@pytest.mark.parametrize("files", [
+    ("retained",),
+    pytest.param(("retained", "retained_mark"), marks=pytest.mark.xfail(
+        strict=True, reason="the README says to put back only the diary file")),
+], ids=["the diary file", "with its mark"])
+async def test_a_deleted_diary_put_back_by_hand_is_kept(hass, disk, files):
+    item = await shown_and_written(hass, disk)
+    backup = disk.path.parent / "backup"
+    backup.mkdir()
+    for name in files:
+        shutil.copy2(disk.file(entry=name), backup)
+    await async_discard_retained(hass, "kept")
+    await write_registry(hass)
+    assert not disk.file(entry="retained").exists()
+    for name in files:
+        shutil.copy2(backup / disk.file(entry=name).name, disk.file(entry=name))  # times kept
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
+@pytest.mark.parametrize("choice", ["restore", "new diary"])
+async def test_a_restore_chosen_after_a_confirmed_deletion_wins(hass, disk, choice):
+    await shown_and_written(hass, disk)
+    await hass.config_entries.async_remove(ENTRY)
+    await hass.async_block_till_done()
+    ir.async_delete_issue(hass, *KEPT)  # "Submit" in Repairs while not loaded
+    await write_registry(hass)
+    await disk.start()
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["step_id"] == "restore"
+    other = child(hass, entry="child-two", **({"restore_diary": "kept"} if choice == "restore" else {}))
+    assert await setup(hass, other) is ConfigEntryState.LOADED
+    retained = disk.file(entry="retained").read_text()
+    assert '"kept"' not in retained  # restored into the child, or deleted as confirmed
+    restored = disk.file(entry="child-two")
+    assert (restored.exists() and '"old"' in restored.read_text()) is (choice == "restore")
+    assert KEPT not in ir.async_get(hass).issues
+
+
+async def test_another_child_starting_first_leaves_the_chosen_diary(hass, disk):
+    item = await shown_and_written(hass, disk)
+    await confirmed_while_not_loaded(hass)
+    child(hass, entry="child-two", restore_diary="kept")  # chosen, not set up yet
+    await start_again(hass, disk, item)
+    assert '"kept"' in disk.file(entry="retained").read_text() or '"old"' in disk.file(entry="child-two").read_text()
+
+
+async def test_a_notice_of_a_kept_diary_is_not_tied_to_a_child(hass, disk):
+    """Home Assistant 2026.12 deletes the issues of a removed config entry: that would read as consent."""
+    await disk.start()
+    disk.write("good")
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    with patch.object(ir, "async_create_issue", wraps=ir.async_create_issue) as create:
+        await hass.config_entries.async_remove(ENTRY)
+        await hass.async_block_till_done()
+    assert create.called
+    assert all("config_entry_id" not in call.kwargs for call in create.call_args_list)
+
+
+async def test_a_notice_created_during_a_check_gets_all_its_checks(hass, disk):
+    await disk.start()
+    disk.write("good", entry="retained", data=RETAINED)
+    disk.write("good")
+    timers = []
+
+    def later(_hass, delay, job):
+        timers.append((delay, job))
+        return lambda: None
+
+    real = retained._written_notices
+
+    async def during(hass_arg):
+        if len(timers) == 1:
+            retained._check_later(hass_arg)  # a child was removed meanwhile
+        return await real(hass_arg)
+
+    with patch.object(retained, "async_call_later", later):
+        assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+        with patch.object(retained, "_written_notices", during):
+            await timers[0][1].target(None)
+    assert [delay for delay, _job in timers] == [15, 15]
 
 
 async def test_restore_keeps_the_copy_until_the_access_rules_are_confirmed(hass, disk):

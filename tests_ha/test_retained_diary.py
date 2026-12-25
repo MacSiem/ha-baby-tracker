@@ -243,7 +243,7 @@ async def test_start_up_recreates_a_missing_notice_and_honours_a_confirmed_one(h
     ir.async_delete_issue(hass, DOMAIN, retained_issue_id("legacy"))
     # The notice of "Ola" was confirmed in Repairs while Baby Tracker was not loaded.
     ir.async_delete_issue(hass, DOMAIN, retained_issue_id(shown))
-    await async_sync_retained_issues(hass)
+    await _start_with_written_notices(hass)  # the registry's file no longer has it
     kept = await async_list_retained(hass)
     assert list(kept) == ["legacy"]
     assert list(_issues(hass)) == [retained_issue_id("legacy")]
@@ -277,7 +277,7 @@ async def test_after_an_update_a_confirmed_deletion_is_honoured(hass: HomeAssist
     assert list(await async_list_retained(hass)) == [diary_id]
     # Later confirmed in Repairs while Baby Tracker was not loaded.
     ir.async_delete_issue(hass, DOMAIN, retained_issue_id(diary_id))
-    await async_sync_retained_issues(hass)
+    await _start_with_written_notices(hass)
     assert await async_list_retained(hass) == {}
     assert _issues(hass) == {}
 
