@@ -138,7 +138,7 @@ test('a record changed by somebody else is not written over and the text stays; 
  at(f.card,'diapersNotes').value='sent';await save();sent[0].add();sent[0].reject(3);await wait();
  server.kept.a[0].entry.notes='changed elsewhere';server.normal=true;await save();
  assert.equal(server.kept.a.length,1);assert.equal(at(f.card,'diapersNotes').value,'sent');
- assert.match(f.card.shadowRoot.textContent,/The entry was changed in the meantime\. The next save will add a new one\./);assert.doesNotMatch([...f.card.shadowRoot.querySelectorAll('[role=alert]')].at(-1)?.textContent||'',/in the meantime/);
+ assert.match(f.card.shadowRoot.textContent,/Not saved: the entry was changed in the meantime\. The next save will add a new one\./);assert.doesNotMatch([...f.card.shadowRoot.querySelectorAll('[role=alert]')].at(-1)?.textContent||'',/in the meantime/);
  await save();assert.deepEqual(server.kept.a.map(x=>x.entry.notes),['changed elsewhere','sent']);assert.equal(at(f.card,'diapersNotes').value,'');
  server.normal=false;await f.advance(1100);at(f.card,'diapersNotes').value='again';await save();sent.at(-1).add();sent.at(-1).reject(3);await wait();
  server.kept.a.pop();server.normal=true;await save();assert.equal(server.kept.a.at(-1).entry.notes,'again');assert.equal(server.kept.a.length,3);
@@ -384,7 +384,7 @@ test('Undo does not remove an entry that the card knows was changed since',async
   const {f,server}=s,o=lossy(server),count=server.kept.a.length,last=server.kept.a.at(-1);last.entry.notes='changed elsewhere';
   for(const tell of [...server.live])tell({data:{entry_id:'a',category:last.category}});await wait();
   (kind==='notice'?noteOf(f.card,'feeding').querySelector('button'):kind==='floating'?floating(f.card).querySelector('button'):told(f.card).undo).click();await wait();
-  assert.equal(server.kept.a.length,count,kind);assert.deepEqual(o.deletes,[],kind);assert.match(f.card.shadowRoot.textContent,/The entry was changed in the meantime, so it was not undone\./,kind);
+  assert.equal(server.kept.a.length,count,kind);assert.deepEqual(o.deletes,[],kind);assert.match(f.card.shadowRoot.textContent,/Not undone: the entry was changed in the meantime\./,kind);
   }finally{t.close();}
  }
 });
@@ -424,7 +424,7 @@ test('one half removed, the other changed by somebody: the message says both',as
   button().click();await wait();assert.deepEqual(server.kept.a.map(x=>x.category),[left],cell);server.kept.a[0].entry.notes='changed elsewhere';
   for(const category of ['feeding','lactation'])for(const tell of [...server.live])tell({data:{entry_id:'a',category}});await wait();
   button().click();await wait();assert.equal(server.kept.a.length,1,cell);
-  assert.match(f.card.shadowRoot.textContent,/Part of the entry is already removed\. The rest stays because it was changed\./,cell);assert.doesNotMatch(f.card.shadowRoot.textContent,/so it was not undone/,cell);
+  assert.match(f.card.shadowRoot.textContent,/Only part of the entry is removed\. The rest stays because it was changed\./,cell);assert.doesNotMatch(f.card.shadowRoot.textContent,/so it was not undone/,cell);
   }finally{t.close();}
  }
 });

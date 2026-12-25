@@ -52,3 +52,16 @@ test('a number is not parted from its unit, a label stays whole',async t=>{
   assert.match(s.q('[data-baby-fact="today"]').textContent,today);assert.match(s.q('[data-baby-fact="feeding"]').textContent,/120\u00a0ml$/);
  }
 });
+
+test('without the right to read, the card does not say that records can be viewed, and says it once in a frame',async t=>{
+ for(const [lang,read,view] of [['en','No permission to read this part of the data.',/You can view records/],['pl','Brak uprawnień do odczytu tej części danych.',/Możesz przeglądać wpisy/]]){
+  const f=await open(t,{before:server=>{for(const k of ['feeding','lactation','diapers','sleep','growth'])server.features[k]={visible:true,read:false,execute:false};}});
+  f.card.hass={...f.hass,language:lang,locale:{language:lang,time_format:'24'}};await wait();
+  const root=f.card.shadowRoot,locked=[...root.querySelectorAll('.baby-locked[role="note"]')];
+  assert.ok(locked.length);for(const note of locked)assert.doesNotMatch(note.textContent,view);
+  for(const frame of root.querySelectorAll('#feeding-tab .section-block, #sleep-tab .section-block'))assert.equal(frame.textContent.split(read).length-1,1,lang+' '+frame.textContent);
+  // With the right to read, the old words stay.
+  const g=await open(t,{before:server=>{server.features.feeding={visible:true,read:true,execute:false};}});
+  assert.match(g.card.shadowRoot.querySelector('#feeding-tab .baby-locked').textContent,/You can view records/);
+ }
+});

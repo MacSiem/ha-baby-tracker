@@ -27,4 +27,7 @@ jobs:
           node .github/sync-access.cjs --check
           node .github/sync-rhythm.cjs --check
       - name: Run frontend smoke test
+        env:
+          # The browser tests of the small cards; with CI set they fail without it.
+          BT_CHROME: /usr/bin/google-chrome
         run: npm ci && npm run test:smoke

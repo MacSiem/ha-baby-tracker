@@ -228,6 +228,10 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
             data["diaries"].pop(diary_id)
         if confirmed or created:
             await _save(hass, store, data)
+        elif mark is None and data["diaries"]:
+            # First start after an update from 5.4.4: every diary has its notice, so
+            # from now on one that goes missing was confirmed for deletion.
+            await _mark_store(hass).async_save({"file": store.mark})
         if confirmed:
             _LOGGER.info("Deleted %s kept Baby Tracker diaries confirmed in Repairs", len(confirmed))
     for domain, issue_id in list(registry.issues):

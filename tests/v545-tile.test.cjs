@@ -5,11 +5,12 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const {open,wait}=require('./helpers/live-card.cjs');
 let chromium;try{({chromium}=require(process.env.BT_PLAYWRIGHT_CORE||'playwright-core'));}catch(_){}
 const executablePath=process.env.BT_CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const skip=!(chromium&&fs.existsSync(executablePath));
+// In CI a missing browser fails these tests instead of skipping them.
+const skip=!process.env.CI&&!(chromium&&fs.existsSync(executablePath));
 const source=fs.readFileSync(join(__dirname,'../custom_components/ha_baby_tracker/www/ha-baby-tracker.js'),'utf8');
 
 // The row of a Sections grid: 56 px, clipped, as ha-card draws it there.
-function page({lang,width}) {
+function page({lang,width,variant='tile'}) {
  customElements.define('ha-card',class extends HTMLElement{});
  const style=document.createElement('style');style.textContent='body{margin:0;font-family:Roboto,Arial,sans-serif}';document.head.append(style);
  const on={visible:true,read:true,execute:true},features=Object.fromEntries(['feeding','lactation','diapers','sleep','growth','history','export','panel'].map(k=>[k,on]));
@@ -23,7 +24,7 @@ function page({lang,width}) {
   if(name==='add_entries')return {entry_id:'a',entries:r.entries.map(x=>{rows(x.category).push(x.entry);return x;})};
   throw Object.assign(Error('no'),{code:'unknown_command'});};
  const hass={states:{},themes:{},config:{time_zone:'UTC',components:['ha_baby_tracker']},language:lang,locale:{language:lang,time_format:'24'},user:{id:'p',is_admin:false,is_active:true},connection,callWS};
- const card=document.createElement('ha-baby-tracker');card.style.width=width+'px';document.body.append(card);card.setConfig({variant:'tile',show_help:false,show_support:false});card.hass=hass;
+ const card=document.createElement('ha-baby-tracker');card.style.width=width+'px';document.body.append(card);card.setConfig({variant,show_help:false,show_support:false});card.hass=hass;
  const clip=document.createElement('style');clip.textContent='ha-card{display:block;height:56px;overflow:hidden;border:1px solid #ccc;border-radius:12px}';
  window.clip=()=>card.shadowRoot.querySelector('style').after(clip);
 }
@@ -35,7 +36,7 @@ function seen() {
  const texts=[...box.querySelectorAll('[data-baby-toast-note],[data-baby-toast-text]')].filter(n=>n.textContent&&n.getBoundingClientRect().width>2);
  const undo=box.querySelector('[data-baby-undo]'),u=undo.getBoundingClientRect();
  const lines=node=>{const range=document.createRange();range.selectNodeContents(node);return new Set([...range.getClientRects()].map(r=>Math.round(r.top))).size;};
- return {open:box.hasAttribute('data-open'),texts:texts.length,full:texts[0]?.textContent,
+ return {open:box.hasAttribute('data-open'),texts:texts.length,full:texts[0]?.textContent,head:texts[0]?.firstChild.textContent,
   textFits:texts.every(n=>n.scrollHeight<=n.clientHeight&&n.scrollWidth<=n.clientWidth&&inside(n.getBoundingClientRect(),card)),
   undo:undo.hidden?null:{inside:inside(u,card),lines:lines(undo),label:undo.getAttribute('aria-label'),beside:texts[0]?u.left>=texts[0].getBoundingClientRect().right:false},
   boxFits:inside(box.getBoundingClientRect(),card)&&box.scrollHeight<=box.clientHeight&&box.scrollWidth<=box.clientWidth};
@@ -57,6 +58,10 @@ for(const lang of ['pl','en'])for(const width of [168,245,300])test(`tile ${widt
   await p.waitForTimeout(1200);await p.evaluate(`window.refuse=true;${card()}._quickDiaperV54('dirty')`);const failed=await check('failed',true);
   assert.match(failed.full,lang==='pl'?/^Nie potwierdzono zapisu\./:/^Save was not confirmed\./);assert.equal(failed.undo.label,saved.undo.label);
   await p.evaluate(`${card()}._quickBreastV54('left')`);await check('timer-refused',true);
+  // Somebody else changed the entry: it is not undone, and the part the Tile shows says that.
+  await p.waitForTimeout(1200);await p.evaluate(`window.refuse=false;${card()}._quickDiaperV54('wet')`);await check('saved-again',true);
+  await p.waitForTimeout(1200);await p.evaluate(`const data=${card()}.diapersData;data.set('a',data.get('a').map(row=>({...row,notes:'x'})));${card()}.shadowRoot.querySelector('[data-baby-undo]').click()`);
+  const kept=await check('changed',false);assert.match(kept.head,lang==='pl'?/^Nie cofnięto:.*zmieniono/:/^Not undone:.*changed/,kept.full);
  }finally{await browser.close();}
 });
 
@@ -127,4 +132,27 @@ test('the facts of a small card are not read again on every redraw of a large di
   await f.advance(61000);work.models=0;for(let i=0;i<50;i++)card._updateSmallFactsV53();assert.ok(work.models<=1,variant+' '+work.models);
   assert.match(card.shadowRoot.querySelector('[data-baby-fact="feeding"]').textContent,/^\d\d:59/);
  }
+});
+
+// Compact: over the offered Undo both the message and the entry are read without scrolling the box.
+function both() {
+ const box=document.querySelector('ha-baby-tracker').shadowRoot.querySelector('[data-baby-toast]'),b=box.getBoundingClientRect();
+ const whole=node=>{const range=document.createRange();range.selectNodeContents(node.firstChild);return [...range.getClientRects()].every(r=>r.top>=b.top-.5&&r.bottom<=b.bottom+.5);};
+ const note=box.querySelector('[data-baby-toast-note]'),text=box.querySelector('[data-baby-toast-text]');
+ return {note:note.textContent,text:text.textContent,whole:[note,text].every(whole),scroll:[box.scrollHeight,box.clientHeight]};
+}
+
+for(const lang of ['pl','en'])for(const width of [168,245,360])test(`compact ${width} px, ${lang}: a failure over the Undo leaves the saved entry whole`,{skip:skip&&'needs playwright-core and Chrome',timeout:90000},async()=>{
+ const browser=await chromium.launch({headless:true,executablePath});
+ try{const p=await browser.newPage({viewport:{width:400,height:500}});await p.route('http://card.test/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><body></body>'}));
+  await p.goto('http://card.test/lovelace/one');await p.addScriptTag({content:source});await p.evaluate(page,{lang,width,variant:'compact'});await p.waitForTimeout(500);
+  const card='document.querySelector("ha-baby-tracker")';
+  await p.evaluate(`${card}._quickDiaperV54('wet')`);
+  const check=async(what,run)=>{await p.waitForTimeout(1200);await p.evaluate(run);await p.waitForTimeout(150);
+   if(process.env.BT_SHOTS)await p.screenshot({path:join(process.env.BT_SHOTS,`compact-${lang}-${width}-${what}.png`),clip:{x:0,y:0,width,height:300}});
+   const s=await p.evaluate(both),at=what+' '+JSON.stringify(s);assert.ok(s.note&&s.text,at);assert.ok(s.whole&&s.scroll[0]<=s.scroll[1],'nothing below the box: '+at);};
+  await check('failed',`window.refuse=true;${card}._quickDiaperV54('dirty')`);
+  await check('timer-refused',`${card}._quickBreastV54('left')`);
+  await check('offline',`${card}._backendConnectionNotice()`);
+ }finally{await browser.close();}
 });

@@ -237,6 +237,39 @@ async def test_start_up_recreates_a_missing_notice_and_honours_a_confirmed_one(h
     assert list(_issues(hass)) == [retained_issue_id("legacy")]
 
 
+async def test_start_up_moves_an_old_notice_to_the_text_of_its_number(hass: HomeAssistant) -> None:
+    await _http(hass)
+    diary_id = await _removed(hass)
+    registry, issue_id = ir.async_get(hass), retained_issue_id(diary_id)
+    old = registry.async_get_issue(DOMAIN, issue_id)
+    # A notice from before the texts for 1 and 2-4 records, ignored by the administrator.
+    ir.async_create_issue(
+        hass, DOMAIN, issue_id, is_fixable=True, is_persistent=True, severity=ir.IssueSeverity.WARNING,
+        translation_key="retained_diary", translation_placeholders=old.translation_placeholders, data=old.data)
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, True)
+    dismissed = registry.async_get_issue(DOMAIN, issue_id).dismissed_version
+    assert dismissed
+    await async_sync_retained_issues(hass)
+    await async_sync_retained_issues(hass)
+    issue = registry.async_get_issue(DOMAIN, issue_id)
+    assert issue.translation_key == "retained_diary_few"
+    assert issue.dismissed_version == dismissed
+
+
+async def test_after_an_update_a_confirmed_deletion_is_honoured(hass: HomeAssistant, hass_storage) -> None:
+    await _http(hass)
+    diary_id = await _removed(hass)
+    # 5.4.4 wrote no mark beside its file.
+    hass_storage.pop(f"{RETAINED_STORE_KEY}_mark")
+    await async_sync_retained_issues(hass)
+    assert list(await async_list_retained(hass)) == [diary_id]
+    # Later confirmed in Repairs while Baby Tracker was not loaded.
+    ir.async_delete_issue(hass, DOMAIN, retained_issue_id(diary_id))
+    await async_sync_retained_issues(hass)
+    assert await async_list_retained(hass) == {}
+    assert _issues(hass) == {}
+
+
 async def test_the_notice_text_agrees_with_the_number_of_records(hass: HomeAssistant) -> None:
     await _http(hass)
     registry = ir.async_get(hass)

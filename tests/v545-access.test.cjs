@@ -197,6 +197,13 @@ test('a diary file that cannot be read is named on the card instead of an empty 
  f=await open(t);f.server.unreadable=unreadable;await f.notice();assert.deepEqual(f.kids(),['a']);assert.match(text(f),/cannot be read/,'next to a child that works');
  f=await open(t,{cfg:[{child:'a'}]});f.server.unreadable=unreadable;await f.notice();assert.doesNotMatch(text(f),/cannot be read/,'not on the card of another child');
 });
+test('the diary window of a child stays and explains when its file cannot be read',async t=>{
+ const f=await open(t,{kids:['b'],cfg:[{variant:'compact',child:'b'}]}),{HTMLDialogElement}=f.w;HTMLDialogElement.prototype.showModal??=function(){this.open=true;};HTMLDialogElement.prototype.close??=function(){this.open=false;};
+ const dialog=()=>f.w.document.querySelector('dialog[data-baby-diary]');
+ f.card.shadowRoot.querySelector('[data-baby-open]').click();await wait();assert.ok(dialog());
+ f.server.kids=[];f.server.unreadable=unreadable;await f.notice();f.card.hass={...f.hass};await wait();
+ assert.ok(dialog(),'the window stays');assert.match([...dialog().querySelector('ha-baby-tracker').shadowRoot.querySelectorAll('p')].map(p=>p.textContent).join(' '),/cannot be read/);
+});
 for(const variant of ['compact','tile'])test(`a ${variant} card without a chosen child names a diary that cannot be read next to one that works`,async t=>{
  const f=await open(t,{cfg:[{variant}]}),text=()=>f.card.shadowRoot.querySelector('ha-card').textContent;assert.doesNotMatch(text(),/cannot be read/);
  f.server.unreadable=unreadable;await f.notice();assert.match(text(),/The diary cannot be read<b>: Ola/);assert.ok(f.card.shadowRoot.querySelector('[data-baby-open]'));

@@ -6,6 +6,7 @@
     "test:smoke": "node .github/smoke.cjs && node --test tests/*.test.cjs"
   },
   "devDependencies": {
-    "jsdom": "26.1.0"
+    "jsdom": "26.1.0",
+    "playwright-core": "1.66.0"
   }
 }
