@@ -40,6 +40,13 @@ _WAY_OUT = {
     ("unreadable", "pl"): " Plik jest bez zmian i nic nie jest zapisywane, dopóki nie da się go odczytać: sprawdź jego"
         " uprawnienia i dysk albo zaktualizuj Baby Tracker, jeśli zapisała go nowsza wersja. Karta sama spróbuje ponownie.",
 }
+# Household members cannot take the steps above.
+_WAY_OUT_HOUSEHOLD = {
+    ("damaged", "en"): " Ask a Home Assistant administrator to repair the file.",
+    ("damaged", "pl"): " Poproś administratora Home Assistant o naprawę pliku.",
+    ("unreadable", "en"): " The card tries again by itself.",
+    ("unreadable", "pl"): " Karta sama spróbuje ponownie.",
+}
 _CANNOT_READ = {
     ("diary", "en"): ("The diary cannot be read{name}.", "an empty diary"),
     ("diary", "pl"): ("Nie można odczytać dziennika{name}.", "pusty dziennik"),
@@ -47,12 +54,13 @@ _CANNOT_READ = {
     ("access", "pl"): ("Nie można odczytać zasad dostępu{name}.", "z domyślnymi zasadami dostępu"),
 }
 UNREADABLE_TEXTS = {
-    (what, reason): {
-        language: _CANNOT_READ[what, language][0] + _WAY_OUT[reason, language].replace(
+    (what, reason, is_admin): {
+        language: _CANNOT_READ[what, language][0] + way_out[reason, language].replace(
             "{fresh}", _CANNOT_READ[what, language][1])
         for language in ("en", "pl")
     }
     for what in ("diary", "access") for reason in ("damaged", "unreadable")
+    for is_admin, way_out in ((True, _WAY_OUT), (False, _WAY_OUT_HOUSEHOLD))
 }
 
 
@@ -134,7 +142,7 @@ def _ws_subscribe(
 
 
 def _unreadable_children(hass: HomeAssistant, user, purpose=None) -> list[dict[str, Any]]:
-    """Children whose files cannot be read, with the text for the card; names only for administrators.
+    """Children whose files cannot be read, with the text for the card; names and steps only for administrators.
 
     Others hear only about a child they may see, by rules that could be read.
     """
@@ -155,7 +163,7 @@ def _unreadable_children(hass: HomeAssistant, user, purpose=None) -> list[dict[s
                 continue
         name = f": {entry.title}" if user.is_admin is True else ""
         children.append({"entry_id": entry_id, "reason": reason, "message": {
-            language: text.replace("{name}", name) for language, text in UNREADABLE_TEXTS[what, reason].items()}})
+            language: text.replace("{name}", name) for language, text in UNREADABLE_TEXTS[what, reason, user.is_admin is True].items()}})
     return children
 
 

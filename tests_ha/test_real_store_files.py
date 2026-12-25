@@ -700,6 +700,8 @@ async def test_only_those_who_may_see_the_child_hear_about_its_file(
     assert "QA" in told["message"]["en"]
     listed = (await ask(household, "list_children"))["result"]["unreadable"]
     assert [item["entry_id"] for item in listed] == ([ENTRY] if hears else [])
+    assert [item["message"]["en"] for item in listed] == (
+        ["The diary cannot be read. The card tries again by itself."] if hears else [])
     assert "QA" not in json.dumps(listed)
     assert (await ask(household, "list_children", purpose="panel"))["result"]["unreadable"] == []
 

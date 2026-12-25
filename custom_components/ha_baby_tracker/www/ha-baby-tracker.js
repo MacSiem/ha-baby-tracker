@@ -2255,13 +2255,13 @@ class HaBabyTracker extends HTMLElement {
     for(const category of ['feeding','diapers']){
       if(!this._permissionRuleV53(category,'visible')){text(category,hidden[0]);continue;}
       if(!this._permissionRuleV53(category,'read')){text(category,noRead);continue;}
-      if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Niepotwierdzony':'Unconfirmed'));continue;}
+      if(notice){text(category,this._backendLoadingShownV541()?(pl?'Wczytywanie':'Loading'):(pl?'Nie potwierdzono':'Unconfirmed'));continue;}
       const row=category==='feeding'?latestFeed:facts.diapers,at=row&&this._historyInstant(row);
       const clock=at!==null&&at!==undefined?this._formatV53().clock(at):'';
       text(category,row?[clock,category==='feeding'?this._feedingVolume(row)!==null?this._displayNumber(this._feedingVolume(row))+'\xa0ml':this._recordTypeLabel(row.type==='breastfeed'||!row.type&&row.side?'breast':row.type):this._recordTypeLabel(row.type)].filter(Boolean).join(' · '):category==='feeding'&&!model?zoneText:empty);
     }
     const feedTime=latestFeed&&this._historyInstant(latestFeed),minutes=feedTime===null||feedTime===undefined?null:Math.max(0,Math.floor((feedNow-feedTime)/60000));
-    text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Niepotwierdzony':'Unconfirmed'):minutes===null?empty:minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
+    text('feeding-short',!this._permissionRuleV53('feeding','read')?noRead:notice?(pl?'Nie potwierdzono':'Unconfirmed'):minutes===null?empty:minutes<60?minutes+' min':minutes<1440?Math.floor(minutes/60)+' h '+minutes%60+' min':Math.floor(minutes/1440)+' d '+Math.floor(minutes%1440/60)+' h');
     const today=model?.days.find(day=>day.isToday);
     const plural=today?new Intl.PluralRules(this._t.locale).select(today.feedingCount):'other',feedWord=pl?({one:'karmienie',few:'karmienia',many:'karmień',other:'karmienia'}[plural]):plural==='one'?'feed':'feeds';
     text('today',notice?pl?'Odczyt niepotwierdzony':'Read unconfirmed':!['feeding','diapers','sleep'].every(key=>this._permissionRuleV53(key,'read')&&this._permissionRuleV53(key,'visible'))?noRead:today?(pl?'Zapisane\xa0dziś: ':'Saved\xa0today: ')+today.feedingCount+'\xa0'+feedWord+(today.sleepMinutes===null?'\xa0· '+(pl?'sen bez czasu':'sleep without duration'):'\xa0·\xa0'+this._displayNumber(today.sleepMinutes/60)+'\xa0h'):zoneText);
@@ -2279,7 +2279,7 @@ class HaBabyTracker extends HTMLElement {
       if(sleepButton.title&&!sleepButton.disabled)sleepButton.title=label;
     }
     const node=this.shadowRoot.querySelector('[data-baby-fact="sleep"]');if(!node)return;
-    const hidden=this._hiddenFactV544();node.textContent=!this._permissionRuleV53('sleep','visible')?hidden[0]:!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Niepotwierdzony':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+'\xa0min':(pl?'Nie trwa':'Not running');
+    const hidden=this._hiddenFactV544();node.textContent=!this._permissionRuleV53('sleep','visible')?hidden[0]:!this._permissionRuleV53('sleep','read')?(pl?'Brak uprawnień':'No read permission'):this._savedRecordsReadNoticeV3()?(pl?'Nie potwierdzono':'Unconfirmed'):this.sleepStartTime?(pl?'W toku · ':'Running · ')+Math.max(0,Math.floor((Date.now()-this.sleepStartTime)/60000))+'\xa0min':(pl?'Nie trwa':'Not running');
   }
 
   _hiddenFactV544() {
@@ -5857,7 +5857,7 @@ ${BABY_FAMILY_CSS}
     if (this._backendDetectionFailed || (this._backendAvailable && (this._historyLoadFailed
       || !this._backupBrowserOnlineV3 || !this._backupTransportOnlineV3
       || this._hass?.connection?.connected === false))) {
-      return pl ? 'Niepotwierdzony — nie udało się wczytać zapisanych wpisów. Sprawdź połączenie z Home Assistant; karta spróbuje ponownie.' : 'Unconfirmed — saved records could not be loaded. Check the connection to Home Assistant; the card will try again.';
+      return pl ? 'Odczyt niepotwierdzony — nie udało się wczytać zapisanych wpisów. Sprawdź połączenie z Home Assistant; karta spróbuje ponownie.' : 'Unconfirmed — saved records could not be loaded. Check the connection to Home Assistant; the card will try again.';
     }
     return this._backendLoadingShownV541() ? (pl ? 'Wczytywanie zapisanych wpisów…' : 'Loading saved records…') : null;
   }
