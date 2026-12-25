@@ -2643,7 +2643,7 @@ class HaBabyTracker extends HTMLElement {
     if (!this._backendAvailable&&!this._backendDetectionFailed&&!this._backendDetecting) return;
     const notice = this._lang === 'pl' ? 'Brak uprawnień do odczytu tej części danych.' : 'No permission to read this part of the data.';
     const replace = node => { if (!node) return; if (node.closest('.section-block')?.querySelector('[data-baby-noread]')) return node.remove(); const p = this.ownerDocument.createElement('p'); p.textContent = notice; p.setAttribute('role','status'); p.setAttribute('data-baby-noread',''); node.replaceWith(p); };
-    const views = {feeding:['feedingList','bfSessionsList','bfTimerDisplay','bfTimerLabel'],lactation:['lactationList','lactationTotalMl','lactationSessionCount'],diapers:['diapersLis','wetCount','dirtyCount'],sleep:['sleepList','sleepTimerDisplay','sleepTimerStatus','sleepTimerLastSession','totalSleep'],growth:['growthList','growthCharts']};
+    const views = {feeding:['feedingList','bfTimerDisplay','bfTimerLabel','bfSessionsList'],lactation:['lactationList','lactationTotalMl','lactationSessionCount'],diapers:['diapersLis','wetCount','dirtyCount'],sleep:['sleepList','sleepTimerDisplay','sleepTimerStatus','sleepTimerLastSession','totalSleep'],growth:['growthList','growthCharts']};
     for (const tab of ['feeding','lactation','diapers','sleep','growth','history']) {
       const pane = root.querySelector('#'+tab+'-tab');
       if (!this._visibleTabV53(tab)) {

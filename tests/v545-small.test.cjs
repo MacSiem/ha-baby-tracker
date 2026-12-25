@@ -59,7 +59,7 @@ test('without the right to read, the card does not say that records can be viewe
   f.card.hass={...f.hass,language:lang,locale:{language:lang,time_format:'24'}};await wait();
   const root=f.card.shadowRoot,locked=[...root.querySelectorAll('.baby-locked[role="note"]')];
   assert.ok(locked.length);for(const note of locked)assert.doesNotMatch(note.textContent,view);
-  for(const frame of root.querySelectorAll('#feeding-tab .section-block, #sleep-tab .section-block'))assert.equal(frame.textContent.split(read).length-1,1,lang+' '+frame.textContent);
+  for(const frame of root.querySelectorAll('#feeding-tab .section-block, #sleep-tab .section-block')){assert.equal(frame.textContent.split(read).length-1,1,lang+' '+frame.textContent);assert.ok(frame.querySelector('[class$="timer-display"] [data-baby-noread]'),'in the timer box, which is not left empty');}
   // With the right to read, the old words stay.
   const g=await open(t,{before:server=>{server.features.feeding={visible:true,read:true,execute:false};}});
   assert.match(g.card.shadowRoot.querySelector('#feeding-tab .baby-locked').textContent,/You can view records/);
