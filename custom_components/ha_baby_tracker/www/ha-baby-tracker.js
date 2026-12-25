@@ -3482,7 +3482,8 @@ class HaBabyTracker extends HTMLElement {
   }
 
   _undoneV545(done,form) {
-    this._showToast(this._undoTextV545(done),done===false?'error':'info',form);
+    const text=this._undoTextV545(done),say=card=>card._showToast(text,done===false?'error':'info',form,done!==true);
+    say(this);if(done!==true)this._saidV545(say,Infinity,true);
   }
 
   _timerAuthorityV3() {
