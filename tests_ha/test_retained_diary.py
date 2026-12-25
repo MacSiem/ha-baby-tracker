@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_NAME
@@ -223,12 +224,23 @@ async def test_expiry_clears_the_notice(hass: HomeAssistant, hass_storage) -> No
     assert _issues(hass) == {}
 
 
+async def _start_with_written_notices(hass: HomeAssistant) -> None:
+    """A start that finds the notices in the registry's file; storage is mocked here."""
+    written = {issue_id for domain, issue_id in ir.async_get(hass).issues if domain == DOMAIN}
+    with patch("custom_components.ha_baby_tracker.retained._read_notices", return_value=written):
+        await async_sync_retained_issues(hass)
+
+
 async def test_start_up_recreates_a_missing_notice_and_honours_a_confirmed_one(hass: HomeAssistant, hass_storage) -> None:
     await _http(hass)
     shown = await _removed(hass, "Ola")
     # A copy from before the notice existed gets one at the next start.
     data = hass_storage[RETAINED_STORE_KEY]["data"]
     data["diaries"]["legacy"] = {**data["diaries"][shown], "issue": False}
+    await _start_with_written_notices(hass)
+    data = hass_storage[RETAINED_STORE_KEY]["data"]
+    data["diaries"]["legacy"]["issue"] = False
+    ir.async_delete_issue(hass, DOMAIN, retained_issue_id("legacy"))
     # The notice of "Ola" was confirmed in Repairs while Baby Tracker was not loaded.
     ir.async_delete_issue(hass, DOMAIN, retained_issue_id(shown))
     await async_sync_retained_issues(hass)
@@ -261,7 +273,7 @@ async def test_after_an_update_a_confirmed_deletion_is_honoured(hass: HomeAssist
     diary_id = await _removed(hass)
     # 5.4.4 wrote no mark beside its file.
     hass_storage.pop(f"{RETAINED_STORE_KEY}_mark")
-    await async_sync_retained_issues(hass)
+    await _start_with_written_notices(hass)
     assert list(await async_list_retained(hass)) == [diary_id]
     # Later confirmed in Repairs while Baby Tracker was not loaded.
     ir.async_delete_issue(hass, DOMAIN, retained_issue_id(diary_id))

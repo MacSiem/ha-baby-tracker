@@ -12,18 +12,27 @@ Without any child Home Assistant does not load Baby Tracker after a restart,
 so Repairs then offers only its generic confirmation, which removes the issue
 but cannot reach this module; the copy is deleted the next time Baby Tracker
 starts, because its issue was shown and is gone.
+
+"Gone" means confirmed only for a notice that was proven to be written to the
+issue registry's file of this installation: the registry is saved seconds (at
+start-up minutes) later than the diary, so a hard restart may lose a notice.
+That proof is kept in a mark beside the file.
 """
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HassJob, HomeAssistant, callback
+from homeassistant.helpers import instance_id
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -39,6 +48,9 @@ CONF_RESTORE_DIARY = "restore_diary"
 _LOCK = "ha_baby_tracker_retained_lock"
 ISSUE_RETAINED = "retained_diary"
 ISSUE_PREFIX = f"{ISSUE_RETAINED}_"
+_CHECK = "ha_baby_tracker_retained_check"
+# Seconds between looks at the registry's file; it is written 10 s, at start-up 180 s, after a change.
+_CHECK_AFTER = (15, 60, 120, 300)
 
 
 def retained_issue_id(diary_id: str) -> str:
@@ -100,7 +112,10 @@ def _store(hass: HomeAssistant) -> SafeStore:
 
 
 def _mark_store(hass: HomeAssistant) -> Store:
-    """Which file this module wrote last, so that one put back from a backup is recognized."""
+    """Which file this module wrote last, where, and which notices are proven to be on disk.
+
+    A file put back from a backup or copied from another installation is recognized by it.
+    """
     return Store(hass, 1, f"{RETAINED_STORE_KEY}_mark", private=True, atomic_writes=True)
 
 
@@ -113,14 +128,78 @@ async def _load(store: SafeStore) -> dict[str, Any]:
     return {**raw, "diaries": dict(raw.get("diaries") or {})}
 
 
-async def _save(hass: HomeAssistant, store: SafeStore, data: dict[str, Any]) -> None:
+async def _own_mark(hass: HomeAssistant, store: SafeStore) -> dict[str, Any] | None:
+    """The mark, when it was written here for the very file that was read."""
+    mark = await _mark_store(hass).async_load()
+    if isinstance(mark, dict) and mark.get("file") == store.mark \
+            and mark.get("instance") == await instance_id.async_get(hass):
+        return mark
+    return None
+
+
+async def _new_mark(hass: HomeAssistant, store: SafeStore, data: dict[str, Any], shown: set[str]) -> dict[str, Any]:
+    return {"file": store.mark, "instance": await instance_id.async_get(hass),
+            "shown": sorted(shown & set(data["diaries"]))}
+
+
+def _read_notices(path: str) -> set[str]:
+    """Our issues in the registry's file; nothing is proven by a file that cannot be read."""
+    try:
+        issues = json.loads(Path(path).read_bytes())["data"]["issues"]
+        return {issue["issue_id"] for issue in issues if issue["domain"] == DOMAIN}
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+
+
+async def _notices_on_disk(hass: HomeAssistant, diaries: dict[str, Any]) -> set[str]:
+    """The diaries whose notice is both shown now and written to disk."""
+    written = await hass.async_add_executor_job(_read_notices, hass.config.path(".storage", ir.STORAGE_KEY))
+    registry = ir.async_get(hass)
+    return {key for key in diaries if retained_issue_id(key) in written
+            and registry.async_get_issue(DOMAIN, retained_issue_id(key)) is not None}
+
+
+@callback
+def _check_later(hass: HomeAssistant, attempt: int = 0) -> None:
+    """Record new notices once they are on disk.
+
+    Without this, a deletion confirmed after the last child was removed would be
+    forgotten: Baby Tracker does not load then, so no start sees the notice.
+    """
+    async def check(_now: datetime) -> None:
+        hass.data.pop(_CHECK, None)
+        try:
+            async with _lock(hass):
+                store = _store(hass)
+                data = await _load(store)
+                mark = await _own_mark(hass, store)
+                if mark is None:
+                    return
+                shown = set(mark.get("shown") or ()) | await _notices_on_disk(hass, data["diaries"])
+                if (new := await _new_mark(hass, store, data, shown)) != mark:
+                    await _mark_store(hass).async_save(new)
+        except Exception:  # noqa: BLE001 - without the proof a diary is only kept longer
+            _LOGGER.debug("Baby Tracker could not check the notices of kept diaries", exc_info=True)
+            return
+        if set(data["diaries"]) - shown and attempt + 1 < len(_CHECK_AFTER):
+            _check_later(hass, attempt + 1)
+
+    if cancel := hass.data.pop(_CHECK, None):
+        cancel()
+    hass.data[_CHECK] = async_call_later(hass, _CHECK_AFTER[attempt], HassJob(check, cancel_on_shutdown=True))
+
+
+async def _save(hass: HomeAssistant, store: SafeStore, data: dict[str, Any], shown: set[str] | None = None) -> None:
     """Save with the Store that read the file: it refuses when another file was put there since."""
     if not data["diaries"]:
         await store.async_remove()
+        await _mark_store(hass).async_remove()
         return
+    if shown is None:  # proofs hold only for the file they were recorded with
+        shown = set((await _own_mark(hass, store) or {}).get("shown") or ())
     # Confirmed with a fresh Store, as for the child's own records.
     await store.async_save_confirmed(data)
-    await _mark_store(hass).async_save({"file": store.mark})
+    await _mark_store(hass).async_save(await _new_mark(hass, store, data, shown))
 
 
 async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: Any,
@@ -136,7 +215,7 @@ async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: A
         "source_entry_id": source_entry_id,
         "data": normalize_state(state),
         "access": deepcopy(access) if isinstance(access, dict) else None,
-        # Shown in Repairs; an issue gone while the copy remains was confirmed for deletion.
+        # Shown in Repairs; a written issue gone while the copy remains was confirmed for deletion.
         "issue": True,
     }
     diary_id = uuid4().hex
@@ -151,6 +230,7 @@ async def async_retain_diary(hass: HomeAssistant, *, name: str, date_of_birth: A
         data["diaries"][diary_id] = item
         await _save(hass, store, data)
     _create_issue(hass, diary_id, item)
+    _check_later(hass)
     return diary_id
 
 
@@ -201,17 +281,17 @@ async def async_purge_expired(hass: HomeAssistant, now: datetime | None = None) 
 async def async_sync_retained_issues(hass: HomeAssistant) -> None:
     """At start-up: one Repairs issue per kept diary, none for a copy that is gone.
 
-    A copy whose issue was shown but no longer exists was confirmed for deletion
-    in Repairs while Baby Tracker was not loaded (no child left), so it goes now.
-    A file that Baby Tracker did not write itself was put back by the user: its
-    copies get their issue again instead.
+    A copy whose issue was on disk here but no longer exists was confirmed for
+    deletion in Repairs while Baby Tracker was not loaded (no child left), so it
+    goes now. Every other copy without an issue gets one again: a file that was
+    put back or copied, or a notice that a hard restart lost.
     """
     registry = ir.async_get(hass)
     async with _lock(hass):
         store = _store(hass)
         data = await _load(store)
-        mark = await _mark_store(hass).async_load()
-        own = isinstance(mark, dict) and mark.get("file") == store.mark
+        mark = await _own_mark(hass, store)
+        shown = set((mark or {}).get("shown") or ())
         confirmed, created = [], False
         for diary_id, item in data["diaries"].items():
             current = registry.async_get_issue(DOMAIN, retained_issue_id(diary_id))
@@ -219,21 +299,22 @@ async def async_sync_retained_issues(hass: HomeAssistant) -> None:
                 if current.translation_key != _issue_key(item):
                     _create_issue(hass, diary_id, item)
                 continue
-            if item.get("issue") and own:
+            if item.get("issue") and diary_id in shown:
                 confirmed.append(diary_id)
             else:
                 item["issue"] = created = True
                 _create_issue(hass, diary_id, item)
         for diary_id in confirmed:
             data["diaries"].pop(diary_id)
+        shown |= await _notices_on_disk(hass, data["diaries"])
         if confirmed or created:
-            await _save(hass, store, data)
-        elif not own and data["diaries"]:
-            # First start after an update from 5.4.4 or with a restored backup: every
-            # diary has its notice, so one that goes missing later was confirmed.
-            await _mark_store(hass).async_save({"file": store.mark})
+            await _save(hass, store, data, shown)
+        elif data["diaries"] and (new := await _new_mark(hass, store, data, shown)) != mark:
+            await _mark_store(hass).async_save(new)
         if confirmed:
             _LOGGER.info("Deleted %s kept Baby Tracker diaries confirmed in Repairs", len(confirmed))
+    if set(data["diaries"]) - shown:
+        _check_later(hass)
     for domain, issue_id in list(registry.issues):
         if domain == DOMAIN and issue_id.startswith(ISSUE_PREFIX) \
                 and issue_id[len(ISSUE_PREFIX):] not in data["diaries"]:

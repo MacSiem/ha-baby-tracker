@@ -10,12 +10,12 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import issue_registry as ir, storage
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.helpers import instance_id, issue_registry as ir, storage
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.ha_baby_tracker.const import DOMAIN
 
@@ -293,12 +293,118 @@ async def test_a_deletion_confirmed_later_is_honoured_after_one_start_with_all_n
     issue = (DOMAIN, "retained_diary_kept")
     assert issue in ir.async_get(hass).issues
     # "Submit" in Repairs while Baby Tracker is not loaded.
+    await write_registry(hass)
+    await restart()
     assert await hass.config_entries.async_unload(ENTRY)
     ir.async_delete_issue(hass, *issue)
     await disk.start()
     assert await setup(hass, item) is ConfigEntryState.LOADED
     assert not disk.file(entry="retained").exists()
     assert issue not in ir.async_get(hass).issues
+
+
+KEPT = (DOMAIN, "retained_diary_kept")
+
+
+async def write_registry(hass):
+    """Home Assistant writes its issue registry 10 s after a change, during start-up 180 s after.
+
+    The registry of the test instance never writes by itself, so this is that write.
+    """
+    await storage.Store(hass, 1, ir.STORAGE_KEY, minor_version=2).async_save(ir.async_get(hass)._data_to_save())
+
+
+async def start_again(hass, disk, item):
+    if item.state is ConfigEntryState.LOADED:
+        assert await hass.config_entries.async_unload(ENTRY)
+    await disk.start()
+    assert await setup(hass, item) is ConfigEntryState.LOADED
+
+
+async def shown_and_written(hass, disk):
+    """A kept diary whose notice a start has found in the registry's file."""
+    await disk.start()
+    disk.write("good", entry="retained", data=RETAINED)
+    disk.write("good")
+    item = child(hass)
+    assert await setup(hass, item) is ConfigEntryState.LOADED
+    await write_registry(hass)
+    await start_again(hass, disk, item)
+    return item
+
+
+def still_kept(hass, disk):
+    return disk.file(entry="retained").exists() and '"kept"' in disk.file(entry="retained").read_text() \
+        and KEPT in ir.async_get(hass).issues
+
+
+async def test_files_copied_to_another_installation_delete_nothing(hass, disk):
+    item = await shown_and_written(hass, disk)
+    # rsync -a of the diary and its mark: same content and times, but no notice and another installation.
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *KEPT)
+    await write_registry(hass)
+    with patch.object(instance_id, "async_get", AsyncMock(return_value="another-installation")):
+        await start_again(hass, disk, item)
+        assert still_kept(hass, disk)
+
+
+@pytest.mark.parametrize("copy", ["just kept", "just put back"])
+async def test_a_notice_lost_by_a_hard_restart_deletes_nothing(hass, disk, copy):
+    """The diary and its mark are written at once, the notice 10 s (at start-up 180 s) later."""
+    await disk.start()
+    item = child(hass)
+    if copy == "just kept":
+        disk.write("good")
+        assert await setup(hass, item) is ConfigEntryState.LOADED
+        await hass.config_entries.async_remove(ENTRY)
+        await hass.async_block_till_done()
+        [diary] = json.loads(disk.file(entry="retained").read_text())["data"]["diaries"]
+        item = child(hass)
+    else:
+        diary = "kept"
+        disk.write("good", entry="retained", data=RETAINED)
+        disk.write("good")
+        assert await setup(hass, item) is ConfigEntryState.LOADED
+        assert await hass.config_entries.async_unload(ENTRY)
+    issue = (DOMAIN, f"retained_diary_{diary}")
+    assert issue in ir.async_get(hass).issues
+    ir.async_delete_issue(hass, *issue)  # never reached the registry's file
+    await start_again(hass, disk, item)
+    assert diary in disk.file(entry="retained").read_text() and issue in ir.async_get(hass).issues
+
+
+async def test_a_deletion_confirmed_while_not_loaded_is_honoured(hass, disk):
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *KEPT)  # "Submit" in Repairs
+    await write_registry(hass)
+    for _ in range(2):
+        await start_again(hass, disk, item)
+        assert not disk.file(entry="retained").exists() and KEPT not in ir.async_get(hass).issues
+    assert not disk.file(entry="retained_mark").exists()
+
+
+@pytest.mark.parametrize("written", [True, False])
+async def test_a_deletion_confirmed_after_the_last_child_is_gone(hass, disk, freezer, written):
+    """No start loads Baby Tracker then, so the proof is taken in the run that kept the diary."""
+    await disk.start()
+    disk.write("good")
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    # The registry's own delayed write is held back: the test decides whether it happens.
+    with patch.object(type(ir.async_get(hass)), "async_schedule_save"):
+        await hass.config_entries.async_remove(ENTRY)
+        await hass.async_block_till_done()
+        [diary] = json.loads(disk.file(entry="retained").read_text())["data"]["diaries"]
+        if written:
+            await write_registry(hass)
+        freezer.tick(16)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    ir.async_delete_issue(hass, DOMAIN, f"retained_diary_{diary}")  # "Submit", after a restart
+    await disk.start()
+    assert await setup(hass, child(hass)) is ConfigEntryState.LOADED
+    assert disk.file(entry="retained").exists() is not written
 
 
 async def test_restore_keeps_the_copy_until_the_access_rules_are_confirmed(hass, disk):
