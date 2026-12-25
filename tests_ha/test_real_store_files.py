@@ -481,6 +481,27 @@ async def test_a_file_moved_away_for_one_start_and_back_is_kept(hass, disk):
     assert still_kept(hass, disk)
 
 
+async def test_a_confirmation_not_yet_written_to_the_registry_deletes_nothing(hass, disk):
+    """A child added within 10 s of "Submit" (during start-up 180 s): the file still has the notice."""
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *KEPT)
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
+async def test_a_registry_file_put_back_after_a_start_without_it_deletes_nothing(hass, disk):
+    """Home Assistant started without the file, which is back before Baby Tracker loads."""
+    item = await shown_and_written(hass, disk)
+    assert await hass.config_entries.async_unload(ENTRY)
+    aside = disk.path.parent / "registry-aside"
+    os.rename(registry_file(disk), aside)
+    ir.async_get(hass).issues.clear()  # the start that found no file
+    os.rename(aside, registry_file(disk))
+    await start_again(hass, disk, item)
+    assert still_kept(hass, disk)
+
+
 @pytest.mark.parametrize("files", [
     ("retained",),
     pytest.param(("retained", "retained_mark"), marks=pytest.mark.xfail(
