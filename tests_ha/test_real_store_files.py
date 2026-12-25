@@ -486,6 +486,7 @@ async def test_a_confirmation_not_yet_written_to_the_registry_deletes_nothing(ha
     item = await shown_and_written(hass, disk)
     assert await hass.config_entries.async_unload(ENTRY)
     ir.async_delete_issue(hass, *KEPT)
+    assert KEPT[1] in registry_file(disk).read_text()
     await start_again(hass, disk, item)
     assert still_kept(hass, disk)
 
