@@ -424,7 +424,7 @@ test('one half removed, the other changed by somebody: the message says both',as
   button().click();await wait();assert.deepEqual(server.kept.a.map(x=>x.category),[left],cell);server.kept.a[0].entry.notes='changed elsewhere';
   for(const category of ['feeding','lactation'])for(const tell of [...server.live])tell({data:{entry_id:'a',category}});await wait();
   button().click();await wait();assert.equal(server.kept.a.length,1,cell);
-  assert.match(f.card.shadowRoot.textContent,/Only part of the entry is removed\. The rest stays because it was changed\./,cell);assert.doesNotMatch(f.card.shadowRoot.textContent,/so it was not undone/,cell);
+  assert.match(f.card.shadowRoot.textContent,/Only part of the entry is removed\. The rest stays because it was changed\./,cell);assert.doesNotMatch(f.card.shadowRoot.textContent,/Not undone/,cell);
   }finally{t.close();}
  }
 });

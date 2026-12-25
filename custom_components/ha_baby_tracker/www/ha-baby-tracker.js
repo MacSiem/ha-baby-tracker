@@ -1399,7 +1399,7 @@ createFormatUi.forHass = hass => {
 // Node tests use the canonical factory; vendored cards keep it local.
 // END BABY ACCESS ha-tools-format
 
-// BEGIN BABY ACCESS ha-baby-diary source-sha256=ec60e7d69f8c6df50488d7c6f824dbaee45beb8ba37fdab2507d063fd2b777f8
+// BEGIN BABY ACCESS ha-baby-diary source-sha256=6592e3adaaa829a15adc075696c123bb3f247f98b3b2e8b0179b47937b2aa9f8
 // The full diary reuses the real card and commands. Native HA owns its hass
 // after a source remount; standalone previews own a normal native dialog.
 function createBabyDiaryV53({host,getHass,getConfig,getSourceKey,bindPresses,keeps}) {
@@ -1452,7 +1452,9 @@ function createBabyDiaryV53({host,getHass,getConfig,getSourceKey,bindPresses,kee
       else {const owner=doc.createElement(tag);owner.hass=h;doc.body.append(owner);owner.showDialog(request);}
       return true;
     },
-    update(){if(!request||request.closed)return;const h=getHass();if(h?.user?.id!==request.user||h?.connection!==request.connection||!keeps?.()&&JSON.stringify(getSourceKey())!==request.source){close();return;}if(request.standalone&&request.owner)request.owner.hass=h;},
+    update(){if(!request||request.closed)return;const h=getHass(),key=getSourceKey(),source=JSON.stringify(key);if(h?.user?.id!==request.user||h?.connection!==request.connection){close();return;}if(keeps?.())request.kept=true;else if(source!==request.source){
+      // A window that stayed for an unreadable diary takes over the reloaded one of the same child.
+      if(!request.kept||key[0]!==JSON.parse(request.source)[0]){close();return;}request.source=source;request.kept=false;}if(request.standalone&&request.owner)request.owner.hass=h;},
     close,sourceDisconnected(){if(request?.standalone)close();}
   };
 }

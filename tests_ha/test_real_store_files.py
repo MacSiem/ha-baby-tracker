@@ -271,6 +271,36 @@ async def test_kept_diaries(hass, disk, side, kind):
         assert kept(disk, body)
 
 
+@pytest.mark.parametrize("mark", ["missing", "of another file"])
+async def test_a_deletion_confirmed_later_is_honoured_after_one_start_with_all_notices(hass, disk, mark):
+    """An update from 5.4.4 writes no mark; a restored full backup brings the mark of another file."""
+    await disk.start()
+    disk.write("good", entry="retained", data=RETAINED)
+    disk.write("good")
+    item = child(hass)
+
+    async def restart():
+        assert await hass.config_entries.async_unload(ENTRY)
+        await disk.start()
+        assert await setup(hass, item) is ConfigEntryState.LOADED
+
+    assert await setup(hass, item) is ConfigEntryState.LOADED  # shows the notice of the kept diary
+    if mark == "missing":
+        disk.file(entry="retained_mark").unlink()
+    else:
+        disk.write("good", entry="retained_mark", data={"file": [1, 2]})
+    await restart()
+    issue = (DOMAIN, "retained_diary_kept")
+    assert issue in ir.async_get(hass).issues
+    # "Submit" in Repairs while Baby Tracker is not loaded.
+    assert await hass.config_entries.async_unload(ENTRY)
+    ir.async_delete_issue(hass, *issue)
+    await disk.start()
+    assert await setup(hass, item) is ConfigEntryState.LOADED
+    assert not disk.file(entry="retained").exists()
+    assert issue not in ir.async_get(hass).issues
+
+
 async def test_restore_keeps_the_copy_until_the_access_rules_are_confirmed(hass, disk):
     await disk.start()
     data = {"diaries": {"kept": {**RETAINED["diaries"]["kept"], "access": {"policy": POLICY, "revision": 4}}}}

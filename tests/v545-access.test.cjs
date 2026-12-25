@@ -244,3 +244,13 @@ for(const how of ['back','rebuilt']){
   }
  });
 }
+
+test('the diary window that stayed shows the diary again after the file is repaired, and closes with another child',async t=>{
+ const f=await open(t,{kids:['b'],cfg:[{variant:'compact',child:'b'}]}),{HTMLDialogElement}=f.w;HTMLDialogElement.prototype.showModal??=function(){this.open=true;};HTMLDialogElement.prototype.close??=function(){this.open=false;};
+ const dialog=()=>f.w.document.querySelector('dialog[data-baby-diary]'),inner=()=>dialog().querySelector('ha-baby-tracker'),hass=async()=>{f.card.hass={...f.hass};await wait();};
+ f.card.shadowRoot.querySelector('[data-baby-open]').click();await wait();assert.ok(dialog());
+ f.server.kids=[];f.server.unreadable=unreadable;await f.notice();await hass();assert.ok(dialog(),'the window stays');
+ f.server.kids=['b'];f.server.unreadable=[];await f.notice();await hass();await hass();
+ assert.ok(dialog(),'the window stays after the repair');assert.equal(inner().getCurrentBaby(),'b');assert.ok(inner().shadowRoot.querySelector('#addDiapersBtn, #addFeedingBtn'),'the diary');assert.doesNotMatch(inner().shadowRoot.textContent,/cannot be read/);
+ f.server.kids=['b','a'];f.card.setConfig({show_help:false,show_support:false,variant:'compact',child:'a'});await wait();assert.equal(dialog(),null,'another child');
+});
